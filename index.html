@@ -422,6 +422,50 @@ a { color: var(--link); text-decoration: none; }
   .llevels b { font-size: 13px; letter-spacing: -.03em; }
   .llevels span { font-size: 10.5px; letter-spacing: -.02em; }
 }
+/* Leaderboard and Your runs boxes, and the list of runs they open (2026-12-05): a full-screen sheet on phones
+   like Review's game list, a dialog on bigger screens. */
+.lbox { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
+.lbox:active { transform: scale(.985); }
+.lbox:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lboxh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.lmore { font-size: 14px; letter-spacing: -.016em; color: var(--link); white-space: nowrap; }
+.rrows, .rslist { list-style: none; margin: 0; padding: 0; }
+.rrow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; }
+.rrows > .rrow:first-child { border-top: 0; padding-top: 2px; }
+.rsc { min-width: 32px; font-family: var(--f-display); font-size: 24px; font-weight: 600; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
+.rm { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.rm span { font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
+.rm small { font-size: 13px; line-height: 1.35; letter-spacing: -.01em; color: var(--muted); }
+.rrank { min-width: 18px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rchev { flex: none; width: 18px; height: 18px; color: var(--muted); transition: transform .2s; }
+.rsrun.open .rchev { transform: rotate(180deg); }
+.rsdlg {
+  width: min(560px, calc(100% - 32px)); height: min(760px, 86vh); height: min(760px, 86dvh); max-width: none; max-height: none; padding: 0; border: 0;
+  border-radius: var(--radius); background: var(--bg); color: var(--ink); overflow: hidden;
+}
+.rsdlg[open] { display: flex; flex-direction: column; animation: fdup .32s cubic-bezier(.32, .72, 0, 1); }
+.rsdlg::backdrop { background: rgba(0, 0, 0, .32); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+body:has(.rsdlg[open]) { overflow: hidden; }
+.rshead { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; border-bottom: 1px solid transparent; transition: border-color .2s; }
+.rsdlg.scrolled .rshead { border-bottom-color: var(--nav-line); }
+.rshead h2 { margin: 0; font-family: var(--f-display); font-size: 28px; font-weight: 600; line-height: 1.14; letter-spacing: .007em; }
+.rsbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px; padding: 6px 20px calc(28px + env(safe-area-inset-bottom, 0px)); }
+.rsbody > * { flex-shrink: 0; }
+.rscount { margin-top: 2px; font-size: 14px; letter-spacing: -.016em; color: var(--muted); }
+.rslist { padding: 0 16px; background: var(--surface); border: 1px solid var(--card-line); border-radius: var(--radius); }
+.rslist > li:first-child .rrow { border-top: 0; }
+.rsrun .rrow { cursor: pointer; padding: 11px 0; }
+.rspz { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 14px; }
+.lpz:disabled { opacity: .45; cursor: default; }
+.rsnone { padding: 14px 0; font-size: 15px; color: var(--muted); }
+@media (max-width: 699px) {
+  .rsdlg { width: 100%; height: 100%; margin: 0; border-radius: 0; }
+  .rsdlg[open] { animation-name: rsup; }
+  .rshead { padding: calc(12px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px)); }
+  .rsbody { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+}
+@keyframes rsup { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .rsdlg[open] { animation: none; } .rchev { transition: none; } }
 .lruns { list-style: none; margin: 0; padding: 0; font-size: 14px; letter-spacing: -.016em; }
 .lruns li { display: flex; gap: 12px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); color: var(--muted); }
 .lruns li:first-child { border-top: 0; }
@@ -1204,6 +1248,16 @@ html, button, .btn { touch-action: manipulation; }
   </dialog>
 
   <!-- Phones: the games list's filters, as a sheet from the Filter button (2026-11-27). -->
+  <dialog id="runsDlg" class="rsdlg" aria-labelledby="rs-h">
+    <div class="rshead"><h2 id="rs-h">Your runs</h2><button class="btn small" id="rsDone" type="button">Done</button></div>
+    <div class="rsbody" id="rsBody">
+      <div class="oside" id="rsSort" role="group" aria-label="Order"><button type="button" data-rsort="best" data-label="Best">Best</button><button type="button" data-rsort="recent" data-label="Recent">Recent</button></div>
+      <div class="filters" id="rsClock" role="group" aria-label="Clock"></div>
+      <div class="filters" id="rsLevel" role="group" aria-label="Level"></div>
+      <div class="rscount" id="rsCount"></div>
+      <ul class="rslist" id="rsList"></ul>
+    </div>
+  </dialog>
   <dialog id="filterDlg" class="fdlg" aria-labelledby="fdlg-h">
     <div class="fdhead"><h2 id="fdlg-h">Filter games</h2><button class="btn small" type="button" id="fdReset">Reset</button></div>
     <div class="fdbody" id="fdBody"></div>
@@ -1292,7 +1346,8 @@ html, button, .btn { touch-action: manipulation; }
         <button class="btn primary" id="tNext" type="button">Next puzzle</button>
       </div>
       <div class="panel tstats" id="tstats"></div>
-      <div class="panel tsettings" id="lrecords" hidden></div>
+      <div class="panel tsettings lbox" id="lrecords" role="button" tabindex="0" aria-haspopup="dialog" hidden></div>
+      <div class="panel tsettings lbox" id="lrunsbox" role="button" tabindex="0" aria-haspopup="dialog" hidden></div>
       <div class="panel tsettings" id="tgameset">
         <div class="section-label">Puzzle settings</div>
         <label for="tSkip"><input type="checkbox" id="tSkip" checked> Skip puzzles I've already solved</label>
@@ -4377,6 +4432,7 @@ function showView(v) {
   // Opening Puzzles shows a Start button on the board; no clock runs until it's pressed (2026-12-05).
   if (view === "trainer" && prev !== "trainer") { lArm(); if (coach.mq.matches) scrollTo(0, 0); }
   document.body.classList.remove("sheet"); coach.open(false); closePromo(null, true);
+  if ($("runsDlg").open) $("runsDlg").close();
   if (view !== "review" && X.on) xExit(true);
   $("viewReview").hidden = view !== "review"; $("viewTrainer").hidden = view !== "trainer"; $("viewOpenings").hidden = view !== "openings"; $("viewInsights").hidden = view !== "insights";
   document.body.dataset.view = view;
@@ -5069,6 +5125,7 @@ function lRunEnd(stopped) {
   if (!stopped) {
     const runs = store.get("lruns", []), x = { d: Date.now(), t: r.t, lo: r.lo, hi: r.hi, sc: "c", s: r.solved, n: r.solved + r.missed };
     r.prevBest = lBest(r.t, r.lo, r.hi, runs); r.record = r.solved > r.prevBest;
+    x.p = r.items.slice(0, 100).map(it => [it.p.id, it.p.r, it.ok ? 1 : 0]);   // for Your runs (2026-12-05)
     runs.push(x); r.saved = x.d;
     r.rank = lTop5(r.t, r.lo, r.hi, runs).indexOf(x) + 1;   // 0 = not in the top 5
     store.set("lruns", lKeepRuns(runs));
@@ -5156,20 +5213,78 @@ function lRunChips(r) {
   return '<div class="lrun">' + r.items.map((it, k) => '<button type="button" class="lpz' + (it.ok ? "" : " no") + '" data-lrun="' + k + '" title="' + (it.ok ? "Solved" : "Missed") + ", rated " + lCc(it.p.r) + ': try it again">' +
     '<i aria-hidden="true"></i><span class="sr">' + (it.ok ? "Solved" : "Missed") + ", rated </span>" + lCc(it.p.r) + "</button>").join("") + '</div><div class="omuted">Tap a puzzle to try it again without the clock.</div>';
 }
-// The run that just ended (when the card doesn't show it) and the Leaderboard: the best 5 runs for each clock
-// at this level, the run you just finished in blue.
+// Two boxes under the stats (2026-12-05): the Leaderboard (best 5 for each clock at this level, the run you just
+// finished in blue) and Your runs (the latest 3). Tapping either opens the full list of runs (lRunsOpen).
+const lRunLabel = x => lDurS(x.t) + " · " + (x.sc === "c" ? lLvName(x.lo, x.hi) : x.lo + "–" + x.hi + " (old scale)");
+const lRunWhen = d => new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const lRunRow = (x, tag, rank, open) => "<" + tag + ' class="rrow"' + (tag === "button" ? ' type="button" data-rd="' + x.d + '"' + (x.p && x.p.length ? ' aria-expanded="' + !!open + '"' : "") : "") + ">" +
+  (rank ? '<span class="rrank">' + rank + "</span>" : "") + '<b class="rsc">' + x.s + '</b><span class="rm"><span>' + esc(lRunLabel(x)) + "</span><small>" + esc(lRunWhen(x.d)) + " · " + x.s + " of " + x.n + " right</small></span>" +
+  (tag === "button" && x.p && x.p.length ? '<svg class="rchev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg>' : "") + "</" + tag + ">";
 function lRecords() {
-  const el = $("lrecords"), runs = store.get("lruns", []), last = L.lastRun && L.lastRun !== L.run ? L.lastRun : null;   // the card shows the run that just ended
-  const me = L.lastRun && L.lastRun.saved, day = d => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  el.hidden = false;
-  el.innerHTML = (last ? '<div class="section-label">Your last run · ' + lDurS(last.t) + " · " + esc(lLvName(last.lo, last.hi)) + "</div>" + lRunChips(last) : "") +
-    '<div class="section-label">Leaderboard · ' + esc(lLvName(L.lo, L.hi)) + '</div><div class="lboard">' + LMODES.slice(1).map(t => {
-      const top = lTop5(t, L.lo, L.hi, runs);
-      return '<div class="lbcol"><div class="lbh">' + lDurS(t) + "</div>" + (top.length ? "<ol>" + top.map((x, i) =>
-        "<li" + (x.d === me ? ' class="me"' : "") + '><span class="lbr">' + (i + 1) + "</span><b>" + x.s + '</b><span class="lbn">of ' + x.n + '</span><span class="lbd">' + esc(day(x.d)) + "</span></li>").join("") + "</ol>"
-        : '<div class="lbnone">No runs yet</div>') + "</div>";
-    }).join("") + "</div>";
+  const runs = store.get("lruns", []), me = L.lastRun && L.lastRun.saved, day = d => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const more = t => '<span class="lmore">' + t + ' <span aria-hidden="true">›</span></span>';
+  $("lrecords").hidden = $("lrunsbox").hidden = false;
+  $("lrecords").innerHTML = '<div class="lboxh"><span class="section-label">Leaderboard · ' + esc(lLvName(L.lo, L.hi)) + "</span>" + more("See all") + '</div><div class="lboard">' + LMODES.slice(1).map(t => {
+    const top = lTop5(t, L.lo, L.hi, runs);
+    return '<div class="lbcol"><div class="lbh">' + lDurS(t) + "</div>" + (top.length ? "<ol>" + top.map((x, i) =>
+      "<li" + (x.d === me ? ' class="me"' : "") + '><span class="lbr">' + (i + 1) + "</span><b>" + x.s + '</b><span class="lbn">of ' + x.n + '</span><span class="lbd">' + esc(day(x.d)) + "</span></li>").join("") + "</ol>"
+      : '<div class="lbnone">No runs yet</div>') + "</div>";
+  }).join("") + "</div>";
+  $("lrunsbox").innerHTML = '<div class="lboxh"><span class="section-label">Your runs</span>' + more(runs.length ? fmtNum(runs.length) + (runs.length === 1 ? " run" : " runs") : "See all") + "</div>" +
+    (runs.length ? '<ul class="rrows">' + runs.slice(-3).reverse().map(x => lRunRow(x, "li")).join("") + "</ul>" : '<div class="lbnone">No timed runs yet. Pick 1 min or 2 min and press Start.</div>');
 }
+// The list of every run, a sheet like Review's game list: Best or Recent, by clock and level. A run saved since
+// 2026-12-05 opens to its puzzles; tapping one plays it again in Practice.
+const RS = { sort: "best", clock: 0, level: -1, open: 0 };
+function lRunsOpen(sort) {
+  const runs = store.get("lruns", []);
+  RS.sort = sort; RS.clock = sort === "best" ? L.mode || 60 : 0;
+  RS.level = sort === "best" ? LLEVELS.findIndex(v => v.lo === L.lo && v.hi === L.hi) : -1;
+  RS.open = sort === "recent" && runs.length ? runs[runs.length - 1].d : 0;
+  lRunsRender(); coach.open(false);
+  if (!$("runsDlg").open) $("runsDlg").showModal();
+  $("rsBody").scrollTop = 0; $("runsDlg").classList.remove("scrolled");
+}
+function lRunsRender() {
+  const all = store.get("lruns", []), clocks = [...new Set(LMODES.slice(1).concat(all.map(x => x.t)))].sort((a, b) => a - b);
+  const chip = (attr, v, on, label) => '<button type="button" ' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + "</button>";
+  $("rsSort").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rsort === RS.sort)));
+  $("rsClock").innerHTML = chip("data-rclock", 0, !RS.clock, "All clocks") + clocks.map(t => chip("data-rclock", t, RS.clock === t, lDurS(t))).join("");
+  $("rsLevel").innerHTML = chip("data-rlevel", -1, RS.level < 0, "All levels") + LLEVELS.map((v, i) => chip("data-rlevel", i, RS.level === i, v.name)).join("");
+  const lv = LLEVELS[RS.level];
+  let list = all.filter(x => (!RS.clock || x.t === RS.clock) && (!lv || (x.sc === "c" && x.lo === lv.lo && x.hi === lv.hi)));
+  list = RS.sort === "best" ? list.slice().sort(lRank) : list.slice().reverse();
+  $("rsCount").textContent = fmtNum(list.length) + (list.length === 1 ? " run" : " runs");
+  $("rsList").innerHTML = list.length ? list.map((x, i) => {
+    const open = x.d === RS.open && x.p && x.p.length;
+    return '<li class="rsrun' + (open ? " open" : "") + '">' + lRunRow(x, "button", RS.sort === "best" ? i + 1 : 0, open) +
+      (open ? '<div class="rspz"><div class="lrun">' + x.p.map(([id, r, ok]) => '<button type="button" class="lpz' + (ok ? "" : " no") + '" data-pid="' + esc(id) + '" data-pr="' + r + '" title="' + (ok ? "Solved" : "Missed") + ", rated " + lCc(r) + ': try it again">' +
+        '<i aria-hidden="true"></i><span class="sr">' + (ok ? "Solved" : "Missed") + ", rated </span>" + lCc(r) + "</button>").join("") + '</div><div class="omuted">Tap a puzzle to try it again without the clock.</div></div>' : "") + "</li>";
+  }).join("") : '<li class="rsnone">No runs here yet.</li>';
+}
+// A puzzle from a past run, in Practice. The puzzle files are resampled every month, so an old one can be gone.
+async function lOpenStored(id, r, btn) {
+  let p = null;
+  try { p = (await lBand(lBandOf(r))).find(x => x.id === id); } catch (e) { p = null; }
+  if (!p) { btn.disabled = true; btn.title = "No longer in this month’s puzzles"; return; }
+  $("runsDlg").close();
+  L.mode = 0; store.set("lmode", 0); ++L.token; lTickOff(); L.run = null; L.armed = false; p.done = false;
+  lNew(p); requestAnimationFrame(() => intoView("tboard"));
+}
+for (const [id, sort] of [["lrecords", "best"], ["lrunsbox", "recent"]]) {
+  $(id).addEventListener("click", () => lRunsOpen(sort));
+  $(id).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lRunsOpen(sort); } });
+}
+$("runsDlg").addEventListener("click", e => {
+  const s = e.target.closest("[data-rsort]"); if (s) { RS.sort = s.dataset.rsort; return lRunsRender(); }
+  const c = e.target.closest("[data-rclock]"); if (c) { RS.clock = +c.dataset.rclock; return lRunsRender(); }
+  const lv = e.target.closest("[data-rlevel]"); if (lv) { RS.level = +lv.dataset.rlevel; return lRunsRender(); }
+  const pz = e.target.closest("[data-pid]"); if (pz) return lOpenStored(pz.dataset.pid, +pz.dataset.pr, pz);
+  const row = e.target.closest("[data-rd]"); if (row) { const d = +row.dataset.rd; RS.open = RS.open === d ? 0 : d; return lRunsRender(); }
+  if (e.target === $("runsDlg")) $("runsDlg").close();   // a click on the backdrop (bigger screens)
+});
+$("rsDone").onclick = () => $("runsDlg").close();
+$("rsBody").addEventListener("scroll", () => $("runsDlg").classList.toggle("scrolled", $("rsBody").scrollTop > 2), { passive: true });
 function lCard() {
   const p = L.p, run = L.run;
   const card = (eyebrow, ask, ctx, extra) => '<div class="eyebrow">' + eyebrow + '</div><p class="ask">' + esc(ask) + "</p>" + (ctx ? '<div class="ctx">' + ctx + "</div>" : "") + (extra || "");
@@ -5202,8 +5317,7 @@ function lCoach() {
   let d = null;
   if (L.status === "error") d = { glyph: "?", title: "Couldn’t load the puzzles", brief: L.err };
   else if (L.status === "empty") d = { glyph: "?", title: "No puzzles at this level", brief: "Pick another level." };
-  else if (run && run.over) d = { cls: run.record ? "best" : "book", glyph: run.record ? SVG.check : SVG.arrow, title: run.stopped ? "Run stopped" : (run.record ? "New record: " : "") + run.solved + " solved",
-    brief: run.stopped ? "Not saved." : run.solved + " of " + (run.solved + run.missed) + " right" + (Math.max(run.prevBest, run.solved) ? " · best here " + Math.max(run.prevBest, run.solved) : "") };
+  else if (run && run.over) d = null;   // no popup at the end of a run (2026-12-05): the clock above the board shows the score
   else if (L.armed || L.status === "loading" || !p) d = null;   // before Start the strip stays away
   else if (lRunning()) d = { cls: "great", glyph: "?", title: "Puzzle " + (run.items.length + 1) + " · rated " + lCc(p.r), brief: L.intro ? "Get ready…" : lAsk(p) };
   else {
@@ -5217,7 +5331,7 @@ function lCoach() {
 // Phones: the clock centered above the board. Practice: time on this puzzle. A run: time left, the score, and a bar
 // along the top edge of the board.
 function lTopHtml() {
-  const run = L.run, running = lRunning(), eye = (L.mode ? lDurS(L.mode) : "Practice") + " · " + esc(lLvName(L.lo, L.hi));
+  let run = L.run, running = lRunning(), eye = (L.mode ? lDurS(L.mode) : "Practice") + " · " + esc(lLvName(L.lo, L.hi));
   let clock, live = true, low = false, sub = "", bar = "";
   if (running) {
     const left = lLeft(); low = left <= 10; clock = lClock(left);
@@ -5226,6 +5340,8 @@ function lTopHtml() {
   } else if (L.mode) {
     const done = run && run.over && !run.stopped; live = false;
     clock = lClock(done ? 0 : L.mode); if (done) sub = "<b>" + run.solved + "</b> solved · <b>" + run.missed + "</b> missed";
+    if (done && run.record) eye = "New record · " + eye;
+    if (run && run.over && run.stopped) sub = "Stopped, so it isn’t saved";
   } else if (L.armed || !L.p) { live = false; clock = "0:00"; }
   else clock = lClock(lWatch(), true);
   return '<div class="lteye">' + eye + '</div><div class="ltclock' + (live ? "" : " idle") + (low ? " low" : "") + '"' + (live && (running || lPracticeLive()) ? " data-lclk" : "") + ' role="timer">' + clock + "</div>" +
@@ -5265,7 +5381,7 @@ function lRender() {
 let lOn = false;
 function lShow(on) {
   if (on === lOn) return; lOn = on;
-  $("lpanel").hidden = !on; $("tgameset").hidden = on; if (!on) $("lrecords").hidden = true;
+  $("lpanel").hidden = !on; $("tgameset").hidden = on; if (!on) $("lrecords").hidden = $("lrunsbox").hidden = true;
   if (on) { T.token++; T.figView = null; L.panelSig = ""; }
   else {
     if (lRunning()) lRunEnd(true); L.token++; lTickOff(); L.figView = null; L.stale = true; lButtons(true); $("viewTag").textContent = "The moves you missed in your games.";
@@ -5310,7 +5426,6 @@ function lOpenFromRun(k) {
   L.mode = 0; store.set("lmode", 0); ++L.token; lTickOff(); L.run = null; L.armed = false; it.p.done = false;
   lNew(it.p); requestAnimationFrame(() => intoView("tboard"));
 }
-$("lrecords").addEventListener("click", e => { const b = e.target.closest("[data-lrun]"); if (b) lOpenFromRun(+b.dataset.lrun); });
 // The game puzzles' handler on #tprompt doesn't apply here (capture phase, before it).
 $("tprompt").addEventListener("click", e => {
   if (T.set !== "lichess") return;
