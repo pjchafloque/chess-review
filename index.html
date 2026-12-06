@@ -372,6 +372,56 @@ a { color: var(--link); text-decoration: none; }
 .lpz i { width: 8px; height: 8px; border-radius: 50%; background: var(--c-best); }
 .lpz.no i { background: var(--c-blunder); }
 .lpz:active { transform: scale(.95); }
+/* Puzzles (2026-12-05): the level buttons, the Start button on the board, the clock above it on phones, the leaderboard. */
+#tset[hidden], #viewTrainer .tactions[hidden], #tprompt[hidden], .lgo[hidden] { display: none !important; }
+.llevels { display: grid; grid-template-columns: repeat(5, minmax(max-content, 1fr)); gap: 5px; }
+.llevels button {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 8px 3px 7px; border: 1px solid var(--chip-line); border-radius: 14px;
+  background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease;
+}
+.llevels b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; }
+.llevels span { white-space: nowrap; font-size: 11.5px; line-height: 1.3; color: var(--muted); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.llevels button[aria-pressed="true"] { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+.llevels button[aria-pressed="true"] b { color: var(--link); }
+.llevels button:disabled { opacity: .45; cursor: default; }
+.llevels button:active:not(:disabled) { transform: scale(.95); }
+@media (max-width: 384px) { .llevels { gap: 4px; } .llevels button { padding-inline: 1px; } }
+@media (max-width: 359px) { .llevels { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tbstage { position: relative; }
+.lgo { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(0, 0, 0, .32); border-radius: 8px; }
+.lgo .btn { min-width: 160px; padding: 14px 40px; font-size: 19px; font-weight: 600; box-shadow: 0 8px 26px rgba(0, 0, 0, .28); }
+.lgo .btn:disabled { opacity: 1; background: var(--surface); color: var(--muted); border-color: var(--surface); }
+.lgosub { font-size: 14px; font-weight: 600; letter-spacing: -.016em; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.ltop { display: none; }
+.lboard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; }
+.lbh { padding-bottom: 4px; font-size: 14px; font-weight: 600; letter-spacing: -.016em; color: var(--muted); }
+.lbcol ol { list-style: none; margin: 0; padding: 0; }
+.lbcol li, .lbnone { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; letter-spacing: -.016em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lbr { min-width: 12px; }
+.lbcol li b { font-size: 17px; font-weight: 600; color: var(--ink); }
+.lbd { margin-left: auto; white-space: nowrap; }
+.lbcol li.me b, .lbcol li.me .lbr { color: var(--link); }
+@media (max-width: 699px) {
+  .ltop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 150px; padding: 0 16px 8px; box-sizing: border-box; }
+  .lteye { font-size: 14px; font-weight: 600; letter-spacing: -.016em; color: var(--muted); }
+  .ltclock { font-family: var(--f-display); font-size: 56px; font-weight: 600; line-height: 1.05; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .ltclock.idle { color: var(--muted); }
+  .ltclock.low { color: var(--t-bad); }
+  .ltsub { font-size: 15px; letter-spacing: -.016em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ltsub b { color: var(--ink); font-weight: 600; }
+  .ltop.tight { flex-direction: row; flex-wrap: wrap; column-gap: 14px; }
+  .ltop.tight .lteye { display: none; }
+  .ltop.tight .ltclock { font-size: 36px; }
+  .ltbar { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--surface-3); overflow: hidden; }
+  .ltbar i { display: block; height: 100%; background: var(--accent); }
+  .ltbar.low i { background: var(--c-blunder); }
+  #tprompt .lclockrow, #tprompt .lbar, #tprompt .lwatch { display: none; }
+  .lgo { border-radius: 0; }
+  .lgosub { display: none; }
+  #lpanel { padding: 16px 12px; }
+  .llevels b { font-size: 13px; letter-spacing: -.03em; }
+  .llevels span { font-size: 10.5px; letter-spacing: -.02em; }
+}
 .lruns { list-style: none; margin: 0; padding: 0; font-size: 14px; letter-spacing: -.016em; }
 .lruns li { display: flex; gap: 12px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); color: var(--muted); }
 .lruns li:first-child { border-top: 0; }
@@ -1226,9 +1276,9 @@ html, button, .btn { touch-action: manipulation; }
   </main>
 
   <section class="trainer" id="viewTrainer" hidden aria-label="Puzzles">
-    <div class="panel tboardwrap"><div class="board play" id="tboard"></div></div>
+    <div class="panel tboardwrap"><div class="ltop" id="ltop"></div><div class="tbstage"><div class="board play" id="tboard"></div><div class="lgo" id="lgo" hidden><button class="btn primary" id="lGoBtn" type="button">Start</button><span class="lgosub" id="lgoSub"></span></div></div></div>
     <div class="tside">
-      <div class="oside" id="tset" role="group" aria-label="Kind of puzzle">
+      <div class="oside" id="tset" role="group" aria-label="Kind of puzzle" hidden>
         <button type="button" data-set="win" data-label="Win" aria-pressed="true">Win</button>
         <button type="button" data-set="defend" data-label="Defend" aria-pressed="false">Defend</button>
         <button type="button" data-set="lichess" data-label="Lichess" aria-pressed="false">Lichess</button>
@@ -1409,7 +1459,7 @@ const sync = {
     if (k === "lruns" || k === "lhist") {
       const key = x => k === "lruns" ? x.d + ":" + x.t : x[0] + ":" + x[4], when = x => k === "lruns" ? x.d : x[4], have = new Set(), v = [];
       for (const x of [].concat(b.v || [], a.v || [])) if (x && !have.has(key(x))) { have.add(key(x)); v.push(x); }
-      v.sort((x, y) => when(x) - when(y)); return { v: v.slice(k === "lruns" ? -400 : -3000), at, ep };
+      v.sort((x, y) => when(x) - when(y)); return { v: k === "lruns" ? lKeepRuns(v) : v.slice(-3000), at, ep };
     }
     if (k === "opun") { const v = Object.assign({}, b.v || {}); for (const [id, r] of Object.entries(a.v || {})) if (v[id] !== "solved") v[id] = r; return { v, at, ep }; }
     // Wins you let slip, played out against Stockfish: per game, the most tries and wins either device has seen.
@@ -4189,7 +4239,7 @@ const coach = {
   fit() {
     if (!this.mq.matches) return;
     const b = document.querySelector({ review: "#viewReview .controls", trainer: "#viewTrainer .tactions", openings: "#viewOpenings .tactions" }[view]);
-    if (b && getComputedStyle(b).position !== "fixed") document.documentElement.style.setProperty("--bar-h", "0px");
+    if (b && (b.hidden || getComputedStyle(b).position !== "fixed")) document.documentElement.style.setProperty("--bar-h", "0px");   // hidden: Puzzles before Start
     else if (b && b.offsetHeight) document.documentElement.style.setProperty("--bar-h", b.offsetHeight + "px");
     const s = $("coachbar"); if (!s.hidden && s.offsetHeight) document.documentElement.style.setProperty("--strip-h", s.offsetHeight + "px");
   }
@@ -4320,13 +4370,18 @@ const tabLens = (() => {
 })();
 
 function showView(v) {
+  const prev = view;
   view = v === "trainer" || v === "puzzles" ? "trainer" : v === "openings" || v === "insights" ? v : "review";   // #trainer is the old address of #puzzles
+  // Phones: where the Game review board sits, so the Puzzles board can sit at the same height (lTopFit).
+  if (prev === "review" && view !== "review" && coach.mq.matches) { const b = $("board"); if (b && b.offsetHeight) store.set("rvtop", Math.round(b.getBoundingClientRect().top + scrollY)); }
+  // Opening Puzzles shows a Start button on the board; no clock runs until it's pressed (2026-12-05).
+  if (view === "trainer" && prev !== "trainer") { lArm(); if (coach.mq.matches) scrollTo(0, 0); }
   document.body.classList.remove("sheet"); coach.open(false); closePromo(null, true);
   if (view !== "review" && X.on) xExit(true);
   $("viewReview").hidden = view !== "review"; $("viewTrainer").hidden = view !== "trainer"; $("viewOpenings").hidden = view !== "openings"; $("viewInsights").hidden = view !== "insights";
   document.body.dataset.view = view;
   $("viewTitle").textContent = { trainer: "Puzzles", openings: "Openings", review: "Game Review", insights: "Insights" }[view];
-  $("viewTag").textContent = { trainer: "The moves you missed in your games.", openings: "Learn the lines your opponents actually play.", review: "Every move of your games, graded.", insights: "What keeps costing you games." }[view];
+  $("viewTag").textContent = { trainer: "At your level, with or without a clock.", openings: "Learn the lines your opponents actually play.", review: "Every move of your games, graded.", insights: "What keeps costing you games." }[view];
   document.querySelectorAll(".tabs a, .tabbar a").forEach(a => a.setAttribute("aria-current", a.dataset.view === view ? "page" : "false"));
   tabLens.to(["review", "trainer", "openings", "insights"].indexOf(view));
   if (view === "review" && S.reviewStale) { S.reviewStale = false; renderReview(); }
@@ -4350,7 +4405,8 @@ window.addEventListener("hashchange", () => {
    Defend set (exactly one move held) the same way in a.dpuz.
    The tab shows the ones you missed: your game move gave away 0.10 expected points or more (what the
    review calls a mistake or worse). Missing the same chance again on your next move counts once. */
-const T = { set: ["defend", "lichess"].includes(store.get("tset", "win")) ? store.get("tset", "win") : "win", list: [], idx: 0, fen: "", intro: false, sel: null, targets: [], hint: null, status: "solving", tries: 0, last: null, arrow: null, msg: null, checking: false, line: [], step: 0, token: 0 };
+// Only the rated puzzles for now (2026-12-05, the user's request): the Win / Defend switch is hidden, its code kept.
+const T = { set: "lichess", list: [], idx: 0, fen: "", intro: false, sel: null, targets: [], hint: null, status: "solving", tries: 0, last: null, arrow: null, msg: null, checking: false, line: [], step: 0, token: 0 };
 const tprog = { get() { return store.get("tprog", {}); }, set(id, v) { const p = this.get(); p[id] = v; store.set("tprog", p); } };
 $("tSkip").checked = store.get("tSkip", true);
 $("tShort").checked = store.get("tShort", true);
@@ -4530,7 +4586,7 @@ function renderSetSwitch() {
 }
 function trainerRefresh(keepId) {
   lShow(T.set === "lichess");
-  if (T.set === "lichess") { renderSetSwitch(); return lichessRefresh(); }
+  if (T.set === "lichess") { if (!$("tset").hidden) renderSetSwitch(); return lichessRefresh(); }
   const liveId = keepId || (T.list[T.idx] && T.list[T.idx].id);
   const curId = liveId || store.get(tcurKey(T.set), null); // after a reload, pick up at the last puzzle
   const b = buildPuzzles(); T.list = b.list; tMeta = b; renderSetSwitch();
@@ -4767,8 +4823,15 @@ $("tReset").onclick = () => {
    about 400 points near chess.com 1000, about 200 at 1600 and close to even by 2200 (rapid; axiomchess.com's
    2026 table: chess.com 1200 = Lichess 1539, 1400 = 1675, 1600 = 1791). Nobody publishes a table for puzzle
    ratings, so the same curve converts them. The range, the labels and the records use chess.com's numbers;
-   the files and lhist keep Lichess's. Runs saved before this have no sc: "c" and are listed as Lichess ranges. */
-const LB_LOW = 400, LB_HIGH = 2900, LMODES = [0, 60, 180, 300];
+   the files and lhist keep Lichess's. Runs saved before this have no sc: "c" and are listed as Lichess ranges.
+   2026-12-05 (the user's request, for his iPhone): the only set in the tab, with no Lichess wording on the page
+   (the repo credits it); five named levels instead of the two range dropdowns (lrange stores the level's range,
+   and an older range picks the level its low end falls in); Practice, 1 and 2 minutes; a Start button on the board
+   (lArm / lGo) so no clock runs until you press it; on phones the clock sits centered above the board (#ltop),
+   which puts the board where the Game review board is; a Leaderboard (best 5 for each clock at each level)
+   instead of the recent runs. Older runs (other ranges, 3 and 5 minutes) stay stored but aren't listed. */
+const LB_LOW = 400, LB_HIGH = 2900, LMODES = [0, 60, 120];
+const LLEVELS = [{ name: "Beginner", lo: 100, hi: 700 }, { name: "Easy", lo: 700, hi: 1200 }, { name: "Medium", lo: 1200, hi: 1600 }, { name: "Hard", lo: 1600, hi: 2000 }, { name: "Impossible", lo: 2000, hi: 3000 }];
 const LCC = [[500, 100], [1400, 1000], [1539, 1200], [1675, 1400], [1791, 1600], [2200, 2200]];   // [Lichess, chess.com]
 const LC_LOW = 100, LC_HIGH = 2900;   // range picker: the lowest choice also takes everything below it, the highest everything above
 function lScale(r, from, to) {
@@ -4780,14 +4843,28 @@ function lScale(r, from, to) {
 }
 const lCc = r => Math.round(lScale(r, 0, 1)), lLi = c => lScale(c, 1, 0);   // Lichess -> chess.com, and back
 const lCcRuns = runs => (runs || store.get("lruns", [])).filter(x => x.sc === "c");
-const L = { lo: 1200, hi: 1400, mode: 0, bandP: {}, pool: null, poolKey: "", loadTok: 0, p: null, fen: "", intro: false, sel: null, targets: [], hint: null,
+const L = { lo: 1200, hi: 1600, mode: 0, bandP: {}, pool: null, poolKey: "", loadTok: 0, p: null, fen: "", intro: false, sel: null, targets: [], hint: null,
   status: "loading", step: 1, tries: 0, hinted: false, last: null, arrow: null, msg: null, token: 0, t0: 0, took: 0, figView: null, back: [], at: -1,
-  run: null, lastRun: null, tick: null, err: "", clockTxt: "", panelSig: "", stale: false };
+  run: null, lastRun: null, tick: null, err: "", clockTxt: "", panelSig: "", stale: false, armed: true };
 (() => {
   const r = store.get("lrange", null), m = store.get("lmode", 0);
-  if (Array.isArray(r) && r[0] >= LC_LOW && r[1] <= LC_HIGH + 100 && r[0] < r[1] && r[0] % 100 === 0 && r[1] % 100 === 0) { L.lo = r[0]; L.hi = r[1]; }
+  const lv = Array.isArray(r) && LLEVELS.find(v => r[0] >= v.lo && r[0] < v.hi);
+  if (lv) { L.lo = lv.lo; L.hi = lv.hi; }
   L.mode = LMODES.includes(m) ? m : 0;
 })();
+const lLevel = (lo, hi) => LLEVELS.find(v => v.lo === lo && v.hi === hi);
+const lLvName = (lo, hi) => { const v = lLevel(lo, hi); return v ? v.name : lo + "–" + hi; };
+const lLvRange = v => v.hi > LC_HIGH ? v.lo + "+" : v.lo + "–" + v.hi;
+// Leaderboard order: most solved, then fewest missed, then the earlier run. lruns keeps the latest 400 runs
+// plus every run that is in the top 5 for its clock and range, so a record is never trimmed away.
+function lRank(a, b) { return b.s - a.s || (a.n - a.s) - (b.n - b.s) || a.d - b.d; }
+function lKeepRuns(runs) {
+  const keep = new Set(runs.slice(-400)), groups = {};
+  for (const x of runs) if (x.sc === "c") { const k = x.t + ":" + x.lo + ":" + x.hi; (groups[k] = groups[k] || []).push(x); }
+  for (const g of Object.values(groups)) g.sort(lRank).slice(0, 5).forEach(x => keep.add(x));
+  return runs.filter(x => keep.has(x));
+}
+const lTop5 = (t, lo, hi, runs) => lCcRuns(runs).filter(x => x.t === t && x.lo === lo && x.hi === hi).sort(lRank).slice(0, 5);
 const lSeen = {
   set: null, list: null,
   load() { if (!this.set) { const l = store.get("lseen", []); this.list = Array.isArray(l) ? l : []; this.set = new Set(this.list); } return this.set; },
@@ -4808,7 +4885,7 @@ const lWatch = () => L.status === "solved" || L.status === "shown" ? L.took : L.
 const lLeft = () => L.run.end ? (L.run.end - Date.now()) / 1000 : L.run.t;
 function lBand(b) {
   if (!L.bandP[b]) L.bandP[b] = fetch("data/lichess/p" + b + ".json").then(r => {
-    if (!r.ok) throw new Error(r.status === 404 ? "The Lichess puzzles aren’t on the website yet." : "GitHub answered " + r.status + ". Try again in a minute.");
+    if (!r.ok) throw new Error(r.status === 404 ? "The puzzles aren’t on the website yet." : "GitHub answered " + r.status + ". Try again in a minute.");
     return r.json();
   }).then(d => d.p.map(x => ({ id: x[0], fen: x[1], moves: x[2].split(" "), r: x[3], themes: x[4] ? x[4].split(" ") : [] })))
     .catch(e => { delete L.bandP[b]; throw e; });
@@ -4859,8 +4936,8 @@ function lWhyHtml(p) {
   else s = first + (p.themes.includes("equality") ? " is the move that holds" : " is the move") + (p.moves.length > 2 ? ". The line: <b>" + esc(lineSan(p.fen1, p.moves.slice(1))) + "</b>" : "") + ".";
   if (B && B.why) s += " " + B.why;
   const th = lThemes(p);
-  return '<div class="why"><span class="why-h">Why</span>' + s + '<div class="lthemes">' + "Lichess rates it " + p.r + " · " + (th ? "Lichess themes: " + esc(th) + " · " : "") +
-    '<a href="https://lichess.org/training/' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">Open on Lichess</a></div></div>';
+  return '<div class="why"><span class="why-h">Why</span>' + s + '<div class="lthemes">' + (th ? "Themes: " + esc(th) + " · " : "") +
+    '<a href="https://lichess.org/training/' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">Open online ↗</a></div></div>';
 }
 function lRecord(p, ok) {
   if (p.done) return; p.done = true;
@@ -4891,7 +4968,7 @@ function lNew(p) {
   lStart(p);
 }
 function lTry(from, to, promo) {
-  const p = L.p; if (!p || L.status !== "solving" || L.intro || (L.mode && !lRunning())) return;
+  const p = L.p; if (!p || L.armed || L.status !== "solving" || L.intro || (L.mode && !lRunning())) return;
   const run = lRunning(), c = new Chess(L.fen), m = c.move({ from, to, promotion: promo || "q" });
   L.sel = null; L.targets = [];
   if (!m) return lRender();
@@ -4940,7 +5017,7 @@ function lSolved(m, mate) {
   lRender();
 }
 function lHint() {
-  const p = L.p; if (!p || L.mode || L.status !== "solving" || L.intro) return;
+  const p = L.p; if (!p || L.armed || L.mode || L.status !== "solving" || L.intro) return;
   const u = p.moves[L.step]; if (!u) return;
   L.hint = u.slice(0, 2); L.hinted = true;
   const pc = new Chess(L.fen).get(L.hint);
@@ -4948,7 +5025,7 @@ function lHint() {
   lRender();
 }
 function lShowSol() {
-  const p = L.p; if (!p || L.mode || !(L.status === "solving" || L.intro)) return;
+  const p = L.p; if (!p || L.armed || L.mode || !(L.status === "solving" || L.intro)) return;
   const token = ++L.token;
   if (L.intro) { L.intro = false; L.fen = p.fen1; L.last = p.prev ? { from: p.prev.from, to: p.prev.to } : null; }
   L.took = L.t0 ? (performance.now() - L.t0) / 1000 : 0;
@@ -4967,7 +5044,7 @@ function lShowSol() {
 function lNextBtn() {
   if (!L.mode) { if (L.at < L.back.length - 1) { L.at++; return lStart(L.back[L.at]); } return lNew(); }
   if (lRunning()) return lRunEnd(true);
-  lRunStart();
+  lGo();
 }
 function lPrevBtn() { if (!L.mode && L.at > 0) { L.at--; lStart(L.back[L.at]); } }
 
@@ -4988,12 +5065,13 @@ function lRunNext() {
 function lRunEnd(stopped) {
   const r = L.run; if (!r || r.over) return;
   r.over = true; r.stopped = !!stopped; ++L.token; lTickOff();
-  Object.assign(L, { status: "over", sel: null, targets: [], hint: null, intro: false });
+  Object.assign(L, { status: "over", sel: null, targets: [], hint: null, intro: false, armed: true });   // Start comes back as "Play again"
   if (!stopped) {
-    const runs = store.get("lruns", []);
+    const runs = store.get("lruns", []), x = { d: Date.now(), t: r.t, lo: r.lo, hi: r.hi, sc: "c", s: r.solved, n: r.solved + r.missed };
     r.prevBest = lBest(r.t, r.lo, r.hi, runs); r.record = r.solved > r.prevBest;
-    runs.push({ d: Date.now(), t: r.t, lo: r.lo, hi: r.hi, sc: "c", s: r.solved, n: r.solved + r.missed });
-    store.set("lruns", runs.slice(-400));
+    runs.push(x); r.saved = x.d;
+    r.rank = lTop5(r.t, r.lo, r.hi, runs).indexOf(x) + 1;   // 0 = not in the top 5
+    store.set("lruns", lKeepRuns(runs));
   }
   if (r.items.length) L.lastRun = r;
   lPanel(); lRender();
@@ -5001,49 +5079,64 @@ function lRunEnd(stopped) {
 }
 function lTickOn() { if (!L.tick) L.tick = setInterval(lTick, 200); }
 function lTickOff() { if (L.tick) { clearInterval(L.tick); L.tick = null; } }
+const lPracticeLive = () => !!(L.p && !L.mode && !L.armed && ["solving", "replying", "wrong"].includes(L.status));
 function lTick() {
   if (view !== "trainer" || T.set !== "lichess") { if (lRunning()) lRunEnd(true); lTickOff(); return; }
   if (lRunning()) { if (L.run.end && Date.now() >= L.run.end) return lRunEnd(); }
-  else if (!(L.p && !L.mode && ["solving", "replying", "wrong"].includes(L.status))) { lTickOff(); return; }
+  else if (!lPracticeLive()) { lTickOff(); return; }
   lClockPaint();
 }
-// The clock in the card and the phone strip, without redrawing the card.
+// The clocks (in the card on bigger screens, above the board on phones), without redrawing anything else.
 function lClockPaint() {
-  const el = $("lclock"); let txt, low = false;
+  let txt, low = false;
   if (lRunning()) {
-    const left = lLeft(); txt = lClock(left); low = left <= 10;
-    const bar = $("lbar"); if (bar) { bar.firstChild.style.width = (100 * Math.max(0, left) / L.run.t).toFixed(1) + "%"; bar.classList.toggle("low", low); }
+    const left = lLeft(), w = (100 * Math.max(0, left) / L.run.t).toFixed(1) + "%"; txt = lClock(left); low = left <= 10;
+    document.querySelectorAll("[data-lbar]").forEach(b => { b.firstChild.style.width = w; b.classList.toggle("low", low); });
   } else txt = lClock(lWatch(), true);
-  if (el && el.textContent !== txt) { el.textContent = txt; el.classList.toggle("low", low); }
-  if (txt !== L.clockTxt) { L.clockTxt = txt; lCoach(); }
+  document.querySelectorAll("[data-lclk]").forEach(el => { if (el.textContent !== txt) el.textContent = txt; el.classList.toggle("low", low); });
+}
+// The Start button on the board (2026-12-05): opening the tab, changing the level or the clock and the end of a
+// run bring it back, and nothing is timed until it's pressed. A puzzle left half-way starts over.
+function lArm() {
+  if (lRunning()) lRunEnd(true);
+  if (L.run && L.run.over) L.run = null;   // its chips stay under "Your last run"
+  ++L.token; lTickOff();
+  Object.assign(L, { armed: true, sel: null, targets: [], hint: null, figView: null, intro: false });
+}
+function lGo() {
+  if (L.status === "error") return lichessRefresh();   // the button reads Try again
+  if (!L.armed || !L.pool || !L.pool.length) return;
+  L.armed = false;
+  if (L.mode) return lRunStart();
+  L.run = null;
+  if (L.p && ["solving", "replying", "wrong"].includes(L.status)) return lStart(L.p);
+  lNew();
 }
 
-// Rating range and mode. Redrawn only when they change, so an open dropdown isn't closed by a redraw.
+// Level and clock. Redrawn only when they change.
 function lPanel() {
   const running = lRunning(), sig = [L.lo, L.hi, L.mode, running].join();
   if (sig === L.panelSig) return; L.panelSig = sig;
-  const opts = (from, to, sel) => { let h = ""; for (let v = from; v <= to; v += 100) h += '<option value="' + v + '"' + (v === sel ? " selected" : "") + ">" + v + "</option>"; return h; };
   const dis = running ? " disabled" : "";
-  $("lpanel").innerHTML = '<div class="lrange"><span class="section-label">Puzzle rating</span><select id="lLo" aria-label="Lowest puzzle rating"' + dis + ">" + opts(LC_LOW, LC_HIGH, L.lo) +
-    '</select><span>to</span><select id="lHi" aria-label="Highest puzzle rating"' + dis + ">" + opts(LC_LOW + 100, LC_HIGH + 100, L.hi) + "</select></div>" +
-    '<div class="filters" role="group" aria-label="How to play">' + LMODES.map(m => '<button type="button" data-lmode="' + m + '" aria-pressed="' + (m === L.mode) + '"' + (running && m !== L.mode ? " disabled" : "") + ">" + (m ? lDurS(m) : "Practice") + "</button>").join("") + "</div>" +
-    '<div class="omuted">' + (L.mode ? "Solve as many as you can in " + lDur(L.mode) + ". Your best for each clock and rating range is kept." : "One at a time, with Hint and Show solution. The clock shows how long each one takes.") +
-    ' From the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzle database</a>: a fresh 1,000 for every 100 Lichess rating points each month.' +
-    ' Ratings here are on chess.com’s scale. Lichess’s numbers run higher, so ' + L.lo + ' here is about ' + Math.round(lLi(L.lo) / 10) * 10 + ' on Lichess.</div>';
+  $("lpanel").innerHTML = '<div class="section-label">Level</div><div class="llevels" role="group" aria-label="Level">' +
+    LLEVELS.map((v, i) => '<button type="button" data-llevel="' + i + '" aria-pressed="' + (v.lo === L.lo && v.hi === L.hi) + '"' + dis + "><b>" + v.name + "</b><span>" + lLvRange(v) + "</span></button>").join("") + "</div>" +
+    '<div class="filters" role="group" aria-label="How to play">' + LMODES.map(m => '<button type="button" data-lmode="' + m + '" aria-pressed="' + (m === L.mode) + '"' + (running && m !== L.mode ? " disabled" : "") + ">" + (m ? lDurS(m) : "Practice") + "</button>").join("") + "</div>";
 }
 function lButtons(off) {
-  const B = { tHint: "Hint", tShow: "Show solution", tPrev: "Previous", tNext: "Next puzzle" };
-  if (off) { for (const [id, t] of Object.entries(B)) { $(id).textContent = t; $(id).hidden = false; } $("tNext").classList.add("primary"); return; }
-  const timed = !!L.mode, running = lRunning(), ready = !!(L.pool && L.pool.length);
+  const B = { tHint: "Hint", tShow: "Show solution", tPrev: "Previous", tNext: "Next puzzle" }, bar = $("tNext").parentElement;
+  if (off) { for (const [id, t] of Object.entries(B)) { $(id).textContent = t; $(id).hidden = false; } $("tNext").classList.add("primary"); bar.hidden = false; coach.fit(); return; }
+  const timed = !!L.mode, running = lRunning();
+  bar.hidden = L.armed || (timed && !running);   // before Start the button is on the board; in a run only Stop is left
   $("tHint").hidden = $("tShow").hidden = $("tPrev").hidden = timed;
-  $("tNext").textContent = !timed ? "Next puzzle" : running ? "Stop" : L.run ? "Run again" : "Start";
-  $("tNext").classList.toggle("primary", !running);
-  $("tNext").disabled = !ready;
+  $("tNext").textContent = timed ? "Stop" : "Next puzzle";
+  $("tNext").classList.toggle("primary", !timed);
+  $("tNext").disabled = !(L.pool && L.pool.length);
   const live = !timed && L.p && L.status === "solving";
   $("tHint").disabled = !live || L.intro; $("tShow").disabled = !(live || (L.p && L.intro && !timed)); $("tPrev").disabled = timed || L.at <= 0;
+  if (view === "trainer") coach.fit();   // the strip moves down when the bar goes away
 }
 function lStats() {
-  const rng = L.lo + "–" + L.hi;
+  const rng = lLvName(L.lo, L.hi);
   if (L.mode) {
     const runs = lCcRuns().filter(x => x.lo === L.lo && x.hi === L.hi);
     $("tstats").innerHTML = LMODES.slice(1).map(t => { const b = lBest(t, L.lo, L.hi, runs); return "<div><b>" + (b || "–") + "</b>best in " + lDurS(t) + "</div>"; }).join("") +
@@ -5055,7 +5148,7 @@ function lStats() {
   const seen = lSeen.load(), fresh = L.pool ? L.pool.filter(p => !seen.has(p.id)).length : 0;
   $("tstats").innerHTML = "<div><b>" + fmtNum(h.length) + "</b>done at " + rng + "</div>" +
     '<div title="Solved without a wrong move, a hint or the solution"><b>' + (h.length ? Math.round(100 * first.length / h.length) + "%" : "–") + "</b>first try</div>" +
-    '<div title="Average time on the ones you got first try"><b>' + (first.length ? Math.round(avg) + " s" : "–") + "</b>average time</div>" +
+    '<div title="Average time on the ones you got first try"><b>' + (first.length ? Math.round(avg) + " s" : "–") + "</b>average time</div>" +
     "<div><b>" + (L.pool ? fmtNum(fresh) : "–") + "</b>new to you</div>";
 }
 function lRunChips(r) {
@@ -5063,84 +5156,124 @@ function lRunChips(r) {
   return '<div class="lrun">' + r.items.map((it, k) => '<button type="button" class="lpz' + (it.ok ? "" : " no") + '" data-lrun="' + k + '" title="' + (it.ok ? "Solved" : "Missed") + ", rated " + lCc(it.p.r) + ': try it again">' +
     '<i aria-hidden="true"></i><span class="sr">' + (it.ok ? "Solved" : "Missed") + ", rated </span>" + lCc(it.p.r) + "</button>").join("") + '</div><div class="omuted">Tap a puzzle to try it again without the clock.</div>';
 }
+// The run that just ended (when the card doesn't show it) and the Leaderboard: the best 5 runs for each clock
+// at this level, the run you just finished in blue.
 function lRecords() {
   const el = $("lrecords"), runs = store.get("lruns", []), last = L.lastRun && L.lastRun !== L.run ? L.lastRun : null;   // the card shows the run that just ended
-  if (!runs.length && !last) { el.hidden = true; return; }
+  const me = L.lastRun && L.lastRun.saved, day = d => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   el.hidden = false;
-  const when = d => new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  el.innerHTML = (last ? '<div class="section-label">Your last run · ' + lDurS(last.t) + " · " + last.lo + "–" + last.hi + "</div>" + lRunChips(last) : "") +
-    (runs.length ? '<div class="section-label">Recent runs</div><ul class="lruns">' + runs.slice(-8).reverse().map(x =>
-      "<li><span>" + esc(when(x.d)) + "</span><span>" + lDurS(x.t) + " · " + (x.sc === "c" ? "" : "Lichess ") + x.lo + "–" + x.hi + "</span><b>" + x.s + "</b><span>of " + x.n + "</span></li>").join("") + "</ul>" : "");
+  el.innerHTML = (last ? '<div class="section-label">Your last run · ' + lDurS(last.t) + " · " + esc(lLvName(last.lo, last.hi)) + "</div>" + lRunChips(last) : "") +
+    '<div class="section-label">Leaderboard · ' + esc(lLvName(L.lo, L.hi)) + '</div><div class="lboard">' + LMODES.slice(1).map(t => {
+      const top = lTop5(t, L.lo, L.hi, runs);
+      return '<div class="lbcol"><div class="lbh">' + lDurS(t) + "</div>" + (top.length ? "<ol>" + top.map((x, i) =>
+        "<li" + (x.d === me ? ' class="me"' : "") + '><span class="lbr">' + (i + 1) + "</span><b>" + x.s + '</b><span class="lbn">of ' + x.n + '</span><span class="lbd">' + esc(day(x.d)) + "</span></li>").join("") + "</ol>"
+        : '<div class="lbnone">No runs yet</div>') + "</div>";
+    }).join("") + "</div>";
 }
 function lCard() {
-  const p = L.p, run = L.run, rng = L.lo + "–" + L.hi;
+  const p = L.p, run = L.run;
   const card = (eyebrow, ask, ctx, extra) => '<div class="eyebrow">' + eyebrow + '</div><p class="ask">' + esc(ask) + "</p>" + (ctx ? '<div class="ctx">' + ctx + "</div>" : "") + (extra || "");
-  if (L.status === "loading") return card("Lichess puzzles", "Loading puzzles rated " + rng + "…");
-  if (L.status === "error") return card("Lichess puzzles", "Couldn’t load the Lichess puzzles", esc(L.err));
-  if (L.status === "empty") return card("Lichess puzzles", "No puzzles in this range", "Pick another rating range.");
-  if (L.mode && !run) {
-    const best = lBest(L.mode, L.lo, L.hi);
-    return card("Timed run · " + lDur(L.mode) + " · rated " + rng, "How many can you solve in " + lDur(L.mode) + "?",
-      "The clock starts with the first puzzle. A wrong move loses that puzzle and the next one comes up straight away. " + (best ? "Your best here: <b>" + best + "</b>." : "No runs at this rating yet."));
-  }
+  if (L.status === "error") return card("Puzzles", "Couldn’t load the puzzles", esc(L.err));
+  if (L.status === "empty") return card("Puzzles", "No puzzles at this level", "Pick another level.");
   if (run && run.over) {
     const n = run.solved + run.missed;
     const ask = run.stopped ? "Run stopped" : (run.record ? "New record: " : "") + run.solved + " solved";
     const ctx = run.stopped ? "You stopped before the time was up, so this run isn’t saved." :
-      (n ? run.solved + " of " + n + " right (" + Math.round(100 * run.solved / n) + "%). " : "") + (run.record ? (run.prevBest ? "Your best here was " + run.prevBest + "." : "Your first run at this rating.") : "Your best here: <b>" + run.prevBest + "</b>.");
-    return card((run.stopped ? "Timed run" : "Time’s up") + " · " + lDur(run.t) + " · rated " + run.lo + "–" + run.hi, ask, ctx, lRunChips(run));
+      (n ? run.solved + " of " + n + " right (" + Math.round(100 * run.solved / n) + "%). " : "") +
+      (run.record ? (run.prevBest ? "Your best here was " + run.prevBest + "." : "Your first run at this level.") : (run.rank ? "Number " + run.rank + " on your leaderboard. " : "") + "Your best here: <b>" + run.prevBest + "</b>.");
+    return card((run.stopped ? "Timed run" : "Time’s up") + " · " + lDur(run.t) + " · " + esc(lLvName(run.lo, run.hi)), ask, ctx, lRunChips(run));
   }
+  if (L.armed || L.status === "loading" || !p) return "";   // before Start there's only the button on the board
   if (lRunning()) {
     const left = lLeft(), low = left <= 10;
-    return '<div class="lclockrow"><span class="lclock' + (low ? " low" : "") + '" id="lclock" role="timer">' + lClock(left) + '</span><span class="lscore"><b>' + run.solved + "</b> solved · <b>" + run.missed + "</b> missed</span></div>" +
-      '<div class="lbar' + (low ? " low" : "") + '" id="lbar"><i style="width:' + (100 * Math.max(0, left) / run.t).toFixed(1) + '%"></i></div>' +
+    return '<div class="lclockrow"><span class="lclock' + (low ? " low" : "") + '" data-lclk role="timer">' + lClock(left) + '</span><span class="lscore"><b>' + run.solved + "</b> solved · <b>" + run.missed + "</b> missed</span></div>" +
+      '<div class="lbar' + (low ? " low" : "") + '" data-lbar><i style="width:' + (100 * Math.max(0, left) / run.t).toFixed(1) + '%"></i></div>' +
       '<div class="eyebrow">Puzzle ' + (run.items.length + 1) + " · rated " + lCc(p.r) + '</div><p class="ask">' + esc(L.intro ? "Get ready…" : lAsk(p)) + "</p>";
   }
-  if (!p) return card("Lichess puzzles", "Loading puzzles rated " + rng + "…");
   const ask = L.intro ? "Your opponent is about to move…" : L.status === "solved" ? "Solved" : L.status === "shown" ? "Solution" : lAsk(p);
   const sub = (L.status === "solving" || L.status === "wrong") && !L.intro && lMyMoves(p) > 1 ? '<div class="ctx">This one takes ' + lMyMoves(p) + " moves. Your opponent’s replies are played for you." + (L.step > 1 ? " Move " + ((L.step + 1) >> 1) + " of " + lMyMoves(p) + "." : "") + "</div>" : "";
-  return '<div class="eyebrow lhead"><span>Lichess puzzle · rated ' + lCc(p.r) + '</span><span class="lwatch" id="lclock" title="Time on this puzzle">' + (L.status === "solved" || L.status === "shown" ? "" : lClock(lWatch(), true)) + "</span></div>" +
+  const live = !(L.status === "solved" || L.status === "shown");
+  return '<div class="eyebrow lhead"><span>Puzzle · rated ' + lCc(p.r) + '</span><span class="lwatch"' + (live ? " data-lclk" : "") + ' title="Time on this puzzle">' + (live ? lClock(lWatch(), true) : "") + "</span></div>" +
     '<p class="ask">' + esc(ask) + "</p>" + sub + (L.msg ? '<div class="feedback ' + L.msg.kind + '">' + L.msg.html + "</div>" : "");
 }
 function lCoach() {
   if (view !== "trainer" || T.set !== "lichess") return;
-  const p = L.p, run = L.run, rng = L.lo + "–" + L.hi;
-  let d;
-  if (L.status === "loading" || (!p && !L.mode && L.status !== "error" && L.status !== "empty")) d = { glyph: "?", title: "Loading Lichess puzzles", brief: "Rated " + rng };
-  else if (L.status === "error") d = { glyph: "?", title: "Couldn’t load the Lichess puzzles", brief: L.err };
-  else if (L.status === "empty") d = { glyph: "?", title: "No puzzles in this range", brief: "Pick another rating range." };
-  else if (L.mode && !run) { const b = lBest(L.mode, L.lo, L.hi); d = { cls: "great", glyph: "?", title: "Timed run · " + lDurS(L.mode), brief: "Rated " + rng + " · " + (b ? "your best here is " + b : "no runs here yet") + ". Tap Start." }; }
+  const p = L.p, run = L.run;
+  let d = null;
+  if (L.status === "error") d = { glyph: "?", title: "Couldn’t load the puzzles", brief: L.err };
+  else if (L.status === "empty") d = { glyph: "?", title: "No puzzles at this level", brief: "Pick another level." };
   else if (run && run.over) d = { cls: run.record ? "best" : "book", glyph: run.record ? SVG.check : SVG.arrow, title: run.stopped ? "Run stopped" : (run.record ? "New record: " : "") + run.solved + " solved",
     brief: run.stopped ? "Not saved." : run.solved + " of " + (run.solved + run.missed) + " right" + (Math.max(run.prevBest, run.solved) ? " · best here " + Math.max(run.prevBest, run.solved) : "") };
-  else if (lRunning()) d = { cls: "great", glyph: "?", title: lClock(lLeft()) + " · " + run.solved + " solved", brief: "Puzzle " + (run.items.length + 1) + " · rated " + lCc(p.r) + " · " + (L.intro ? "get ready" : lAsk(p)) };
+  else if (L.armed || L.status === "loading" || !p) d = null;   // before Start the strip stays away
+  else if (lRunning()) d = { cls: "great", glyph: "?", title: "Puzzle " + (run.items.length + 1) + " · rated " + lCc(p.r), brief: L.intro ? "Get ready…" : lAsk(p) };
   else {
     const k = L.msg ? L.msg.kind : "";
     d = { cls: L.status === "solved" ? "best" : k === "bad" ? "blunder" : L.status === "shown" ? "book" : "great", glyph: L.status === "solved" ? SVG.check : k === "bad" ? SVG.x : L.status === "shown" ? SVG.arrow : "?",
       title: L.status === "solved" ? "Solved in " + lSecs(L.took) : L.status === "shown" ? "Solution" : "Rated " + lCc(p.r) + " · " + (L.intro ? "Your opponent is about to move…" : lAsk(p)),
-      brief: L.msg ? plainText(L.msg.html) : lClock(lWatch(), true) };
+      brief: L.msg ? plainText(L.msg.html) : lLvName(L.lo, L.hi) + (lMyMoves(p) > 1 ? " · " + lMyMoves(p) + " moves" : "") };
   }
   coach.set("trainer", d);
 }
+// Phones: the clock centered above the board. Practice: time on this puzzle. A run: time left, the score, and a bar
+// along the top edge of the board.
+function lTopHtml() {
+  const run = L.run, running = lRunning(), eye = (L.mode ? lDurS(L.mode) : "Practice") + " · " + esc(lLvName(L.lo, L.hi));
+  let clock, live = true, low = false, sub = "", bar = "";
+  if (running) {
+    const left = lLeft(); low = left <= 10; clock = lClock(left);
+    sub = "<b>" + run.solved + "</b> solved · <b>" + run.missed + "</b> missed";
+    bar = '<div class="ltbar' + (low ? " low" : "") + '" data-lbar><i style="width:' + (100 * Math.max(0, left) / run.t).toFixed(1) + '%"></i></div>';
+  } else if (L.mode) {
+    const done = run && run.over && !run.stopped; live = false;
+    clock = lClock(done ? 0 : L.mode); if (done) sub = "<b>" + run.solved + "</b> solved · <b>" + run.missed + "</b> missed";
+  } else if (L.armed || !L.p) { live = false; clock = "0:00"; }
+  else clock = lClock(lWatch(), true);
+  return '<div class="lteye">' + eye + '</div><div class="ltclock' + (live ? "" : " idle") + (low ? " low" : "") + '"' + (live && (running || lPracticeLive()) ? " data-lclk" : "") + ' role="timer">' + clock + "</div>" +
+    (sub ? '<div class="ltsub">' + sub + "</div>" : "") + bar;
+}
+// The Puzzles board sits at the height of the Game review board (measured when you leave Game review, kept as
+// rvtop on this device), unless its bottom would then end under the buttons at the bottom of the screen.
+function lTopFit() {
+  const el = $("ltop"); if (!coach.mq.matches || view !== "trainer" || !el.offsetParent) return;
+  const at = el.getBoundingClientRect().top + scrollY, want = (+store.get("rvtop", 0) || 162) - at;
+  const tab = $("tabbar"), floor = tab && tab.offsetHeight ? tab.getBoundingClientRect().top + scrollY - 140 : innerHeight - 216;
+  const h = Math.round(Math.max(48, Math.min(want, floor - at - $("tboard").offsetHeight)));
+  if (el.style.height !== h + "px") el.style.height = h + "px";
+  el.classList.toggle("tight", h < 112);
+}
+window.addEventListener("resize", () => { if (T.set === "lichess") lTopFit(); });
 function lRender() {
   if (T.set !== "lichess") return;
-  const p = L.p, live = p && (!L.mode || L.run), flip = live ? p.me === "b" : false;
+  const p = L.p, armed = L.armed, live = p && !armed && (!L.mode || L.run), flip = live ? p.me === "b" : false;
   if (L.figView) renderBoard(L.figView.fen, L.figView.last, L.figView.arrows, null, { el: "tboard", flip });
   else renderBoard(live ? L.fen : new Chess().fen(), live ? L.last : null, live ? L.arrow : null, null, { el: "tboard", flip, sel: L.sel, targets: L.targets, hint: L.hint });
   lPanel(); lButtons(); lStats(); lRecords();
-  $("tprompt").innerHTML = lCard();
+  const html = lCard(); $("tprompt").innerHTML = html; $("tprompt").hidden = !html;
+  $("ltop").innerHTML = lTopHtml();
+  $("lgo").hidden = !armed;
+  if (armed) {
+    const btn = $("lGoBtn");
+    btn.textContent = L.status === "error" ? "Try again" : !L.pool ? "Loading…" : L.run && L.run.over ? "Play again" : "Start";
+    btn.disabled = !(L.pool && L.pool.length) && L.status !== "error";
+    $("lgoSub").textContent = (L.mode ? lDur(L.mode) : "Practice") + " · " + lLvName(L.lo, L.hi);
+  }
   L.clockTxt = ""; lCoach();
-  if (lRunning() || (p && !L.mode && ["solving", "replying", "wrong"].includes(L.status))) lTickOn();
+  if (lRunning() || lPracticeLive()) lTickOn();
+  lTopFit();
 }
-// Switching between your own puzzles and Lichess's: the Lichess panels, the buttons and the clocks.
+// Switching between your own puzzles and the rated ones: the panels, the buttons and the clocks.
 let lOn = false;
 function lShow(on) {
   if (on === lOn) return; lOn = on;
   $("lpanel").hidden = !on; $("tgameset").hidden = on; if (!on) $("lrecords").hidden = true;
   if (on) { T.token++; T.figView = null; L.panelSig = ""; }
-  else { if (lRunning()) lRunEnd(true); L.token++; lTickOff(); L.figView = null; L.stale = true; lButtons(true); $("viewTag").textContent = "The moves you missed in your games."; }
+  else {
+    if (lRunning()) lRunEnd(true); L.token++; lTickOff(); L.figView = null; L.stale = true; lButtons(true); $("viewTag").textContent = "The moves you missed in your games.";
+    $("lgo").hidden = true; $("ltop").innerHTML = ""; $("ltop").style.height = ""; $("tprompt").hidden = false;
+  }
 }
 async function lichessRefresh() {
-  $("viewTag").textContent = "Lichess puzzles at your level, with or without a clock.";
+  $("viewTag").textContent = "At your level, with or without a clock.";
   const key = L.lo + "-" + L.hi;
   if (L.poolKey !== key) {
     const tok = ++L.loadTok; L.pool = null; L.status = "loading"; lRender();
@@ -5148,35 +5281,33 @@ async function lichessRefresh() {
     try { pool = await lLoadPool(L.lo, L.hi); }
     catch (e) { if (tok !== L.loadTok) return; L.err = e instanceof TypeError ? "The website didn’t answer. Check your connection and try again." : e.message; L.status = "error"; return lRender(); }
     if (tok !== L.loadTok) return;
-    L.pool = pool; L.poolKey = key; L.status = L.mode ? "idle" : "loading";
+    L.pool = pool; L.poolKey = key; L.status = pool.length ? "idle" : "empty";
     if (T.set !== "lichess") return;
   }
   // Back from the other sets: a puzzle left half-way (its timers were stopped) starts again.
-  if (L.stale) { L.stale = false; if (L.p && !L.mode && !["solved", "shown"].includes(L.status)) return lStart(L.p); }
-  if (!L.mode && (!L.p || L.status === "loading")) return lNew();
+  if (L.stale) { L.stale = false; if (!L.armed && L.p && !L.mode && !["solved", "shown"].includes(L.status)) return lStart(L.p); }
+  if (!L.armed && !L.mode && L.status !== "empty" && (!L.p || L.status === "idle")) return lNew();
   lRender();
 }
-$("lpanel").addEventListener("change", e => {
-  if (e.target.id !== "lLo" && e.target.id !== "lHi") return;
-  let lo = +$("lLo").value, hi = +$("lHi").value;
-  if (lo >= hi) { if (e.target.id === "lLo") hi = Math.min(LC_HIGH + 100, lo + 200); else lo = Math.max(LC_LOW, hi - 200); }
-  if (lo >= hi) lo = hi - 100;
-  L.lo = lo; L.hi = hi; store.set("lrange", [lo, hi]);
-  ++L.token; lTickOff(); Object.assign(L, { p: null, back: [], at: -1, run: null, msg: null, figView: null });
-  lichessRefresh();
-});
 $("lpanel").addEventListener("click", e => {
+  const lb = e.target.closest("button[data-llevel]");
+  if (lb) {
+    const v = LLEVELS[+lb.dataset.llevel]; if (lb.disabled || !v || (v.lo === L.lo && v.hi === L.hi)) return;
+    L.lo = v.lo; L.hi = v.hi; store.set("lrange", [v.lo, v.hi]);
+    lArm(); Object.assign(L, { p: null, back: [], at: -1, run: null, msg: null });
+    return lichessRefresh();
+  }
   const b = e.target.closest("button[data-lmode]"); if (!b || b.disabled) return;
   const m = +b.dataset.lmode; if (m === L.mode) return;
   L.mode = m; store.set("lmode", m);
-  ++L.token; lTickOff(); Object.assign(L, { run: null, msg: null, figView: null, p: null });
-  if (!L.pool) return lRender();               // still loading: lichessRefresh carries on from here
-  if (!m) return lNew();
-  L.status = "idle"; lRender();
+  lArm(); Object.assign(L, { run: null, msg: null, p: null });
+  if (L.pool) L.status = L.pool.length ? "idle" : "empty";   // still loading: lichessRefresh carries on from here
+  lRender();
 });
+$("lGoBtn").addEventListener("click", lGo);
 function lOpenFromRun(k) {
   const r = L.lastRun, it = r && r.items[k]; if (!it) return;
-  L.mode = 0; store.set("lmode", 0); ++L.token; lTickOff(); L.run = null; it.p.done = false;
+  L.mode = 0; store.set("lmode", 0); ++L.token; lTickOff(); L.run = null; L.armed = false; it.p.done = false;
   lNew(it.p); requestAnimationFrame(() => intoView("tboard"));
 }
 $("lrecords").addEventListener("click", e => { const b = e.target.closest("[data-lrun]"); if (b) lOpenFromRun(+b.dataset.lrun); });
@@ -5193,7 +5324,7 @@ $("tprompt").addEventListener("click", e => {
 }, true);
 const LBOARD = {
   intercept() { if (!L.figView) return false; L.figView = null; lRender(); return true; },
-  can() { return !!L.p && L.status === "solving" && !L.intro && !L.figView && (!L.mode || lRunning()); },
+  can() { return !!L.p && !L.armed && L.status === "solving" && !L.intro && !L.figView && (!L.mode || lRunning()); },
   fen() { return L.fen; },
   sel() { return L.sel; }, targets() { return L.targets; },
   select(sq) {
