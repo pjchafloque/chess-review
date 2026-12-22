@@ -1839,9 +1839,78 @@ function lexGame(pgn) {
   if (headers.Variant && !/standard/i.test(headers.Variant)) throw new Error("variant");
   return { headers, tokens };
 }
+/* A quick board for reading moves as they're written ("Nbd7", "exd5", "O-O"): it finds the piece that can get
+   there instead of listing every legal move like chess.js, which takes a tenth of the time or less. It trusts
+   that the moves are legal, so it's only for finished games; a move it can't place returns null and the caller
+   goes back to chess.js. tests/replay.js checks it against chess.js on every stored game.
+   st = { b: 64 pieces (a1 = 0), t: turn, c: castling, ep, h: halfmove clock, n: move number } */
+const QB_SAN = /^(?:([KQRBN])?([a-h])?([1-8])?x?([a-h][1-8])(?:=([QRBN]))?|(O-O(?:-O)?))[+#]?$/;
+const QB_ROOK = { 0: "Q", 7: "K", 56: "q", 63: "k" };
+function qbStart() { return { b: boardArr("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"), t: "w", c: "KQkq", ep: -1, h: 0, n: 1 }; }
+function qbFen(st) {
+  let s = "";
+  for (let r = 7; r >= 0; r--) { let gap = 0; for (let f = 0; f < 8; f++) { const p = st.b[r * 8 + f]; if (!p) { gap++; continue; } if (gap) { s += gap; gap = 0; } s += p; } if (gap) s += gap; if (r) s += "/"; }
+  return s + " " + st.t + " " + (st.c || "-") + " " + (st.ep < 0 ? "-" : idxSq(st.ep)) + " " + st.h + " " + st.n;
+}
+// Can the piece `type` (n b r q k) on square i get to square t on an otherwise unchanged board?
+function qbReach(b, type, i, t) {
+  const df = (t & 7) - (i & 7), dr = (t >> 3) - (i >> 3), af = Math.abs(df), ar = Math.abs(dr);
+  if (type === "n") return af * ar === 2;
+  if (type === "k") return af <= 1 && ar <= 1;
+  const line = af === 0 || ar === 0, diag = af === ar;
+  if (!(line && type !== "b") && !(diag && type !== "r")) return false;
+  const d = Math.sign(dr) * 8 + Math.sign(df);
+  for (let k = i + d; k !== t; k += d) if (b[k]) return false;
+  return true;
+}
+function qbMove(st, san) {
+  const m = QB_SAN.exec(san); if (!m) return null;
+  const b = st.b, w = st.t === "w", own = p => p && (p === p.toUpperCase()) === w, me = st.t, opp = w ? "b" : "w";
+  let from = -1, to, type, cap = "", flags = "n", promo = "";
+  if (m[6]) {
+    type = "k"; from = w ? 4 : 60; const long = m[6].length > 3; to = long ? from - 2 : from + 2;
+    const rf = long ? from - 4 : from + 3; if (b[from] !== (w ? "K" : "k") || b[rf] !== (w ? "R" : "r")) return null;
+    b[to] = b[from]; b[from] = null; b[long ? from - 1 : from + 1] = b[rf]; b[rf] = null; flags = long ? "q" : "k";
+  } else {
+    to = sqIdx(m[4]); type = (m[1] || "P").toLowerCase(); promo = (m[5] || "").toLowerCase();
+    if (own(b[to])) return null;
+    if (type === "p") {
+      const up = w ? 8 : -8, P = w ? "P" : "p";
+      if (m[2]) {
+        from = to - up + (m[2].charCodeAt(0) - 97 - (to & 7));
+        if (Math.abs((from & 7) - (to & 7)) !== 1 || b[from] !== P) return null;
+        if (b[to]) flags = "c"; else if (to === st.ep) flags = "e"; else return null;
+      } else {
+        if (b[to]) return null;
+        if (b[to - up] === P) from = to - up; else if (!b[to - up] && b[to - 2 * up] === P && (to >> 3) === (w ? 3 : 4)) { from = to - 2 * up; flags = "b"; } else return null;
+      }
+      if (!!promo !== ((to >> 3) === (w ? 7 : 0))) return null;
+    } else {
+      const P = w ? m[1] : type, can = [];
+      for (let i = 0; i < 64; i++) if (b[i] === P && (!m[2] || (i & 7) === m[2].charCodeAt(0) - 97) && (!m[3] || (i >> 3) === m[3].charCodeAt(0) - 49) && qbReach(b, type, i, to)) can.push(i);
+      // Two that could go there, and no file or rank written: the other one is pinned.
+      const ok = can.length < 2 ? can : can.filter(i => { const c = b.slice(); c[to] = c[i]; c[i] = null; return leastAttacker(c, c.indexOf(w ? "K" : "k"), opp) < 0; });
+      if (ok.length !== 1) return null;
+      from = ok[0]; if (b[to]) flags = "c";
+    }
+    cap = flags === "e" ? "p" : b[to] ? b[to].toLowerCase() : "";
+    b[to] = promo ? (w ? promo.toUpperCase() : promo) : b[from]; b[from] = null;
+    if (flags === "e") b[to + (w ? -8 : 8)] = null;
+    if (promo) flags = cap ? "cp" : "np";
+  }
+  if (st.c) { if (type === "k") st.c = st.c.replace(w ? /[KQ]/g : /[kq]/g, ""); for (const i of [from, to]) if (QB_ROOK[i]) st.c = st.c.replace(QB_ROOK[i], ""); }
+  st.ep = flags === "b" ? (from + to) / 2 : -1;
+  st.h = type === "p" || cap ? 0 : st.h + 1; if (!w) st.n++; st.t = opp;
+  return { san, from: idxSq(from), to: idxSq(to), promotion: promo, color: me, captured: cap, flags };
+}
 // Board replay, done only for the games actually opened.
 function replay(g) {
   if (g._moves) return;
+  if (!g.headers.FEN) {
+    const st = qbStart(), fens = [qbFen(st)], moves = [];
+    for (const t of g.tokens) { const mv = qbMove(st, t); if (!mv) break; moves.push(mv); fens.push(qbFen(st)); }
+    if (moves.length === g.tokens.length) { g._moves = moves; g._fens = fens; return; }
+  }
   const ch = g.headers.FEN ? new Chess(g.headers.FEN) : new Chess();
   const fens = [ch.fen()], moves = [];
   for (const t of g.tokens) {
@@ -6740,22 +6809,21 @@ function punishDrills(side) {
     if (g.example || g.me !== side || !g.tokens || (g.headers && g.headers.FEN)) continue;
     if (side === "b" ? !(g.tokens[0] === "e4" && g.tokens[1] === "c6") : g.tokens[0] !== "d4") continue;
     const a = S.analyses[g.id]; if (!a || !a.evals) continue;
-    const ev = a.evals; let c = null, at = 0;
+    const ev = a.evals; let st = null, fens = null, moves = null;
     for (let j = 1; j <= Math.min(PUNISH_PLIES, g.nply - 1); j++) {
       if (moverAt(g, j) !== g.me) continue;
       const e0 = ev[j - 1], e1 = ev[j]; if (!e0 || !e1 || !e1.best) continue;
       const before = s * e0.num, after = s * e1.num;
       if (!(after - before >= 1 && after >= 0.8 && before < 4)) continue;
-      if (!c) c = new Chess();
-      while (at < j - 1) { if (!c.move(g.tokens[at])) break; at++; }
-      if (at !== j - 1) break;
-      const prevFen = c.fen(), prev = new Chess(prevFen).move(g.tokens[j - 1]); if (!prev) break;
-      const after1 = new Chess(prevFen); after1.move(g.tokens[j - 1]); const fen = after1.fen();
-      const bm = uciMove(new Chess(fen), e1.best), bestSan = bm ? bm.san : e1.best, played = g.tokens[j];
-      const kept = played === bestSan || (ev[j + 1] && s * ev[j + 1].num >= after - 0.5);
+      // The moves up to here, on the quick board (chess.js took 2 seconds for all your games, and froze the tab).
+      if (!fens) { st = qbStart(); fens = [qbFen(st)]; moves = []; }
+      while (st && moves.length <= j) { const m = qbMove(st, g.tokens[moves.length]); if (!m) { st = null; break; } moves.push(m); fens.push(qbFen(st)); }
+      if (!st && moves.length <= j) { fens = g.fens; moves = g.moves; if (moves.length <= j) break; }
+      const prevFen = fens[j - 1], prev = moves[j - 1], fen = fens[j], mine = moves[j], played = mine.san;
+      const kept = mine.from + mine.to + mine.promotion === e1.best || (ev[j + 1] && s * ev[j + 1].num >= after - 0.5);
       const id = fen.split(" ").slice(0, 4).join(" ");
       let d = by.get(id);
-      if (!d) { d = { id, fen, prevFen, prev: { from: prev.from, to: prev.to, san: prev.san }, path: g.tokens.slice(0, j), best: e1.best, bestSan, evalNum: e1.num, pv: (a.pq && a.pq[j]) || null, games: [], missed: 0 }; by.set(id, d); }
+      if (!d) { d = { id, fen, prevFen, prev: { from: prev.from, to: prev.to, san: prev.san }, path: g.tokens.slice(0, j), best: e1.best, evalNum: e1.num, pv: (a.pq && a.pq[j]) || null, games: [], missed: 0 }; by.set(id, d); }
       if (!d.pv && a.pq && a.pq[j]) d.pv = a.pq[j];
       d.games.push({ g, j, played, kept }); if (!kept) d.missed++;
     }
