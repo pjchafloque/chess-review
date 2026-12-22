@@ -235,6 +235,7 @@ a { color: var(--link); text-decoration: none; }
 .games li:has(> .game[aria-current="true"]) .game::before, .games li:has(> .game[aria-current="true"]) + li .game::before { border-color: transparent; }
 .res { width: 32px; height: 32px; border-radius: var(--radius-sm); display: grid; place-items: center; font-weight: 600; font-size: 14px; color: #fff; background: var(--draw); letter-spacing: 0; }
 .res.W { background: var(--win); } .res.L { background: var(--loss); } .res.X { background: var(--muted); }
+.games li { flex: none; content-visibility: auto; contain-intrinsic-size: auto 63.66px; }   /* rows out of sight aren't laid out: with 1,700 of them that took a second on a phone */
 .gmeta { min-width: 0; }
 .gmeta .opp { font-size: 17px; font-weight: 600; line-height: 1.24; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gmeta .sub { font-size: 14px; letter-spacing: -.016em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
@@ -1774,7 +1775,15 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) music.el.pause(); else music.play();
 });
 
-// Games and reviews go to IndexedDB, which holds far more than localStorage's ~5 MB.
+/* Games and reviews go to IndexedDB, which holds far more than localStorage's ~5 MB. Each game is its own record,
+   { id, pgn, a: its review }, under "r:<date and time>:<id>": the page reads the newest games first and the rest
+   once something is on the screen, and a finished review saves one record. Other keys: "parts" = the months of the
+   website's data already here ({ month: hash }), "rep" = the openings book, "fmt" = 2 (before 2026-12-22 all games
+   were in one record, "games", and all reviews in another, "analyses"). */
+const recKey = e => {
+  const v = (...names) => { for (const n of names) { const m = new RegExp("^\\[" + n + ' "([^"]*)"\\]', "m").exec(e.pgn); if (m) return m[1].replace(/\D/g, ""); } return ""; };
+  return "r:" + (v("UTCDate", "Date") + "00000000").slice(0, 8) + (v("UTCTime", "StartTime") + "000000").slice(0, 6) + ":" + e.id;
+};
 const big = {
   db: null,
   open() {
@@ -1797,6 +1806,26 @@ const big = {
   set(k, v) {
     if (this.db) { try { this.db.transaction("kv", "readwrite").objectStore("kv").put(v, k); return; } catch (e) {} }
     store.set(k, v);
+  },
+  ask(fn) {   // one request on the store
+    if (!this.db) return Promise.resolve([]);
+    return new Promise(res => { try { const q = fn(this.db.transaction("kv").objectStore("kv")); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); } catch (e) { res([]); } });
+  },
+  keys() { return this.ask(st => st.getAllKeys(IDBKeyRange.bound("r:", "r;", false, true))); },     // oldest game first
+  games(from, to) { return this.ask(st => st.getAll(IDBKeyRange.bound(from, to))); },
+  // Saves these games (and any other keys) together: all of it or, if the page closes half-way, nothing.
+  saveGames(ids, more, drop) {
+    if (!this.db) return Promise.resolve(false);
+    const want = new Set(ids);
+    return new Promise(res => {
+      try {
+        const t = this.db.transaction("kv", "readwrite"), st = t.objectStore("kv");
+        t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false);
+        if (want.size) for (const e of S.raw) if (!e.example && want.has(e.id)) st.put({ id: e.id, pgn: e.pgn, a: S.analyses[e.id] || null }, recKey(e));
+        for (const k in more || {}) st.put(more[k], k);
+        for (const k of drop || []) st.delete(k);
+      } catch (e) { res(false); }
+    });
   }
 };
 
@@ -1812,8 +1841,10 @@ const S = {
   tfilter: store.get("tfilter", "all"),
   depth: 14,       // = BROWSER_DEPTH
   job: null,
-  queue: []
+  queue: [],
+  full: false       // every game is loaded, not only the newest ones (boot)
 };
+S.ready = new Promise(r => { S.setFull = () => { S.full = true; r(); }; });
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -2044,15 +2075,15 @@ function importText(text) {
   const chunks = splitPgn(text);
   let added = 0, dup = 0, bad = 0;
   if (chunks.length && S.raw.some(e => e.example)) S.raw = S.raw.filter(e => !e.example);
-  const ids = new Set(S.raw.map(e => e.id));
+  const ids = new Set(S.raw.map(e => e.id)), fresh = [];
   for (const pgn of chunks) {
     let g; try { g = lexGame(pgn); } catch (e) { bad++; continue; }
     if (!g.tokens.length) { bad++; continue; }
     const id = g.headers.Link ? "l" + hash(g.headers.Link) : "p" + hash(pgn);
     if (ids.has(id)) { dup++; continue; }
-    ids.add(id); S.raw.push({ id, pgn }); added++;
+    ids.add(id); S.raw.push({ id, pgn }); fresh.push(id); added++;
   }
-  big.set("games", S.raw);
+  big.saveGames(fresh);
   rebuildGames();
   const parts = [];
   parts.push(added + " game" + (added === 1 ? "" : "s") + " added");
@@ -3005,7 +3036,7 @@ async function pump() {
   if (job && !job.cancel && !isCurrent(g)) {
     const old = S.analyses[id];
     S.analyses[id] = { v: engine.v, depth, evals: job.evals, pv: old && old.pv || null, ref: old && old.ref || null, pq: old && old.pq || null, pz: 0, book: old && old.v === engine.v ? old.book : null, bookNames: old && old.v === engine.v ? old.bookNames : null };
-    big.set("analyses", S.analyses); S.dv = (S.dv || 0) + 1;
+    big.saveGames([id]); S.dv = (S.dv || 0) + 1;
   }
   renderList(); if (S.sel && S.sel.id === id && view === "review") { renderProgress(); renderAnalysis(); renderMoves(); }
   if (view === "trainer") trainerRefresh();
@@ -3242,7 +3273,12 @@ function select(g) {
   // A game opens on its summary (ply 0, the starting position); Start review goes to the last book move.
   S.sel = g || null; S.ply = 0; S.flip = g ? g.me === "b" : false;
   if (g) { const fr = store.get("fresh", []); if (fr.includes(g.id)) store.set("fresh", fr.filter(x => x !== g.id)); }
-  renderList();
+  // Already in the list: mark it there. Drawing the whole list again takes a while with this many games.
+  const row = g && document.querySelector('#games .game[data-id="' + g.id + '"]');
+  if (row && !g.example) {
+    document.querySelectorAll('#games .game[aria-current="true"]').forEach(b => b.setAttribute("aria-current", "false")); row.setAttribute("aria-current", "true");
+    const dot = row.querySelector(".newdot"); if (dot) dot.remove();
+  } else renderList();
   // The review panel is the slowest thing to draw; skip it while another tab is showing.
   if (view === "review") { S.reviewStale = false; renderReview(); } else S.reviewStale = true;
   if (g) enqueue(g, true);
@@ -4115,6 +4151,7 @@ async function updateFromChessCom(quiet, auto) {
   const savedNote = note.textContent;
   btn.disabled = true; note.textContent = "Checking chess.com for new games…";
   try {
+    await S.ready;   // so a game that's still being read isn't taken for a new one
     let archives;
     try { archives = (await getJson("https://api.chess.com/pub/player/" + encodeURIComponent(u) + "/games/archives", true)).archives || []; }
     catch (e) {
@@ -5814,7 +5851,7 @@ function toast(text, action, onAction) {
   const hide = () => { t.classList.remove("on"); setTimeout(() => { if (!t.classList.contains("on")) t.hidden = true; }, 300); };
   toastT = setTimeout(hide, action ? 9000 : 6000);
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.raw) autoUpdate(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.full) autoUpdate(); });
 
 /* ---------- insights ----------
    Patterns across your games of the last INS_DAYS days, worked out here from the reviews the page already has. The tactics card
@@ -5880,6 +5917,11 @@ function wdlBar(r) {
 }
 function renderInsights() {
   if (!S.raw) return;
+  if (!S.full) {   // the first moments of a visit: counting only some of the games would show wrong numbers
+    $("insNote").textContent = "Loading your games…";
+    for (const [id, t] of [["insSlip", "Wins you let slip"], ["insBlunders", "Where your blunders happen"], ["insOpenings", "How you score with each opening"], ["insTactics", "Tactics you miss most"]]) $(id).innerHTML = '<h2 id="' + id + '-h">' + t + '</h2><p class="ilead">Loading…</p>';
+    return;
+  }
   const since = insSince(), key = S.dv + ":" + INS.fmt + ":" + since;
   if (INS.key !== key) { INS.data = insightsCompute(INS.fmt, since); INS.key = key; }
   const d = INS.data;
@@ -6055,24 +6097,40 @@ if (!window.Chess) {
   $("review").innerHTML = '<div class="empty">The chess library couldn\'t load. Check your connection and reload the page.</div>';
   return;
 }
-/* ---------- games stored on the website (refreshed by the GitHub job) ---------- */
-async function loadSiteData() {
-  for (const base of SITE_DATA) {
-    try {
-      const [gr, ar] = await Promise.all([fetch(base + "games.json", { cache: "no-cache" }), fetch(base + "analysis.json", { cache: "no-cache" })]);
-      if (!gr.ok) continue;
-      return { games: (await gr.json()).games || [], an: ar.ok ? await ar.json() : {} };
-    } catch (e) { /* try the next place */ }
+/* ---------- games stored on the website (refreshed by the GitHub job) ----------
+   data/parts/index.json lists a hash per month; a month is one file with its games and reviews. Only the months
+   that changed since this device last saw them are downloaded, newest first. */
+const PART_FMT = "1:";      // change it when mergeSite stores something new, so every month is read again
+async function siteJson(name, own) {
+  for (const base of own ? SITE_DATA.slice().reverse() : SITE_DATA) {
+    try { const r = await fetch(base + "parts/" + name + ".json", { cache: "no-cache" }); if (r.ok) return await r.json(); } catch (e) { /* try the next place */ }
   }
   return null;
+}
+// onPart(changed ids, months done, months in all) runs after each month. Resolves with how many games changed.
+async function loadSiteData(onPart) {
+  const idx = await siteJson("index"); if (!idx || !idx.parts) return 0;
+  const have = Object.assign({}, big.db && await big.get("parts")), todo = Object.keys(idx.parts).filter(m => have[m] !== PART_FMT + idx.parts[m]).sort().reverse();
+  // A lot to download (a new device): from this site rather than GitHub's file server, which limits how much it hands out.
+  const own = todo.length > 4, wait = todo.map(() => null), ask = i => { if (i < todo.length && !wait[i]) wait[i] = siteJson(todo[i], own); };
+  let total = 0;
+  for (let i = 0; i < todo.length; i++) {
+    for (let k = i; k < i + 5; k++) ask(k);
+    const p = await wait[i]; wait[i] = true; if (!p || !p.games) continue;
+    const ids = mergeSite(p); total += ids.length;
+    have[todo[i]] = PART_FMT + p.h;       // the file's own hash: if it was an older copy, the next visit asks again
+    await big.saveGames(ids, { parts: have });
+    await onPart(ids, i + 1, todo.length);
+  }
+  return total;
 }
 // The website's review replaces this browser's own unless this browser's is newer: a later analysis
 // version (v2 = Stockfish 19 with two lines per position), or the same version searched deeper.
 function mergeSite(site) {
-  let added = 0, reviewed = 0;
+  const changed = new Set();
   if (site.games.length) S.raw = S.raw.filter(e => !e.example);
   const ids = new Set(S.raw.map(e => e.id));
-  for (const g of site.games) if (!ids.has(g.id)) { S.raw.push({ id: g.id, pgn: g.pgn }); ids.add(g.id); added++; }
+  for (const g of site.games) if (!ids.has(g.id)) { S.raw.push({ id: g.id, pgn: g.pgn }); ids.add(g.id); changed.add(g.id); }
   const same = (x, y) => JSON.stringify(x == null ? null : x) === JSON.stringify(y == null ? null : y);
   for (const id in site.an) {
     const a = site.an[id]; if (!a || !a.e) continue;
@@ -6083,14 +6141,14 @@ function mergeSite(site) {
         cur.pv = a.p || cur.pv; cur.ref = a.r || cur.ref; cur.pq = a.q || cur.pq; if ((cur.v || 1) === av) cur.pz = a.pz || 0;
         if (a.b != null && (cur.v || 1) === av) { cur.book = a.b; cur.bookNames = a.bn || {}; }
         if ((cur.v || 1) === av) { cur.puz = a.z || null; cur.zz = a.zz || 0; cur.dpuz = a.y || null; cur.yz = a.yz || 0; }   // puzzles are worked out from the website's evals
-        reviewed++;
+        changed.add(id);
       }
       continue;
     }
-    S.analyses[id] = { v: av, depth: a.d, evals: a.e.map(expandEval), pv: a.p || null, ref: a.r || null, pq: a.q || null, pz: a.pz || 0, book: a.b != null ? a.b : null, bookNames: a.bn || null, puz: a.z || null, zz: a.zz || 0, dpuz: a.y || null, yz: a.yz || 0 }; reviewed++;
+    S.analyses[id] = { v: av, depth: a.d, evals: a.e.map(expandEval), pv: a.p || null, ref: a.r || null, pq: a.q || null, pz: a.pz || 0, book: a.b != null ? a.b : null, bookNames: a.bn || null, puz: a.z || null, zz: a.zz || 0, dpuz: a.y || null, yz: a.yz || 0 }; changed.add(id);
   }
-  if (added || reviewed) { big.set("games", S.raw); big.set("analyses", S.analyses); S.dv = (S.dv || 0) + 1; }
-  return added + reviewed;
+  if (changed.size) S.dv = (S.dv || 0) + 1;
+  return [...changed];
 }
 function savedNote() {
   const mine = S.games.filter(g => !g.example); const done = mine.filter(isDone).length;
@@ -6456,14 +6514,14 @@ function renderOpenings() {
 }
 function plyNum(i) { return i % 2 === 0 ? (i / 2 + 1) + "." : Math.floor(i / 2 + 1) + "..."; }
 function renderModes() {
-  const n = bookCounts(O.side), pc = punishCounts();
+  const n = bookCounts(O.side), pc = S.full ? punishCounts() : { all: 0 };
   const btn = (mode, title, sub, count, off) => '<button type="button" class="omode' + (O.mode === mode ? " on" : "") + '" data-mode="' + mode + '" aria-pressed="' + (O.mode === mode) + '"' + (off ? " disabled" : "") + '>' +
     '<span class="omode-t">' + title + '</span><span class="omode-s">' + sub + '</span><span class="omode-c">' + count + '</span></button>';
   const pcount = !n ? "Loading…" : n.due ? "<b>" + n.due + "</b> due" + (n.fresh ? " · <b>" + n.fresh + "</b> new" : "")
     : n.fresh ? "<b>" + n.fresh + "</b> new today" : n.new ? "Done for today" : "All learned";
   $("omodes").innerHTML =
     btn("practice", "Practice", "Due moves first, then new ones", pcount, false) +
-    btn("punish", "Punish", "Their mistakes, your games", !pc.all ? "None yet" : pc.missed ? '<span class="omiss-n">' + pc.missed + ' missed chance' + (pc.missed === 1 ? "" : "s") + '</span>' : pc.left ? "<b>" + pc.left + "</b> to solve" : "All solved", !pc.all);
+    btn("punish", "Punish", "Their mistakes, your games", !S.full ? "Loading…" : !pc.all ? "None yet" : pc.missed ? '<span class="omiss-n">' + pc.missed + ' missed chance' + (pc.missed === 1 ? "" : "s") + '</span>' : pc.left ? "<b>" + pc.left + "</b> to solve" : "All solved", !pc.all);
 }
 function renderStats(bk) {
   const n = bk && bookCounts(O.side);
@@ -6649,6 +6707,7 @@ function renderSettings(bk) {
 /* ---------- wiring ---------- */
 function openingsRefresh() {
   if (!window.Chess) return;
+  if (!S.full) { renderOpenings(); loadBook(); return; }   // boot calls this again once every game is here
   if (!BK.data) {
     renderOpenings();
     loadBook().then(d => { if (!d) { renderOpenings(); return; } applyGames(); if (O.mode === "punish") punishStart(); else showStart(); });
@@ -6965,48 +7024,65 @@ function renderPunishCard(meta) {
   buildBook();
   syncFormatButtons();
   const ok = await Promise.race([big.open(), new Promise(r => setTimeout(() => r(false), 3000))]);
-  let raw = ok ? await big.get("games") : undefined;
-  let an = ok ? await big.get("analyses") : undefined;
-  // Bring over anything an earlier version saved in localStorage.
-  if (!raw) raw = store.get("games", null);
-  if (!an) an = store.get("analyses", null);
-  if (big.db && raw) {
-    big.set("games", raw); big.set("analyses", an || {});
-    try { localStorage.removeItem("gr.games"); localStorage.removeItem("gr.analyses"); } catch (e) {}
+  // Let the page paint between the heavy steps instead of running them as one long freeze.
+  const frame = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 100); });
+  const NEWEST = 120, SLICE = 150;      // games read before the page is drawn, and in each step after it
+  const add = recs => { for (const r of recs) { S.raw.push({ id: r.id, pgn: r.pgn }); if (r.a) S.analyses[r.id] = r.a; } };
+  S.raw = []; S.analyses = {};
+  let keys = [], old = null;
+  if (ok && await big.get("fmt") === 2) {
+    keys = await big.keys();
+    if (keys.length) add(await big.games(keys[Math.max(0, keys.length - NEWEST)], "r;"));
+  } else {      // saved by an earlier version, all in one piece: read it once, and split it up below
+    const g = (ok && await big.get("games")) || store.get("games", null), a = (ok && await big.get("analyses")) || store.get("analyses", null);
+    if (Array.isArray(g) && g.some(e => !e.example)) { old = g.filter(e => !e.example); S.raw = old.slice(); S.analyses = a || {}; }
   }
-  S.raw = Array.isArray(raw) && raw.length ? raw : [{ id: "example", pgn: EXAMPLE_PGN, example: true }];
-  S.analyses = an || {};
+  const haveLocal = S.raw.length > 0;
+  if (!haveLocal) S.raw = [{ id: "example", pgn: EXAMPLE_PGN, example: true }];
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  const haveLocal = S.raw.some(e => !e.example);
-  // Let the bar paint between the heavy steps instead of running them as one long freeze.
-  const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
   // First visit: the download is most of the wait, so the local steps only take a small share.
   loader.to(haveLocal ? .3 : .08); await frame();
   rebuildGames();
-  loader.to(haveLocal ? .6 : .14); await frame();
+  loader.to(haveLocal ? .5 : .14); await frame();
   { const h = location.hash.slice(1); view = h === "trainer" || h === "puzzles" ? "trainer" : h === "openings" ? h : "review"; }
   select(S.games[0]); S.autoSel = S.sel;
-  savedNote();
   showView(location.hash.slice(1));
-  // With games saved on this device the page is ready now; on a first visit, wait for the download.
-  if (haveLocal) setTimeout(() => loader.done(), 250); else loader.creep(.85);
+  if (!haveLocal) loader.creep(.6);
 
-  // Pull the games and reviews the website already has.
-  loadSiteData().then(site => {
-    if (!site || !mergeSite(site)) { loader.done(); autoUpdate(); return; }
-    const id = S.sel && !S.sel.example ? S.sel.id : null;
-    if (S.job && isDone({ id: S.job.id, fens: { length: S.job.total } })) S.job.cancel = true;
-    rebuildGames();
-    const keep = id && S.games.find(g => g.id === id);
-    // Still on the game the page opened with: open the newest one instead (the website may have newer games).
-    if (keep && (S.sel !== S.autoSel || S.ply !== 0 || X.on || keep === S.games[0])) { S.sel = keep; renderList(); if (view === "review") renderReview(); else S.reviewStale = true; }
-    else { select(S.games[0]); S.autoSel = S.sel; }
-    autoUpdate();
-    savedNote();
-    O.pzc = {};                                       // re-read your opponents' mistakes (Punish)
-    if (view === "trainer") trainerRefresh(); else if (view === "openings") openingsRefresh(); else if (view === "insights") renderInsights();
-    loader.done();
-  });
+  // The open tab again, with all the games.
+  const redraw = () => { O.pzc = {}; if (view === "trainer") trainerRefresh(); else if (view === "openings") openingsRefresh(); else if (view === "insights") renderInsights(); };
+  (async () => {
+    for (let end = keys.length - NEWEST; end > 0; end -= SLICE) {
+      await frame(); add(await big.games(keys[Math.max(0, end - SLICE)], keys[end - 1])); rebuildGames();
+      for (const g of S.games) if (!g._accFor) gameAcc(g);     // the list shows it; a few at a time here instead of all at once there
+      loader.to(.5 + .4 * (1 - end / keys.length));
+    }
+    if (haveLocal) { await frame(); S.setFull(); if (keys.length > NEWEST) renderList(); savedNote(); redraw(); setTimeout(() => loader.done(), 250); }
+    if (old) {   // one record per game from now on
+      for (let i = 0; i < old.length; i += SLICE) { await frame(); if (!await big.saveGames(old.slice(i, i + SLICE).map(e => e.id))) break; if (i + SLICE >= old.length) await big.saveGames([], { fmt: 2 }, ["games", "analyses"]); }
+      try { localStorage.removeItem("gr.games"); localStorage.removeItem("gr.analyses"); } catch (e) {}
+    } else if (!haveLocal) await big.saveGames([], { fmt: 2 });
+
+    // Pull the games and reviews the website already has.
+    let first = !haveLocal;
+    const n = await loadSiteData(async (ids, i, of) => {
+      if (first && ids.length) { first = false; rebuildGames(); select(S.games[0]); S.autoSel = S.sel; }     // a new device: show the newest game as soon as it's here
+      if (!haveLocal) { clearInterval(loader.creepT); loader.to(.6 + .4 * i / of); }
+      await frame();
+    });
+    if (n) {
+      const id = S.sel && !S.sel.example ? S.sel.id : null;
+      if (S.job && isDone({ id: S.job.id, fens: { length: S.job.total } })) S.job.cancel = true;
+      rebuildGames();
+      const keep = id && S.games.find(g => g.id === id);
+      // Still on the game the page opened with: open the newest one instead (the website may have newer games).
+      if (keep && (S.sel !== S.autoSel || S.ply !== 0 || X.on || keep === S.games[0])) { S.sel = keep; renderList(); if (view === "review") renderReview(); else S.reviewStale = true; }
+      else { select(S.games[0]); S.autoSel = S.sel; }
+    }
+    if (!S.full) S.setFull();
+    if (n || !haveLocal) { savedNote(); redraw(); }
+    loader.done(); autoUpdate();
+  })();
 
   // Sync wiring
   sync.onPulled = changed => {

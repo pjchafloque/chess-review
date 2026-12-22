@@ -1,0 +1,78 @@
+// Loading: a new device gets every game, a return visit downloads almost nothing, only the month that changed is
+// fetched again, games saved by the older version of the page carry over, and nothing freezes the page for long.
+"use strict";
+const fs = require("fs"), path = require("path");
+const { ROOT, serve, open, loaded, test, run } = require("./lib.js");
+const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, "data", f), "utf8"));
+const ALL = read("games.json").games.length, INDEX = read("parts/index.json"), MONTHS = Object.keys(INDEX.parts), LAST = MONTHS[0];
+let site;
+const full = page => page.waitForFunction(n => document.querySelectorAll("#games .game").length === n && !document.getElementById("loadbar").classList.contains("on"), ALL, { timeout: 90000 });
+const note = page => page.locator("#updateNote").textContent();
+const asked = () => site.log.filter(x => /^data\/parts/.test(x.rel) && x.status === 200).map(x => path.basename(x.rel, ".json"));
+const kv = (page, fn) => page.evaluate("new Promise((res, rej) => { const o = indexedDB.open('chess-review', 1); o.onsuccess = () => { const t = o.result.transaction('kv', 'readwrite'), out = {}; (" + fn + ")(t.objectStore('kv'), out); t.oncomplete = () => { o.result.close(); res(out); }; t.onerror = () => rej(t.error); }; })");
+const peek = page => kv(page, (st, out) => { st.get("fmt").onsuccess = e => out.fmt = e.target.result; st.get("parts").onsuccess = e => out.parts = e.target.result; st.getAllKeys().onsuccess = e => { out.games = e.target.result.filter(k => /^r:/.test(k)).length; out.old = e.target.result.filter(k => k === "games" || k === "analyses"); }; });
+
+test("the month files hold exactly what games.json and analysis.json hold", async t => {
+  const g = read("games.json").games, a = read("analysis.json"), seen = new Map(); let same = 0;
+  for (const m of MONTHS) { const p = read("parts/" + m + ".json"); t.same(p.h, INDEX.parts[m], m + "'s hash"); for (const x of p.games) seen.set(x.id, [x.pgn, p.an[x.id]]); }
+  for (const x of g) { const s = seen.get(x.id); if (s && s[0] === x.pgn && JSON.stringify(s[1]) === JSON.stringify(a[x.id])) same++; }
+  t.same([seen.size, same], [g.length, g.length], "games in the month files, and how many match");
+});
+
+test("a new device, then a return visit, then one new game", async t => {
+  site.log.length = 0; let page = await open(site, "", { device: "iphone", nowait: true }); await full(page);
+  t.same(asked().sort(), MONTHS.concat("index").sort(), "a new device downloads every month once");
+  t.same(await note(page), ALL + " games, " + ALL + " reviewed.", "every game is reviewed");
+  let db = await peek(page); t.same([db.fmt, db.games, db.old, Object.keys(db.parts).length], [2, ALL, [], MONTHS.length], "what's stored");
+  const ctx = page.context(); t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
+
+  site.log.length = 0; page = await open(site, "", { context: ctx, nowait: true }); await full(page);
+  t.same(asked().filter(x => x !== "index"), [], "a return visit downloads no month"); t.same(await note(page), ALL + " games, " + ALL + " reviewed.", "all the games are there"); await page.close();
+
+  const p = read("parts/" + LAST + ".json"), g = p.games[0], pgn = g.pgn.replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/1"]').replace(/\[White "[^"]*"\]/, '[White "Chaflox"]').replace(/\[Black "[^"]*"\]/, '[Black "BrandNewOpponent"]').replace(/\[UTCDate "[^"]*"\]/, '[UTCDate "' + LAST.replace("-", ".") + '.31"]');
+  site.overrides["data/parts/" + LAST + ".json"] = JSON.stringify({ h: "new", games: [{ id: "lnewgame", pgn }, ...p.games], an: Object.assign({ lnewgame: p.an[g.id] }, p.an) });
+  site.overrides["data/parts/index.json"] = JSON.stringify({ v: 1, parts: Object.assign({}, INDEX.parts, { [LAST]: "new" }) });
+  site.log.length = 0; page = await open(site, "", { context: ctx, nowait: true }); await page.waitForFunction(() => /BrandNewOpponent/.test((document.querySelector("#games .game") || {}).textContent) && /BrandNewOpponent/.test(document.getElementById("head").textContent), null, { timeout: 30000 });
+  t.same(asked().filter(x => x !== "index"), [LAST], "only the month that changed is downloaded"); t.same(await note(page), ALL + 1 + " games, " + (ALL + 1) + " reviewed.", "one game more"); await page.close();
+
+  // The index is ahead of the month file (GitHub's servers don't refresh together): the next visit asks again.
+  site.overrides["data/parts/index.json"] = JSON.stringify({ v: 1, parts: Object.assign({}, INDEX.parts, { [LAST]: "newer" }) });
+  for (let k = 0; k < 2; k++) { site.log.length = 0; page = await open(site, "", { context: ctx }); t.ok(site.log.some(x => x.rel.includes(LAST)), "visit " + (k + 1) + " after a stale copy asks for the month again"); await page.close(); }
+  site.overrides["data/parts/index.json"] = undefined; site.overrides["data/parts/" + LAST + ".json"] = undefined;
+
+  // The website can't be reached: everything saved here still shows.
+  page = await open(site, "", { context: ctx, nowait: true, before: p => p.route("**/data/parts/**", r => r.abort()) }); await loaded(page);
+  t.same(await note(page), ALL + 1 + " games, " + (ALL + 1) + " reviewed.", "without the website"); t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close(); await ctx.close();
+});
+
+test("games saved by the version before December 22 carry over", async t => {
+  for (const k in site.overrides) delete site.overrides[k];
+  let page = await open(site, "", { nowait: true }); await full(page); const ctx = page.context();
+  await kv(page, st => { st.getAll(IDBKeyRange.bound("r:", "r;")).onsuccess = e => { const r = e.target.result, a = {}; r.forEach(x => { if (x.a) a[x.id] = x.a; }); st.put(r.map(x => ({ id: x.id, pgn: x.pgn })), "games"); st.put(a, "analyses"); st.delete(IDBKeyRange.bound("r:", "r;")); st.delete("fmt"); st.delete("parts"); }; }); await page.close();
+  // Without the website, so what shows can only come from the old copy.
+  page = await open(site, "", { context: ctx, nowait: true, before: p => p.route("**/data/parts/**", r => r.abort()) }); await full(page);
+  t.same(await note(page), ALL + " games, " + ALL + " reviewed.", "every game and review is there");
+  await page.waitForTimeout(4000); const db = await peek(page); t.same([db.fmt, db.games, db.old], [2, ALL, []], "one record per game now, the old copy gone"); await page.close();
+  page = await open(site, "", { context: ctx, nowait: true }); await full(page); t.same(await note(page), ALL + " games, " + ALL + " reviewed.", "and on the visit after"); await page.close(); await ctx.close();
+});
+
+test("a first visit without the website shows the example game", async t => {
+  const page = await open(site, "", { nowait: true, before: p => p.route("**/data/**", r => r.abort()) });
+  await page.waitForFunction(() => !document.getElementById("loadbar").classList.contains("on"), null, { timeout: 30000 });
+  t.ok(/Morphy/.test(await page.locator("#head").textContent()), "the example"); t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
+});
+
+test("speed on a phone four times slower than this computer", async t => {
+  let page = await open(site, "", { device: "iphone" }); const ctx = page.context(); await page.waitForTimeout(500); await page.close();
+  page = await open(site, "", { context: ctx, before: async p => {
+    const c = await p.context().newCDPSession(p); await c.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    await p.addInitScript(() => { window.__long = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__long.push(Math.round(e.duration)))).observe({ entryTypes: ["longtask"] }); const iv = setInterval(() => { if (document.querySelector("#games .game")) { window.__first = Math.round(performance.now()); clearInterval(iv); } }, 20); });
+  } });
+  await page.waitForTimeout(2500); const boot = await page.evaluate(() => [window.__first, Math.max(...window.__long)]);
+  await page.evaluate(() => { window.__long = [0]; location.hash = "#openings"; }); await page.waitForTimeout(3000);
+  const op = await page.evaluate(() => Math.max(...window.__long));
+  console.log("       first game on the screen at " + boot[0] + " ms, longest freeze " + boot[1] + " ms; opening Openings " + op + " ms");
+  t.ok(boot[0] < 2500, "the first game shows within 2.5 s"); t.ok(boot[1] < 900, "no freeze over 0.9 s while loading"); t.ok(op < 600, "Openings opens without a freeze over 0.6 s"); await page.close(); await ctx.close();
+});
+
+if (require.main === module) (async () => { site = await serve(); const bad = await run(process.argv[2]); site.close(); process.exit(bad ? 1 : 0); })();

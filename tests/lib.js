@@ -27,7 +27,8 @@ function serve(root = ROOT, overrides = {}) {
 
 let browser = null;
 const launch = async () => browser || (browser = await pw.chromium.launch({ executablePath: process.env.CHROME || ["/usr/bin/google-chrome", "/opt/google/chrome/chrome"].find(f => fs.existsSync(f)) || undefined }));
-const DEVICES = { iphone: pw.devices["iPhone 15"], se: pw.devices["iPhone SE (3rd gen)"] || pw.devices["iPhone SE"], laptop: { viewport: { width: 1470, height: 830 } } };
+// iphone: 393 x 852, the whole screen, since the site runs as a Home Screen app there.
+const DEVICES = { iphone: { ...pw.devices["iPhone 15"], viewport: { width: 393, height: 852 } }, se: pw.devices["iPhone SE (3rd gen)"] || pw.devices["iPhone SE"], laptop: { viewport: { width: 1470, height: 830 } } };
 
 // opts: device, dark, storage (localStorage keys to start with), chesscom(route), github(route), context (reuse one)
 async function open(site, hash, opts = {}) {
@@ -86,7 +87,7 @@ async function run(only) {
     if (only && !name.toLowerCase().includes(only.toLowerCase())) continue;
     n++; const fails = [], t0 = Date.now();
     const t = { ok(c, what) { if (!c) fails.push(what); return !!c; }, same(a, b, what) { const x = JSON.stringify(a), y = JSON.stringify(b); return this.ok(x === y, what + ": got " + x + ", expected " + y); } };
-    try { await fn(t); } catch (e) { fails.push("stopped: " + (e.stack || e.message).split("\n").slice(0, 4).join(" | ")); }
+    try { await Promise.race([fn(t), new Promise((_, no) => setTimeout(() => no(new Error("still not done after 3 minutes")), 180000).unref())]); } catch (e) { fails.push("stopped: " + (e.stack || e.message).split("\n").slice(0, 4).join(" | ")); }
     console.log((fails.length ? "FAIL " : "ok   ") + name + " (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
     fails.forEach(f => console.log("       " + f)); if (fails.length) bad++;
   }

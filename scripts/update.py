@@ -3,6 +3,8 @@
 Runs on GitHub Actions (see .github/workflows/update.yml). Writes:
   data/games.json     every game as PGN
   data/analysis.json  Stockfish evaluation of every position, same format the page uses
+  data/parts/         both of those again, one file per month plus index.json. The page reads these: it
+                      keeps every month it has seen and downloads only the ones whose hash changed.
 
 Each run downloads new games first, then reviews games (new ones first, then games reviewed by an
 older version of this script, newest first) until MAX_MINUTES is used up. Whatever is left gets
@@ -27,6 +29,7 @@ analysis.json, one entry per game (version 2):
   y   defense puzzles, same format: positions where exactly one move held. yz its version
 """
 import csv
+import hashlib
 import io
 import json
 import math
@@ -59,6 +62,7 @@ DEFENSE_VERSION = 1    # 1: positions where exactly one move held, see "puzzles"
 DATA = "data"
 GAMES_FILE = os.path.join(DATA, "games.json")
 ANALYSIS_FILE = os.path.join(DATA, "analysis.json")
+PARTS = os.path.join(DATA, "parts")
 BOOK_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "openings.tsv")
 UA = "chess-review/1.0 (personal game review; github.com/pjchafloque/chess-review)"
 START = time.time()
@@ -113,6 +117,31 @@ def save(path, obj):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, separators=(",", ":"), ensure_ascii=False)
     os.replace(tmp, path)
+
+
+def write_parts(store, analysis):
+    """data/parts/2026-12.json = {h, games: [{id, pgn}], an: {id: review}} for each month, and index.json with
+    every month's hash. A month with nothing new keeps its file."""
+    months = {}
+    for g in store["games"]:
+        k = g["key"][:6]
+        months.setdefault(f"{k[:4]}-{k[4:6]}" if re.fullmatch(r"\d{6}", k) else "0000-00", []).append(g)
+    os.makedirs(PARTS, exist_ok=True)
+    index = {}
+    for month, games in months.items():
+        body = {"games": [{"id": g["id"], "pgn": g["pgn"]} for g in games],
+                "an": {g["id"]: analysis[g["id"]] for g in games if (analysis.get(g["id"]) or {}).get("e")}}
+        index[month] = hashlib.sha1(json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()[:12]
+        path = os.path.join(PARTS, month + ".json")
+        if load(path, {}).get("h") != index[month]:
+            save(path, {"h": index[month], **body})
+            print("wrote", path, len(games), "games")
+    for name in os.listdir(PARTS):
+        if name != "index.json" and name[:-5] not in index:
+            os.remove(os.path.join(PARTS, name))
+    out = {"v": 1, "parts": dict(sorted(index.items(), reverse=True))}
+    if load(os.path.join(PARTS, "index.json"), None) != out:
+        save(os.path.join(PARTS, "index.json"), out)
 
 
 def end_key(pgn: str) -> str:
@@ -756,6 +785,7 @@ def main():
             analysis.update(part)
             n += len(part)
         save(ANALYSIS_FILE, analysis)
+        write_parts(store, analysis)
         games = store["games"]
         reviewed = sum(1 for g in games if (analysis.get(g["id"]) or {}).get("e"))
         current = sum(1 for g in games if (analysis.get(g["id"]) or {}).get("e") and not stale(analysis[g["id"]]))
@@ -765,6 +795,7 @@ def main():
 
     run_reviews(store, analysis)
     save(ANALYSIS_FILE, analysis)
+    write_parts(store, analysis)
 
 
 if __name__ == "__main__":
