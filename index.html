@@ -1218,7 +1218,24 @@ html, button, .btn { touch-action: manipulation; }
 .fsec .fwait { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
 .fdfoot { padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
 .fdfoot .btn { width: 100%; }
+
+/* Phones: the opening screen (2026-12-22). The penguin and a thin loading line cover the page until your games are
+   on it, and go as soon as they are. The page takes it away (splash.done); if its script ever fails, it goes by
+   itself after 15 seconds. */
+.splash { display: none; }
+@media (max-width: 699px) {
+  .splash { display: flex; flex-direction: column; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 1100; padding-bottom: 6vh; background: var(--bg); transition: opacity .28s ease; animation: splashout .3s 15s forwards; }
+  .splash .logo { width: 54px; }
+  .splash b { margin: 20px 0 26px; font-family: var(--f-display); font-size: 28px; font-weight: 600; line-height: 1.14; letter-spacing: .007em; color: var(--ink); }
+  .splash .sline { width: 108px; height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+  .splash .sline i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+  .splash .sline i.boot { animation: loadboot 2.4s cubic-bezier(.3,.6,.4,1) forwards; }
+  .splash.off { opacity: 0; pointer-events: none; }
+}
+@keyframes splashout { to { opacity: 0; visibility: hidden; } }
 </style>
+
+<div class="splash" id="splash" aria-hidden="true"><span class="logo"></span><b>PChess</b><span class="sline"><i class="boot" id="sline"></i></span></div>
 
 <div class="loadbar on boot" id="loadbar" role="progressbar" aria-label="Loading your games" aria-hidden="false"></div>
 <header class="subnav">
@@ -2074,6 +2091,11 @@ function rebuildGames() {
    Shown while the page loads your games. It moves at a steady pace for most of the way, then
    speeds up at the end: people judge a wait as shorter when progress accelerates near the
    finish (Harrison et al., "Rethinking the progress bar", 2007), and the last stretch zips to full. */
+// Phones: the opening screen's line follows the same progress, and the screen goes once the games are drawn.
+const splash = {
+  line(x, how) { const i = $("sline"); if (i) { i.classList.remove("boot"); i.style.transition = how; i.style.transform = "scaleX(" + x.toFixed(4) + ")"; } },
+  done() { const el = $("splash"); if (!el || el.classList.contains("off")) return; el.classList.add("off"); setTimeout(() => el.remove(), 320); }
+};
 const loader = {
   el: null, real: 0, on: false, creepT: null, hideT: null,
   shown(r) { return r <= .7 ? r * .75 : .525 + (r - .7) / .3 * .475; },
@@ -2082,14 +2104,14 @@ const loader = {
     if (this.el.classList.contains("boot")) { // take over from the CSS animation that runs before the script
       const now = new DOMMatrix(getComputedStyle(this.el).transform).a || 0;
       this.el.classList.remove("boot"); this.el.style.transition = "none"; this.el.style.transform = "scaleX(" + now + ")"; this.el.offsetWidth;
-      this.on = true; this.real = now / .75;
+      this.on = true; this.real = now / .75; splash.line(now, "none");
     }
     if (!this.on) { this.on = true; this.real = 0; this.el.style.transition = "none"; this.el.style.transform = "scaleX(0)"; this.el.offsetWidth; }
     this.el.classList.add("on"); this.el.setAttribute("aria-hidden", "false");
   },
   to(r) {
     if (!this.on) return; this.real = Math.max(this.real, Math.min(1, r));
-    this.el.style.transition = "transform .3s linear"; this.el.style.transform = "scaleX(" + this.shown(this.real).toFixed(4) + ")";
+    this.el.style.transition = "transform .3s linear"; this.el.style.transform = "scaleX(" + this.shown(this.real).toFixed(4) + ")"; splash.line(this.shown(this.real), "transform .3s linear");
   },
   creep(upTo) { // while waiting on the network: ease toward upTo, never reaching it
     clearInterval(this.creepT); const t0 = Date.now(), from = this.real;
@@ -7177,7 +7199,7 @@ function renderPunishCard(meta) {
   { const h = location.hash.slice(1); view = h === "trainer" || h === "puzzles" ? "trainer" : h === "openings" ? h : "review"; }
   select(S.games[0]); S.autoSel = S.sel;
   showView(location.hash.slice(1));
-  if (!haveLocal) loader.creep(.6);
+  if (haveLocal) frame().then(() => splash.done()); else loader.creep(.6);
 
   // The open tab again, with all the games.
   const redraw = () => { O.pzc = {}; if (view === "trainer") trainerRefresh(); else if (view === "openings") openingsRefresh(); else if (view === "insights") renderInsights(); };
@@ -7196,10 +7218,11 @@ function renderPunishCard(meta) {
     // Pull the games and reviews the website already has.
     let first = !haveLocal;
     const n = await loadSiteData(async (ids, i, of) => {
-      if (first && ids.length) { first = false; rebuildGames(); select(S.games[0]); S.autoSel = S.sel; }     // a new device: show the newest game as soon as it's here
+      if (first && ids.length) { first = false; rebuildGames(); select(S.games[0]); S.autoSel = S.sel; frame().then(() => splash.done()); }     // a new device: show the newest game as soon as it's here
       if (!haveLocal) { clearInterval(loader.creepT); loader.to(.6 + .4 * i / of); }
       await frame();
     });
+    splash.done();      // nothing came (no connection): show the page anyway
     if (n) {
       const id = S.sel && !S.sel.example ? S.sel.id : null;
       if (S.job && isDone({ id: S.job.id, fens: { length: S.job.total } })) S.job.cancel = true;
