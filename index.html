@@ -6560,7 +6560,7 @@ function startReview() {
 function turnOf(g, ev) {
   const res = g.me ? g.res : "X"; let pick = -1, swing = 0;
   for (let i = Math.min(bookPlies(g), g.nply); i < g.nply; i++) {
-    const r = gradeAt(g, ev, i); if (!r) continue;
+    const r = gradeAt(g, ev, i); if (!r || !["inacc", "mistake", "miss", "blunder"].includes(r.cls)) continue;   // Stockfish's own move can swing its eval too
     const side = r.side, want = !g.me ? true : res === "W" ? side !== g.me : res === "L" ? side === g.me : true;
     if (want && r.epl > swing) { swing = r.epl; pick = i; }
   }
