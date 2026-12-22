@@ -252,11 +252,11 @@ a { color: var(--link); text-decoration: none; }
 .game-head a { color: var(--link); font-size: 17px; }
 
 .boardcol { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.boardwrap { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 12px; }
-.evalbar { position: relative; border-radius: 999px; overflow: hidden; background: var(--graph-black); border: 1px solid var(--chip-line); }
+.boardwrap { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; }
+.evalbar { position: relative; border-radius: 6px; overflow: hidden; background: var(--graph-black); border: 1px solid var(--chip-line); }
 .evalfill { position: absolute; left: 0; right: 0; bottom: 0; height: var(--wp, 50%); background: var(--graph-white); transition: height .6s cubic-bezier(.22,.61,.36,1); }
 .evalbar.flip .evalfill { top: 0; bottom: auto; }
-.evalbar span { position: absolute; top: 0; left: 0; right: 0; font-size: 8px; text-align: center; font-weight: 600; letter-spacing: 0; writing-mode: vertical-rl; transform: rotate(180deg); padding: 6px 0; transition: color .3s ease; }
+.evalbar span { position: absolute; top: 0; left: 0; right: 0; font-size: 11px; text-align: center; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; padding: 5px 0; transition: color .3s ease; }
 .evalbar.near span { top: auto; bottom: 0; }
 .board {
   position: relative; width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
@@ -773,7 +773,7 @@ details.pzrules summary { text-align: left; }
   .layout { grid-template-columns: clamp(290px, 22vw, 340px) minmax(0, 1fr); }
   .review {
     --rb: clamp(380px, calc(100vh - var(--stick) - 136px), 700px);
-    grid-template-columns: minmax(0, calc(var(--rb) + 24px)) minmax(300px, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "board head" "board side";
+    grid-template-columns: minmax(0, calc(var(--rb) + 38px)) minmax(300px, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "board head" "board side";
   }
   .game-head { grid-area: head; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; }
   .game-head h2 { font-size: 24px; line-height: 1.17; letter-spacing: .009em; }
@@ -783,7 +783,7 @@ details.pzrules summary { text-align: left; }
 }
 @media (min-width: 900px) {
   .trainer { --tb: clamp(360px, calc(100vh - 205px), 660px); }
-  #viewOpenings { grid-template-columns: minmax(0, calc(var(--tb) + 24px)) minmax(340px, 1fr); }
+  #viewOpenings { grid-template-columns: minmax(0, calc(var(--tb) + 38px)) minmax(340px, 1fr); }
   #viewTrainer { grid-template-columns: minmax(0, var(--tb)) minmax(340px, 1fr); }
   .trainer > .tboardwrap { position: sticky; top: var(--stick); align-self: start; }
   #viewOpenings .tside { container: oside / inline-size; }
@@ -1175,6 +1175,22 @@ html, button, .btn { touch-action: manipulation; }
   .gscrub.on .gbubble { opacity: 1; }
 }
 @media (max-width: 699px) and (prefers-reduced-motion: reduce) { .gthumb, .gbubble { transition: none; } }
+/* Phones: Puzzles and Openings (2026-12-22). The strip with what to do and its buttons sit right under the board,
+   in the page, like the move buttons in Game review. They used to float over the cards below, on top of the tab
+   bar, three layers deep. coach.paint() moves the strip into the view; its card still opens as a sheet. Game
+   review keeps the floating strip (Start review, Retry, your own analysis). */
+@media (max-width: 699px) {
+  #viewTrainer .tactions, #viewOpenings .tactions { position: static; order: -1; padding: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tside > .coachbar { position: static; order: -2; width: 100%; margin: 0; background: var(--surface); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tside > .coachbar .cbchev { transform: rotate(180deg); }
+  #viewTrainer .tside, #viewOpenings .tside { gap: 12px; }
+  .trainer { gap: 12px; }
+  /* Rows you tap: at least 36px tall. */
+  .counts { gap: 0; }
+  .counts .crow { min-height: 36px; }
+  .game-head a { display: inline-block; padding: 12px 0; margin: -12px 0; }
+}
+
 /* The Filter sheet (a dialog that rises from the bottom; only phones have its button). */
 .fdlg { width: 100%; max-width: 600px; max-height: min(86vh, 760px); max-height: min(86dvh, 760px); margin: auto auto 0; padding: 0; border: 0; border-radius: 22px 22px 0 0; overflow: hidden;
   background: var(--surface); color: var(--ink); box-shadow: 0 -8px 40px rgba(0, 0, 0, .18); }
@@ -2228,7 +2244,7 @@ function paintEvalBar(pre, e, flip) {
   const wp = barPct(e), bar = $(pre + "evalbar");
   $(pre + "evalfill").style.setProperty("--wp", wp + "%");   // the CSS turns it into a height, or a width where the bar lies across the board (phones)
   bar.classList.toggle("flip", !!flip);
-  const et = $(pre + "evaltxt"); et.textContent = e ? fmtEval(e) : "";
+  const et = $(pre + "evaltxt"); et.textContent = e ? fmtEval(e).replace(/(\d\d)\.\d$/, "$1") : "";   // "+12", not "+12.3": it has to fit
   // The number sits on the side that's ahead: "near" is the end by the player at the bottom of the board (the bottom of the bar, or its left end on phones).
   const whiteAhead = wp >= 50; bar.classList.toggle("near", whiteAhead !== !!flip);
   et.style.color = whiteAhead ? "#1d1d1f" : "#f5f5f7";
@@ -4424,6 +4440,8 @@ const coach = {
     const pop = !!(d && d.quiet) && this.mq.matches, cl = document.body.classList;
     if (cl.contains("coach-pop") && !pop) { cl.add("coach-snap"); requestAnimationFrame(() => requestAnimationFrame(() => cl.remove("coach-snap"))); }   // the popup leaves at once instead of sliding to the strip's place
     cl.toggle("coach-pop", pop);
+    const home = this.mq.matches && { trainer: "#viewTrainer .tside", openings: "#viewOpenings .tside" }[view], at = home ? document.querySelector(home) : document.body;
+    if (bar.parentElement !== at) at.insertBefore(bar, home ? at.firstChild : $("cbStart"));
     if (pop) { bar.hidden = true; $("cbStart").hidden = true; this.fit(); return; }
     if (!d) { bar.hidden = true; $("cbStart").hidden = true; this.open(false); return; }
     bar.hidden = false;
@@ -4452,7 +4470,8 @@ const coach = {
     const b = document.querySelector({ review: "#viewReview .controls", trainer: "#viewTrainer .tactions", openings: "#viewOpenings .tactions" }[view]);
     if (b && (b.hidden || getComputedStyle(b).position !== "fixed")) document.documentElement.style.setProperty("--bar-h", "0px");   // hidden: Puzzles before Start
     else if (b && b.offsetHeight) document.documentElement.style.setProperty("--bar-h", b.offsetHeight + "px");
-    const s = $("coachbar"); if (!s.hidden && s.offsetHeight) document.documentElement.style.setProperty("--strip-h", s.offsetHeight + "px");
+    const s = $("coachbar"); if (s.parentElement !== document.body) document.documentElement.style.setProperty("--strip-h", "0px");   // in the page, under the board
+    else if (!s.hidden && s.offsetHeight) document.documentElement.style.setProperty("--strip-h", s.offsetHeight + "px");
   }
 };
 $("coachbar").addEventListener("click", () => coach.open(!coach.isOpen()));
@@ -5124,9 +5143,9 @@ function lPrep(p) {
   return p;
 }
 const lMyMoves = p => p.moves.length >> 1;
-function lAsk(p) {
+function lAsk(p, short) {
   const n = lMyMoves(p);
-  return sideName(p.me) + " to move. " + (p.mateIn ? "Mate in " + p.mateIn + "." : p.themes.includes("equality") ? (n > 1 ? "Find the moves that hold." : "Find the move that holds.")
+  return (short ? "" : sideName(p.me) + " to move. ") + (p.mateIn ? "Mate in " + p.mateIn + "." : p.themes.includes("equality") ? (n > 1 ? "Find the moves that hold." : "Find the move that holds.")
     : n > 1 ? "Find the winning sequence." : "Find the best move.");
 }
 const LTHEME = { hangingPiece: "hanging piece", discoveredAttack: "discovered attack", doubleCheck: "double check", backRankMate: "back-rank mate", smotheredMate: "smothered mate",
@@ -5589,12 +5608,12 @@ function lCoach() {
   else if (L.status === "empty") d = { glyph: "?", title: "No puzzles at this level", brief: "Pick another level." };
   else if (run && run.over) d = null;   // no popup at the end of a run (2026-12-05): the clock above the board shows the score
   else if (L.armed || L.status === "loading" || !p) d = null;   // before Start the strip stays away
-  else if (lRunning()) d = { cls: "great", glyph: "?", title: "Puzzle " + (run.items.length + 1) + " · rated " + lCc(p.r), brief: L.intro ? "Get ready…" : lAsk(p) };
+  else if (lRunning()) d = { cls: "great", glyph: "?", title: L.intro ? "Get ready…" : lAsk(p, true), brief: (L.intro ? "" : sideName(p.me) + " to move · ") + "puzzle " + (run.items.length + 1) + " · rated " + lCc(p.r) };
   else {
     const k = L.msg ? L.msg.kind : "";
     d = { cls: L.status === "solved" ? "best" : k === "bad" ? "blunder" : L.status === "shown" ? "book" : "great", glyph: L.status === "solved" ? SVG.check : k === "bad" ? SVG.x : L.status === "shown" ? SVG.arrow : "?",
-      title: L.status === "solved" ? "Solved in " + lSecs(L.took) : L.status === "shown" ? "Solution" : "Rated " + lCc(p.r) + " · " + (L.intro ? "Your opponent is about to move…" : lAsk(p)),
-      brief: L.msg ? plainText(L.msg.html) : lLvName(L.lo, L.hi) + (lMyMoves(p) > 1 ? " · " + lMyMoves(p) + " moves" : "") };
+      title: L.status === "solved" ? "Solved in " + lSecs(L.took) : L.status === "shown" ? "Solution" : L.intro ? "Your opponent is about to move…" : lAsk(p, true),
+      brief: L.msg ? plainText(L.msg.html) : (L.intro ? "" : sideName(p.me) + " to move · ") + (lMyMoves(p) > 1 ? lMyMoves(p) + " moves · " : "") + (L.intro && lMyMoves(p) < 2 ? "Rated " : "rated ") + lCc(p.r) };
   }
   coach.set("trainer", d);
 }
@@ -5811,7 +5830,7 @@ function renderGameSummary(g, ev) {
     const sm = summarize(g, ev), mine = g.me ? sm[g.me].accuracy : null, theirs = g.me ? sm[g.me === "w" ? "b" : "w"].accuracy : null;
     if (g.me) det.push("Accuracy: you <b>" + (mine == null ? "–" : mine.toFixed(1)) + "</b>, " + esc(g.me === "w" ? g.black : g.white) + " " + (theirs == null ? "–" : theirs.toFixed(1)));
     else det.push("Accuracy: " + esc(g.white) + " " + (sm.w.accuracy == null ? "–" : sm.w.accuracy.toFixed(1)) + ", " + esc(g.black) + " " + (sm.b.accuracy == null ? "–" : sm.b.accuracy.toFixed(1)));
-    brief = g.me && mine != null ? "Accuracy " + mine.toFixed(0) : "";
+    brief = g.me && mine != null ? "Accuracy " + mine.toFixed(0) : "";   // the strip's second line: this, or the move below (both don't fit)
     // Where it turned: the move that swung the result most (yours in a loss, your opponent's in a win).
     let pick = -1, swing = 0;
     for (let i = Math.min(bookPlies(g), g.nply); i < g.nply; i++) {
@@ -5823,7 +5842,7 @@ function renderGameSummary(g, ev) {
       const r = gradeAt(g, ev, pick), mover = r.side, who = !g.me ? sideName(mover) + "’s" : mover === g.me ? "your" : "your opponent’s";
       const view = g.me || mover, b = epFor(ev[pick], view), a = epFor(ev[pick + 1], view);
       say.push("It turned on " + '<button type="button" class="tlink" data-act="key" data-ply="' + (pick + 1) + '">' + esc(moveNo(g, pick) + " " + g.moves[pick].san) + '</button>, ' + who + " " + CLS[r.cls].label.toLowerCase() + (g.me ? ": your win chance went from " + pct(b) + " to " + pct(a) + "." : "."));
-      brief += (brief ? " · " : "") + "turned on " + moveNo(g, pick) + " " + g.moves[pick].san;
+      brief = "It turned on " + moveNo(g, pick) + " " + g.moves[pick].san;
     }
     const keys = g.me ? (() => { let n = 0; for (let i = 0; i < g.nply; i++) { const r = gradeAt(g, ev, i); if (r && KEY_CLS.includes(r.cls) && r.side === g.me) n++; } return n; })() : 0;
     if (g.me) det.push(keys + " key moment" + (keys === 1 ? "" : "s"));
@@ -7055,7 +7074,7 @@ function renderPunishCard(meta) {
     (O.msg ? '<div class="feedback ' + O.msg.cls + '">' + O.msg.html + '</div>' : "") +
     '<div class="ctx onote">' + note + '</div>';
   const ok = O.status === "done" && !O.revealed, bad = O.msg && O.msg.cls === "bad";
-  coach.set("openings", { cls: ok ? "best" : bad ? "blunder" : "miss", glyph: ok ? SVG.check : bad ? SVG.x : "!", title: ask, brief: O.msg ? plainText(O.msg.html) : plainText(note) });
+  coach.set("openings", { cls: ok ? "best" : bad ? "blunder" : "miss", glyph: ok ? SVG.check : bad ? SVG.x : "!", title: O.pstep === 0 && ["solving", "wrong", "checking"].includes(O.status) ? "They played " + turnNum + ". Punish it." : ask, brief: O.msg ? plainText(O.msg.html) : plainText(note) });
 }
 
 
