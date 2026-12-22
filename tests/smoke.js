@@ -134,9 +134,47 @@ test("phone: the list of games, filters, dark mode, the smallest iPhone", async 
     await page.click("#fclear"); t.same(await page.locator("#games .game").count(), all, device + ": Clear brings them all back");
     await page.evaluate(() => { document.getElementById("games").scrollTop = 1e6; }); await page.waitForTimeout(200);
     t.ok(await page.evaluate(() => { const r = [...document.querySelectorAll("#games .game")].pop().getBoundingClientRect(); return r.bottom <= document.getElementById("tabbar").getBoundingClientRect().top + 1; }), device + ": the last game ends above the tab bar");
-    for (const v of ["puzzles", "openings", "punish", "playout", "practice", "insights", "game", "review"]) { await tab(page, v); const s = await sideways(page); t.ok(!s, device + " " + v + ": " + s); }
+    for (const v of ["puzzles", "blind", "openings", "punish", "playout", "practice", "insights", "game", "review"]) { await tab(page, v); const s = await sideways(page); t.ok(!s, device + " " + v + ": " + s); }
     t.ok(!page.errors.length, device + ": page errors: " + page.errors.join(" / ")); await page.close();
   }
+});
+
+test("phone: Blind tactics", async t => {
+  const page = await open(site, "#practice", { device: "iphone" }), at = p => until(page, p => document.body.dataset.page === p, p).then(() => still(page));
+  const L = (fn, arg) => page.evaluate("(" + fn + ")(window.__lp.L, window.__lp.BT, " + JSON.stringify(arg) + ")"), fine = async where => { t.ok(!(await sideways(page)), where + ": wider than the screen"); t.same(page.errors, [], where + ": page errors"); };
+  const shown = () => page.evaluate(() => { const o = {}; for (const s of document.querySelectorAll("#tboard > .sq")) { const p = s.querySelector(".pc:not(.fading)"); if (p) o[s.dataset.sq] = p.className.replace(/pc|moving/g, "").trim(); } return JSON.stringify(o); });
+  const start = async () => { await page.click("#lGoBtn"); await until(page, () => window.__lp.L.status === "solving" && !window.__lp.L.armed); };
+  const solve = async () => { for (let k = 0; k < 8 && (await L(L => L.status)) !== "solved"; k++) { await until(page, () => window.__lp.L.status === "solving"); await play(page, "tboard", await L(L => L.p.moves[L.step])); await until(page, () => window.__lp.L.status !== "replying"); } };
+  // Puzzles is left on a timed run's setting: Blind tactics has no clock, and Puzzles gets its setting back.
+  await page.evaluate(() => { window.__lp.L.mode = 60; });
+  t.ok(/^Rated \d+–\d+ · 2 moves hidden$/.test(await page.locator("#prBlind").textContent()), "the card says the rating and how much is hidden");
+  await page.click('.prow[href="#blind"]'); await at("blind"); await until(page, () => window.__lp.L.pool); await fine("before Start");
+  t.ok(await page.evaluate(() => { const { L, BT, S } = window.__lp, me = g => +(g.me === "w" ? g.whiteElo : g.blackElo), g = S.games.filter(g => g.me && g.tclass === "rapid").sort((a, b) => a.sortKey < b.sortKey ? 1 : -1)[0]; return Math.abs(BT.rate - me(g)) <= 5 && L.pool.length > 500; }), "the level follows his newest rapid rating, with plenty of puzzles");
+  // 1,000 picks: never above his rating or more than 200 under it, and about 100 under while there are new ones
+  t.ok(await page.evaluate(() => { const { L, BT, bPick, lCc } = window.__lp; for (let i = 0; i < 1000; i++) { const c = lCc(bPick().r); if (c < BT.rate - 151 || c > BT.rate - 49) return false; } return L.pool.every(p => lCc(p.r) >= BT.rate - 201 && lCc(p.r) <= BT.rate + 1); }), "100 under his rating, 200 at most");
+  await start(); await page.waitForTimeout(300); const before = await shown();
+  t.ok(await L(L => L.p.line.length === L.p.all.length && L.bi === L.p.at - 2 && L.fen === L.p.fen1), "the board is two moves behind");
+  t.ok(await L(L => new Chess(L.p.line[L.bi - 1].fen).fen() === L.p.line[L.bi - 1].fen && L.p.line[L.bi - 1].fen.split(" ")[0] !== L.fen.split(" ")[0]), "and doesn't show the real position");
+  t.same(await cut(page, "#cbTtl, #cbBrief"), [], "the strip's text fits"); t.ok(/hidden|Play these/.test(await page.locator("#ltop").textContent()), "the hidden moves are above the board"); await fine("solving");
+  const bad = await L(L => { const c = new Chess(L.fen); return c.moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || "")).find(u => { const d = new Chess(L.fen); d.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); return u !== L.p.moves[L.step] && !d.in_checkmate() && !u[4]; }); });
+  await play(page, "tboard", bad); t.same(await L(L => L.tries), 1, "a wrong move counts"); await until(page, () => window.__lp.L.status === "solving"); t.same(await shown(), before, "the board stays behind after a wrong move");
+  await solve(); t.same(await L(L => L.status), "solved", "the solution solves it"); await until(page, () => window.__lp.L.bi == null); await page.waitForTimeout(400);
+  t.ok(await L(L => document.querySelectorAll("#tboard > .sq .pc:not(.fading)").length === L.fen.split(" ")[0].replace(/[\d/]/g, "").length), "then the board shows the final position"); await fine("solved");
+  // a puzzle of two moves or more: the board doesn't move in between
+  await page.evaluate(() => { const { L, lStart } = window.__lp; lStart(L.pool.find(p => p.all.length - p.at >= 3)); }); await page.waitForTimeout(300);
+  const long = await shown(); await play(page, "tboard", await L(L => L.p.moves[1])); await until(page, () => window.__lp.L.status === "solving"); t.same([await L(L => L.step), await shown()], [3, long], "a longer puzzle goes on with the board where it was");
+  await page.click("#tHint"); t.ok((await shown()) !== long, "Reveal plays a hidden move"); for (let k = 0; k < 12 && !(await page.locator("#tHint").isDisabled()); k++) await page.click("#tHint");
+  t.ok(await L(L => L.p.line[L.bi - 1].fen === L.fen && L.hinted), "Reveal ends at the real position");
+  await page.click("#tShow"); await until(page, () => window.__lp.L.bi == null); t.same(await L(L => [L.status, L.fen === L.p.line[L.p.line.length - 1].fen]), ["shown", true], "Solution plays the line to its end");
+  await page.click("#tTry"); t.ok(await L(L => !!L.x), "Try moves opens afterwards"); await fine("Try moves"); await page.click("#lxDone");
+  for (const n of [8, 1]) {
+    await page.click('[data-bhide="' + n + '"]'); await start(); await page.waitForTimeout(250); t.same(await L(L => L.p.at - L.bi), n, n + " hidden"); await fine(n + " hidden");
+    t.ok(await page.evaluate(() => { const a = document.querySelector(".ltmoves").getBoundingClientRect(), b = document.getElementById("tboard").getBoundingClientRect(), h = document.querySelector(".pagebar, #pbBack").getBoundingClientRect(); return a.bottom <= b.top + 1 && a.top >= h.bottom - 12; }), n + " hidden: the moves fit above the board");
+  }
+  t.same(await page.evaluate(() => [window.__lp.store.get("bhist", []).length, window.__lp.store.get("lhist", []).length]), [2, 0], "results are kept apart from Puzzles");
+  await page.click("#pbBack"); await at("practice"); t.ok(/1 move hidden/.test(await page.locator("#prBlind").textContent()), "the card follows the setting"); t.same(await L(L => [L.mode, !!L.blind]), [60, false], "Puzzles has its own setting back");
+  await page.click('.prow[href="#puzzles"]'); await at("puzzles"); await until(page, () => window.__lp.L.pool); t.ok(await page.locator("#lrecords").isVisible() && await page.locator("[data-llevel]").count() === 5, "Puzzles is as it was"); await fine("Puzzles after it");
+  await page.close();
 });
 
 test("phone: three tabs, pages over the whole screen, and the way back", async t => {
@@ -150,7 +188,7 @@ test("phone: three tabs, pages over the whole screen, and the way back", async t
   await page.click("#cbStart"); await at("review"); t.ok(await bar(), "Done goes back to the list");
   await page.locator("#tabbar a").nth(1).click(); await at("practice"); await until(page, () => /\d/.test(document.getElementById("prPlayout").textContent));
   const n = await page.evaluate(() => history.length);
-  for (const [p, id] of [["puzzles", "tboard"], ["openings", "oboard"], ["punish", "oboard"], ["playout", null]]) {
+  for (const [p, id] of [["puzzles", "tboard"], ["blind", "tboard"], ["openings", "oboard"], ["punish", "oboard"], ["playout", null]]) {
     await page.click('.prow[href="#' + p + '"]'); await at(p); t.ok(!(await bar()), p + " hides the tab bar"); if (id) t.same(await board(id), 393, p + ": the board's width");
     if (p === "openings" || p === "punish") t.same(await page.evaluate(() => window.__op.O.mode), p === "punish" ? "punish" : "practice", p + ": the right kind of training");
     await page.click("#pbBack"); await at("practice");

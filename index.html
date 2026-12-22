@@ -418,6 +418,13 @@ a { color: var(--link); text-decoration: none; }
   .ltbar i { display: block; height: 100%; background: var(--accent); }
   .ltbar.low i { background: var(--c-blunder); }
   #tprompt .lclockrow, #tprompt .lbar, #tprompt .lwatch { display: none; }
+  /* Blind tactics: the hidden moves, where the clock is in Puzzles. */
+  .ltmoves { font-family: var(--f-display); font-size: 27px; font-weight: 600; line-height: 1.22; text-align: center; font-variant-numeric: tabular-nums; }
+  .ltmoves.many { font-size: 21px; }
+  .ltmoves span { white-space: nowrap; }
+  .ltmoves .on, .ltmoves.idle { color: var(--muted); }
+  .ltop.tight .ltmoves { font-size: 19px; line-height: 1.15; }
+  .ltop.tight .ltmoves.many { font-size: 16px; }
   .lgo { border-radius: 0; }
   .lgosub { display: none; }
   #lpanel { padding: 16px 12px; }
@@ -1591,6 +1598,7 @@ html, button, .btn { touch-action: manipulation; }
   <!-- Phones: the Practice tab, a way into each kind of practice (2026-12-22). -->
   <section class="practice" id="viewPractice" hidden aria-label="Practice">
     <a class="panel prow" href="#puzzles"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.6 7.6h4.6a2.4 2.4 0 1 1 3.8 0h4.6v4.6a2.4 2.4 0 1 1 0 3.8v4.6H3.6z"/></svg></span><span class="ptx"><span class="pttl">Puzzles</span><span class="psub" id="prPuzzles">At your level, with or without a clock</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
+    <a class="panel prow" href="#blind"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 5.6A9.6 9.6 0 0 1 12 5.3c4.4 0 7.7 2.7 9.3 6.7a11.6 11.6 0 0 1-2.4 3.6M6.4 7.3A11.4 11.4 0 0 0 2.7 12c1.6 4 4.9 6.7 9.3 6.7 1.9 0 3.6-.5 5-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2M4 4l16 16"/></svg></span><span class="ptx"><span class="pttl">Blind tactics</span><span class="psub" id="prBlind">Solve a few moves ahead of the board</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#openings"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6.6C10 5 7 4.4 3.5 4.9v13.3c3.5-.5 6.5.1 8.5 1.7 2-1.6 5-2.2 8.5-1.7V4.9C17 4.4 14 5 12 6.6z"/><path d="M12 6.6v13.3"/></svg></span><span class="ptx"><span class="pttl">Openings</span><span class="psub" id="prOpenings">The lines your opponents actually play</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#punish"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13.2 3 5.4 13.4h5.4L10 21l8.6-11h-5.8z"/></svg></span><span class="ptx"><span class="pttl">Punish</span><span class="psub" id="prPunish">Your opponents’ mistakes, from your games</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#playout"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.2h9v5.3a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.8H4.4c0 3 1.2 4.6 3.4 5M16.5 5.8h3.1c0 3-1.2 4.6-3.4 5M12 14v3.4M8.4 20h7.2M9.6 17.4h4.8V20H9.6z"/></svg></span><span class="ptx"><span class="pttl">Play it out</span><span class="psub" id="prPlayout">Win the games you let slip</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
@@ -1681,7 +1689,7 @@ const store = {
    saved on a device, progress is also kept in one secret gist and merged both ways.
    meta[k] = { at: last local change, ep: last reset }. A newer reset wins outright; otherwise solved
    puzzles are unioned, openings keep the copy with more lines played, and settings take the newest. */
-const SYNC_KEYS = ["oseen", "oprog", "ocov", "olearn", "oclean", "opun", "ohold", "ocards", "onew", "ogame", "oset", "tprog", "tcur", "oside", "tMistakes", "tSkip", "tShort", "tFormat", "tOrder", "tset", "tcurD", "slip", "playElo", "playClock", "lrange", "lmode", "lhist", "lruns"];
+const SYNC_KEYS = ["oseen", "oprog", "ocov", "olearn", "oclean", "opun", "ohold", "ocards", "onew", "ogame", "oset", "tprog", "tcur", "oside", "tMistakes", "tSkip", "tShort", "tFormat", "tOrder", "tset", "tcurD", "slip", "playElo", "playClock", "lrange", "lmode", "lhist", "lruns", "bhide", "bhist"];
 const SYNC_FILE = "pchess-progress.json", SYNC_DESC = "PChess progress (sync)";
 const sync = {
   timer: null, busy: false, again: false, state: "off", when: 0, err: "", onPulled: null,
@@ -1709,7 +1717,7 @@ const sync = {
     const at = Math.max(a.at, b.at), ep = a.ep;
     if (k === "tprog") { const v = Object.assign({}, b.v || {}); for (const [id, r] of Object.entries(a.v || {})) if (v[id] !== "solved") v[id] = r; return { v, at, ep }; }
     // Lichess puzzles: timed runs and practice results from both devices, each once, oldest first.
-    if (k === "lruns" || k === "lhist") {
+    if (k === "lruns" || k === "lhist" || k === "bhist") {
       const key = x => k === "lruns" ? x.d + ":" + x.t : x[0] + ":" + x[4], when = x => k === "lruns" ? x.d : x[4], have = new Set(), v = [];
       for (const x of [].concat(b.v || [], a.v || [])) if (x && !have.has(key(x))) { have.add(key(x)); v.push(x); }
       v.sort((x, y) => when(x) - when(y)); return { v: k === "lruns" ? lKeepRuns(v) : v.slice(-3000), at, ep };
@@ -4748,6 +4756,7 @@ const PAGES = {
   game:     { view: "review",   lvl: 2, up: "review" },
   practice: { view: "practice", lvl: 0, tab: 1, title: "Practice" },
   puzzles:  { view: "trainer",  lvl: 1, up: "practice", title: "Puzzles" },
+  blind:    { view: "trainer",  lvl: 1, up: "practice", title: "Blind tactics" },
   openings: { view: "openings", lvl: 1, up: "practice", title: "Openings" },
   punish:   { view: "openings", lvl: 1, up: "practice", title: "Punish" },
   playout:  { view: "insights", lvl: 1, up: "practice", title: "Play it out" },
@@ -4756,7 +4765,7 @@ const PAGES = {
 let page = "review";
 function pageOf(h) {
   const p = h === "trainer" ? "puzzles" : PAGES[h] ? h : "review";   // #trainer is the old address of #puzzles
-  return PHONE.matches ? p : { game: "review", practice: "puzzles", punish: "openings", playout: "insights" }[p] || p;
+  return PHONE.matches ? p : { game: "review", practice: "puzzles", blind: "puzzles", punish: "openings", playout: "insights" }[p] || p;
 }
 const onGames = () => PHONE.matches && page === "review";            // the list is showing, not a game
 const inReview = () => view === "review" && !onGames();              // a game is on the screen
@@ -4992,6 +5001,7 @@ function showView(v) {
   page = p; view = P.view;
   if (!P.lvl) NAV.stack = [p]; else if (back) NAV.stack.length = NAV.stack.indexOf(p) + 1; else NAV.stack.push(p);
   // Opening Puzzles shows a Start button on the board; no clock runs until it's pressed (2026-12-05).
+  bSwitch(p === "blind");
   if (view === "trainer" && prev !== "trainer") lArm();
   body.classList.remove("sheet"); coach.open(false); sheetUp(null); closePromo(null, true);
   if ($("runsDlg").open) $("runsDlg").close();
@@ -5035,6 +5045,7 @@ async function renderPractice() {
   const t = ++prTok, rest = () => new Promise(r => setTimeout(r, 0)), put = (id, txt) => { if (t === prTok && txt) $(id).textContent = txt; };
   const lv = lLevel(L.lo, L.hi);
   put("prPuzzles", (lv ? lv.name + " · rated " + lLvRange(lv) : "Rated " + L.lo + "–" + L.hi) + (L.mode ? " · " + lDurS(L.mode) : ""));
+  bRange(); put("prBlind", bRated() + " · " + bCount(BT.hide) + " hidden");
   if (!S.full) return;      // boot calls this again once every game is here
   await rest(); await loadBook(); if (t !== prTok) return;
   applyGames();
@@ -5550,6 +5561,7 @@ async function lLoadPool(lo, hi) {
 }
 function lShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function lPick(not) {
+  if (L.blind) return bPick(not);
   const seen = lSeen.load(), pool = L.pool || [];
   const fresh = pool.filter(p => p !== not && !seen.has(p.id)), from = fresh.length ? fresh : pool.filter(p => p !== not);
   return from.length ? from[Math.floor(Math.random() * from.length)] : null;
@@ -5593,17 +5605,19 @@ function lWhyHtml(p) {
 }
 function lRecord(p, ok) {
   if (p.done) return; p.done = true;
-  const h = store.get("lhist", []); h.push([p.id, p.r, ok ? 1 : 0, Math.round(L.took * 10), Date.now()]); store.set("lhist", h.slice(-3000));
+  const k = L.blind ? "bhist" : "lhist", h = store.get(k, []); h.push([p.id, p.r, ok ? 1 : 0, Math.round(L.took * 10), Date.now()]); store.set(k, h.slice(-3000));
 }
 function lBest(t, lo, hi, runs) { let b = 0; for (const x of lCcRuns(runs)) if (x.t === t && x.lo === lo && x.hi === hi && x.s > b) b = x.s; return b; }
 
 // Show puzzle p: the position before your opponent's move, then that move (after 0.8 s; 0.25 s in a run).
 function lStart(p) {
+  if (L.blind) bPrep(p);
   lPrep(p);
   const token = ++L.token, run = lRunning(); lxDrop(); L.peeked = false;
   const old = document.querySelector(".tboardwrap canvas.confetti"); if (old) old.remove();
   Object.assign(L, { p, fen: p.fen, intro: true, sel: null, targets: [], hint: null, status: "solving", step: 1, tries: 0, hinted: false, last: null, arrow: null, msg: null, figView: null, t0: 0, took: 0 });
   lSeen.add(p.id);
+  if (L.blind) return bStart(p);
   lRender();
   setTimeout(() => {
     if (token !== L.token) return;
@@ -5637,7 +5651,7 @@ function lTry(from, to, promo) {
       if (token !== L.token) return;
       const r = uciMove(c, p.moves[L.step]); L.step++; if (r) sound.play(r.san);
       L.fen = c.fen(); L.last = r ? { from: r.from, to: r.to } : null; L.status = "solving";
-      if (!run) L.msg = { kind: "good", html: "<b>" + esc(m.san) + "</b> is right. Your opponent answered <b>" + esc(r ? r.san : "") + "</b>. Keep going." };
+      if (!run) L.msg = { kind: "good", html: "<b>" + esc(m.san) + "</b> is right. " + (L.blind ? sideName(p.me === "w" ? "b" : "w") + " answers <b>" : "Your opponent answered <b>") + esc(r ? r.san : "") + "</b>." + (L.blind ? "" : " Keep going.") };
       lRender();
     }, run ? 250 : 550);
     return;
@@ -5663,12 +5677,14 @@ function lSolved(m, mate) {
   if (run) { L.run.items.push({ p, ok: true }); L.run.solved++; lRender(); setTimeout(() => { if (token === L.token) lRunNext(); }, 280); return; }
   lRecord(p, !L.tries && !L.hinted);
   confetti("tboard");
+  if (L.blind) bReplay(p.at + L.step - 2);
   const lead = "<b>" + esc(m.san) + "</b> " + (mate ? "is checkmate." : "is right.") + " Solved in " + lSecs(L.took) +
-    (L.tries ? ", after " + L.tries + " wrong move" + (L.tries > 1 ? "s" : "") : L.peeked ? " after trying moves with Stockfish" : L.hinted ? " with a hint" : "") + ".";
+    (L.tries ? ", after " + L.tries + " wrong move" + (L.tries > 1 ? "s" : "") : L.peeked ? " after trying moves with Stockfish" : L.hinted ? L.blind ? " with a move shown" : " with a hint" : "") + ".";
   L.msg = { kind: "good", html: lead + lWhyHtml(p) };
   lRender();
 }
 function lHint() {
+  if (L.blind) return bReveal();
   const p = L.p; if (!p || L.armed || L.mode || L.status !== "solving" || L.intro) return;
   const u = p.moves[L.step]; if (!u) return;
   L.hint = u.slice(0, 2); L.hinted = true;
@@ -5686,6 +5702,7 @@ function lShowSol() {
   const rest = p.moves.slice(L.step), c = new Chess(L.fen);
   if (rest.length === 1) L.arrow = { from: rest[0].slice(0, 2), to: rest[0].slice(2, 4) };
   L.msg = { kind: "info", html: "The answer: <b>" + esc(lineSan(p.fen1, p.moves.slice(1))) + "</b>." + lWhyHtml(p) };
+  if (L.blind) { const e = p.line[p.line.length - 1]; L.arrow = null; L.fen = e.fen; L.last = { from: e.from, to: e.to }; lRender(); return bReplay(p.line.length - 1); }
   lRender();
   if (rest.length > 1) rest.forEach((u, k) => setTimeout(() => {
     if (token !== L.token) return;
@@ -5706,13 +5723,13 @@ function lPrevBtn() { if (!L.mode && L.at > 0) { L.at--; lStart(L.back[L.at]); }
 // and its clock stands still; opening this before the puzzle is solved counts like a hint.
 // L.x = { hist: [{ san, from, to, fen, own }], idx, home, res, resFen, tok, at }; own = a move of the puzzle's line.
 const LX_DEPTH = 10;   // Stockfish's word is shown from this depth on
-const lxCan = () => !!(L.p && !L.x && !L.armed && !L.mode && !L.intro && ["solving", "solved", "shown"].includes(L.status));
+const lxCan = () => !!(L.p && !(L.blind && L.status === "solving") && !L.x && !L.armed && !L.mode && !L.intro && ["solving", "solved", "shown"].includes(L.status));
 const lxFen = () => L.x.idx ? L.x.hist[L.x.idx - 1].fen : L.p.fen;
 const lxRes = () => { const x = L.x; return x.res && x.resFen === lxFen() && x.res.lines.length && (x.res.final || x.res.depth >= LX_DEPTH) ? x.res : null; };
 function lxEnter(at) {
   if (!lxCan()) return;
   const p = L.p, done = L.status !== "solving", c = new Chess(p.fen), hist = [];
-  ++L.token;   // a solution that is still being played on the board stops here
+  ++L.token; L.bi = null;   // a solution that is still being played on the board stops here
   for (const u of done ? p.moves : p.moves.slice(0, L.step)) { const m = uciMove(c, u); if (!m) break; hist.push({ san: m.san, from: m.from, to: m.to, fen: c.fen(), own: true }); }
   if (L.status === "shown" && !L.arrow && hist.length) { const e = hist[hist.length - 1]; L.fen = e.fen; L.last = { from: e.from, to: e.to }; }
   if (!done) L.hinted = L.peeked = true;
@@ -5863,6 +5880,7 @@ function lGo() {
 
 // Level and clock. Redrawn only when they change.
 function lPanel() {
+  if (L.blind) return bPanel();
   const running = lRunning(), sig = [L.lo, L.hi, L.mode, running].join();
   if (sig === L.panelSig) return; L.panelSig = sig;
   const dis = running ? " disabled" : "";
@@ -5892,10 +5910,12 @@ function lButtons(off) {
   $("tNext").classList.toggle("primary", !timed);
   $("tNext").disabled = !(L.pool && L.pool.length);
   const live = !timed && L.p && L.status === "solving";
-  $("tHint").disabled = !live || L.intro; $("tShow").disabled = !(live || (L.p && L.intro && !timed)); $("tPrev").disabled = timed || L.at <= 0;
+  $("tHint").textContent = L.blind ? "Reveal" : B.tHint;
+  $("tHint").disabled = !live || L.intro || (L.blind && L.bi >= bReal()); $("tShow").disabled = !(live || (L.p && L.intro && !timed)); $("tPrev").disabled = timed || L.at <= 0;
   if (view === "trainer") coach.fit();   // the strip moves down when the bar goes away
 }
 function lStats() {
+  if (L.blind) return bStats();
   const rng = lLvName(L.lo, L.hi);
   if (L.mode) {
     const runs = lCcRuns().filter(x => x.lo === L.lo && x.hi === L.hi);
@@ -5924,6 +5944,7 @@ const lRunRow = (x, tag, rank, open) => "<" + tag + ' class="rrow"' + (tag === "
   (rank ? '<span class="rrank">' + rank + "</span>" : "") + '<b class="rsc">' + x.s + '</b><span class="rm"><span>' + esc(lRunLabel(x)) + "</span><small>" + esc(lRunWhen(x.d)) + " · " + x.s + " of " + x.n + " right</small></span>" +
   (tag === "button" && x.p && x.p.length ? '<svg class="rchev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg>' : "") + "</" + tag + ">";
 function lRecords() {
+  if (L.blind) { $("lrecords").hidden = $("lrunsbox").hidden = true; return; }
   const runs = store.get("lruns", []), me = L.lastRun && L.lastRun.saved, day = d => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const more = t => '<span class="lmore">' + t + ' <span aria-hidden="true">›</span></span>';
   $("lrecords").hidden = $("lrunsbox").hidden = false;
@@ -6012,9 +6033,9 @@ function lCard() {
   const ask = L.intro ? "Your opponent is about to move…" : L.status === "solved" ? "Solved" : L.status === "shown" ? "Solution" : lAsk(p);
   const sub = (L.status === "solving" || L.status === "wrong") && !L.intro && lMyMoves(p) > 1 ? '<div class="ctx">This one takes ' + lMyMoves(p) + " moves. Your opponent’s replies are played for you." + (L.step > 1 ? " Move " + ((L.step + 1) >> 1) + " of " + lMyMoves(p) + "." : "") + "</div>" : "";
   const live = !(L.status === "solved" || L.status === "shown");
-  return '<div class="eyebrow lhead"><span>Puzzle · rated ' + lCc(p.r) + '</span><span class="lwatch"' + (live ? " data-lclk" : "") + ' title="Time on this puzzle">' + (live ? lClock(lWatch(), true) : "") + "</span></div>" +
-    '<p class="ask">' + esc(ask) + "</p>" + sub + (L.msg ? '<div class="feedback ' + L.msg.kind + '">' + L.msg.html + "</div>" : "") +
-    (L.status === "solving" && L.step > 1 ? '<div class="xbtns"><button class="btn small" type="button" data-lxw>What if they play something else?</button></div>' : "");
+  return '<div class="eyebrow lhead"><span>Puzzle · rated ' + lCc(p.r) + "</span>" + (L.blind ? "" : '<span class="lwatch"' + (live ? " data-lclk" : "") + ' title="Time on this puzzle">' + (live ? lClock(lWatch(), true) : "") + "</span>") + "</div>" +
+    '<p class="ask">' + esc(ask) + "</p>" + (L.blind && live ? bBehind() : "") + sub + (L.msg ? '<div class="feedback ' + L.msg.kind + '">' + L.msg.html + "</div>" : "") +
+    (L.status === "solving" && L.step > 1 && !L.blind ? '<div class="xbtns"><button class="btn small" type="button" data-lxw>What if they play something else?</button></div>' : "");
 }
 function lCoach() {
   if (view !== "trainer" || T.set !== "lichess") return;
@@ -6033,13 +6054,14 @@ function lCoach() {
     const k = L.msg ? L.msg.kind : "";
     d = { cls: L.status === "solved" ? "best" : k === "bad" ? "blunder" : L.status === "shown" ? "book" : "great", glyph: L.status === "solved" ? SVG.check : k === "bad" ? SVG.x : L.status === "shown" ? SVG.arrow : "?",
       title: L.status === "solved" ? "Solved in " + lSecs(L.took) : L.status === "shown" ? "Solution" : L.intro ? "Your opponent is about to move…" : lAsk(p, true),
-      brief: L.msg ? plainText(L.msg.html) : (L.intro ? "" : sideName(p.me) + " to move · ") + (lMyMoves(p) > 1 ? lMyMoves(p) + " moves · " : "") + (L.intro && lMyMoves(p) < 2 ? "Rated " : "rated ") + lCc(p.r) };
+      brief: L.msg ? plainText(L.msg.html) : L.blind ? sideName(p.me) + " to move after " + p.line[bReal() - 1].san + " · rated " + lCc(p.r) : (L.intro ? "" : sideName(p.me) + " to move · ") + (lMyMoves(p) > 1 ? lMyMoves(p) + " moves · " : "") + (L.intro && lMyMoves(p) < 2 ? "Rated " : "rated ") + lCc(p.r) };
   }
   coach.set("trainer", d);
 }
 // Phones: the clock centered above the board. Practice: time on this puzzle. A run: time left, the score, and a bar
 // along the top edge of the board.
 function lTopHtml() {
+  if (L.blind) return bTop();
   let run = L.run, running = lRunning(), eye = (L.mode ? lDurS(L.mode) : "Practice") + " · " + esc(lLvName(L.lo, L.hi));
   let clock, live = true, low = false, sub = "", bar = "";
   if (running) {
@@ -6070,6 +6092,7 @@ function lRender() {
   const p = L.p, armed = L.armed, live = p && !armed && (!L.mode || L.run), flip = live ? p.me === "b" : false;
   if (L.x) lxBoard();
   else if (L.figView) renderBoard(L.figView.fen, L.figView.last, L.figView.arrows, null, { el: "tboard", flip });
+  else if (L.blind && live && L.bi != null) bBoard();
   else renderBoard(live ? L.fen : new Chess().fen(), live ? L.last : null, live ? L.arrow : null, null, { el: "tboard", flip, sel: L.sel, targets: L.targets, hint: L.hint });
   lPanel(); lButtons(); lStats(); lRecords();
   const html = lCard(); $("tprompt").innerHTML = html; $("tprompt").hidden = !html;
@@ -6079,7 +6102,7 @@ function lRender() {
     const btn = $("lGoBtn");
     btn.textContent = L.status === "error" ? "Try again" : !L.pool ? "Loading…" : L.run && L.run.over ? "Play again" : "Start";
     btn.disabled = !(L.pool && L.pool.length) && L.status !== "error";
-    $("lgoSub").textContent = (L.mode ? lDur(L.mode) : "Practice") + " · " + lLvName(L.lo, L.hi);
+    $("lgoSub").textContent = L.blind ? bCount(BT.hide) + " hidden" : (L.mode ? lDur(L.mode) : "Practice") + " · " + lLvName(L.lo, L.hi);
   }
   L.clockTxt = ""; lCoach();
   if (lRunning() || lPracticeLive()) lTickOn();
@@ -6098,11 +6121,12 @@ function lShow(on) {
 }
 async function lichessRefresh() {
   $("viewTag").textContent = "At your level, with or without a clock.";
-  const key = L.lo + "-" + L.hi;
+  if (L.blind && L.armed) bRange();
+  const key = L.blind ? "blind " + BT.lo + "-" + BT.hi : L.lo + "-" + L.hi;
   if (L.poolKey !== key) {
     const tok = ++L.loadTok; L.pool = null; L.status = "loading"; lRender();
     let pool;
-    try { pool = await lLoadPool(L.lo, L.hi); }
+    try { pool = await (L.blind ? bLoadPool() : lLoadPool(L.lo, L.hi)); }
     catch (e) { if (tok !== L.loadTok) return; L.err = e instanceof TypeError ? "The website didn’t answer. Check your connection and try again." : e.message; L.status = "error"; return lRender(); }
     if (tok !== L.loadTok) return;
     L.pool = pool; L.poolKey = key; L.status = pool.length ? "idle" : "empty";
@@ -6121,6 +6145,7 @@ $("lpanel").addEventListener("click", e => {
     lArm(); Object.assign(L, { p: null, back: [], at: -1, run: null, msg: null });
     return lichessRefresh();
   }
+  const bh = e.target.closest("button[data-bhide]"); if (bh) return bSetHide(+bh.dataset.bhide);
   const b = e.target.closest("button[data-lmode]"); if (!b || b.disabled) return;
   const m = +b.dataset.lmode; if (m === L.mode) return;
   L.mode = m; store.set("lmode", m);
@@ -6160,6 +6185,7 @@ const LBOARD = {
   sel() { return L.sel; }, targets() { return L.targets; },
   select(sq) {
     const c = new Chess(LBOARD.fen()), pc = c.get(sq);
+    if (L.blind && !L.x) bTapped(sq, pc);
     if (pc && pc.color === c.turn()) { L.sel = sq; L.targets = c.moves({ square: sq, verbose: true }).map(m => m.to); } else { L.sel = null; L.targets = []; }
     if (L.x) lxPaint(); else lRender();
   },
@@ -6170,7 +6196,131 @@ const LBOARD = {
 for (const [id, fn] of [["tHint", lHint], ["tShow", lShowSol], ["tPrev", lPrevBtn], ["tNext", lNextBtn]]) {
   const game = $(id).onclick; $(id).onclick = e => T.set === "lichess" ? fn() : game(e);
 }
-if (/[?&]debug\b/.test(location.search)) window.__lp = { L, store, lSeen, X, S, slipOf, timeLeft };   // for tests
+
+/* ---------- Blind tactics (phones, 2026-12-22) ----------
+   His request, after Listudy's Blind Tactics (listudy.org): the board stays a few moves behind. You read the moves
+   played since, picture the position and find the tactic; the board doesn't move until the puzzle is over. It's the
+   Puzzles page with L.blind on: the same board, buttons, strip and cards, with the hidden moves where the clock is.
+   No clock, no timed runs. Only phones have it (#blind; a bigger screen opens Puzzles).
+   Puzzles: data/lichess/b<band>.json, made by scripts/lichess_before.py: [id, fen, moves, before, rating, themes],
+   where fen is the position "before" moves before the puzzle and moves holds those moves and then the solution.
+   Rating (his request): about 100 under his newest rapid rating, 200 under at most. The puzzles come from
+   150-50 under; when he has seen all of those, from the rest of the 200.
+   L.bi: how many moves of p.line the board shows; null = the real position (L.fen). p.at: where the puzzle starts.
+   Kept: bhide (moves hidden), bhist (like lhist), both synced; brate (the last rating seen) on this device only. */
+const BHIDE = [1, 2, 3, 4, 6, 8], BB_LOW = 1000, BB_HIGH = 2300;
+const BT = { hide: store.get("bhide", 2), rate: 0, known: 0, rapid: false, lo: 0, hi: 0, bandP: {}, off: null };
+if (!BHIDE.includes(BT.hide)) BT.hide = 2;
+const bCount = n => n + (n === 1 ? " move" : " moves");
+const bRated = () => "Rated " + (BT.rate - 150) + "–" + (BT.rate - 50);
+const bReal = () => L.p.at + L.step - 1;                                  // moves of p.line really played so far
+const bFen = i => i ? L.p.line[i - 1].fen : L.p.fen0;
+// His rating now: the newest rapid game (the puzzles' numbers are on chess.com's rapid scale), else the newest game.
+function bRange() {
+  const mine = S.games.filter(g => !g.example && myElo(g)), newest = l => l.reduce((a, g) => !a || g.sortKey > a.sortKey ? g : a, null);
+  const rapid = newest(mine.filter(g => g.tclass === "rapid")), g = rapid || newest(mine);
+  if (g) store.set("brate", [myElo(g), rapid ? 1 : 0]);
+  const [r, isRapid] = store.get("brate", [1200, 0]);
+  BT.known = r; BT.rapid = !!isRapid; BT.rate = Math.max(800, Math.min(2300, Math.round(r / 10) * 10)); BT.lo = BT.rate - 200; BT.hi = BT.rate;
+}
+// Puzzles and Blind tactics share L, so each keeps its own puzzle, list and clock setting while the other is on.
+function bSwitch(on) {
+  if (!!L.blind === on) return;
+  lArm(); ++L.loadTok;
+  const keep = {}; for (const k of ["p", "back", "at", "status", "msg", "fen", "mode", "pool", "poolKey"]) keep[k] = L[k];
+  if (!keep.pool) keep.poolKey = "";
+  Object.assign(L, BT.off || { p: null, back: [], at: -1, status: "loading", msg: null, fen: "", mode: 0, pool: null, poolKey: "" }, { blind: on, bi: null, run: null, arrow: null, last: null, panelSig: "" });
+  BT.off = keep;
+}
+function bBand(b) {
+  if (!BT.bandP[b]) BT.bandP[b] = fetch("data/lichess/b" + b + ".json").then(r => {
+    if (!r.ok) throw new Error(r.status === 404 ? "The puzzles aren’t on the website yet." : "GitHub answered " + r.status + ". Try again in a minute.");
+    return r.json();
+  }).then(d => d.p.map(x => ({ id: x[0], fen0: x[1], all: x[2].split(" "), at: x[3], r: x[4], themes: x[5] ? x[5].split(" ") : [] })))
+    .catch(e => { delete BT.bandP[b]; throw e; });
+  return BT.bandP[b];
+}
+async function bLoadPool() {
+  const cl = r => Math.max(BB_LOW, Math.min(BB_HIGH, lBandOf(lLi(r)))), lo = BT.lo, hi = BT.hi, bands = [];
+  for (let b = cl(lo); b <= cl(hi); b += 100) bands.push(b);
+  return (await Promise.all(bands.map(bBand))).flat().filter(p => lInRange(p.r, lo, hi));
+}
+function bPick(not) {
+  const seen = lSeen.load(), pool = (L.pool || []).filter(p => p !== not), near = pool.filter(p => lInRange(p.r, BT.rate - 150, BT.rate - 50));
+  const from = [near.filter(p => !seen.has(p.id)), pool.filter(p => !seen.has(p.id)), near, pool].find(l => l.length);
+  return from ? from[Math.floor(Math.random() * from.length)] : null;
+}
+// The whole line with its positions, and the fields the puzzles' code reads (fen: before the opponent's last move).
+function bPrep(p) {
+  if (p.line) return;
+  const c = new Chess(p.fen0); p.line = [];
+  for (const u of p.all) { const no = c.fen().split(" ")[5], w = c.turn() === "w", m = uciMove(c, u); if (!m) break; p.line.push({ san: m.san, from: m.from, to: m.to, no, w, fen: c.fen() }); }
+  p.fen = p.line[p.at - 2].fen; p.moves = p.all.slice(p.at - 1);
+}
+function bStart(p) {
+  Object.assign(L, { intro: false, fen: p.fen1, last: null, t0: performance.now(), bi: p.at - BT.hide, bfrom: p.at - BT.hide });
+  lRender();
+  if (coach.mq.matches) scrollTo(0, 0);   // the moves above the board have to show too
+}
+function bBoard() {
+  const h = L.bi > L.bfrom ? L.p.line[L.bi - 1] : null;   // nothing is marked until a hidden move is on the board
+  renderBoard(bFen(L.bi), h && { from: h.from, to: h.to }, null, null, { el: "tboard", flip: L.p.me === "b", sel: L.sel, targets: L.targets, turn: L.p.me });
+}
+// Reveal: the board catches up by one move. Counts as help, like a hint in Puzzles.
+function bReveal() {
+  if (!L.p || L.armed || L.status !== "solving" || L.bi >= bReal()) return;
+  const m = L.p.line[L.bi++], left = bReal() - L.bi; L.hinted = true; L.sel = null; L.targets = []; sound.play(m.san);
+  L.msg = { kind: "info", html: "<b>" + esc(m.san) + "</b> is on the board" + (left ? ", " + left + " still hidden." : ". Nothing is hidden now.") };
+  lRender();
+}
+// The puzzle is over: play the moves the board missed, up to move end, then show the final position.
+function bReplay(end) {
+  const token = L.token;
+  const next = () => {
+    if (token !== L.token || L.bi == null) return;
+    if (L.bi < end) { L.bi++; if (!L.figView) bBoard(); setTimeout(next, 420); } else { L.bi = null; lRender(); }
+  };
+  setTimeout(next, 420);
+}
+// A tap on a piece that has moved since: say so, or the board seems stuck.
+function bTapped(sq, pc) {
+  if (L.msg && L.msg.moved) L.msg = null;
+  if (pc && pc.color === L.p.me) return;
+  const was = new Chess(bFen(L.bi)).get(sq);
+  if (was && was.color === L.p.me) L.msg = { kind: "info", moved: true, html: "Your " + PNAME[was.type] + " isn’t on <b>" + sq + "</b> anymore. Tap the square where the piece is now." };
+}
+function bSetHide(n) {
+  if (n === BT.hide) return;
+  BT.hide = n; store.set("bhide", n); lArm();   // Start gives the same puzzle again if it wasn't finished
+  if (["solved", "shown"].includes(L.status)) Object.assign(L, { p: null, status: "idle", msg: null });
+  lRender();
+}
+const bNum = (m, first) => m.w ? m.no + ". " : first ? m.no + "… " : "";
+function bTop() {
+  const p = L.p;
+  if (L.armed || !p || !p.line) return '<div class="lteye">' + bRated() + '</div><div class="ltmoves idle">' + bCount(BT.hide) + " hidden</div>";
+  const over = L.status === "solved" || L.status === "shown", to = !over ? bReal() : L.fen === p.line[p.line.length - 1].fen ? p.line.length : bReal() - 1, list = p.line.slice(L.bfrom, to);
+  return '<div class="lteye">' + (over ? "The moves" : "Play these in your head") + '</div><div class="ltmoves' + (list.length > 4 ? " many" : "") + '">' +
+    list.map((m, k) => "<span" + (!over && L.bfrom + k < L.bi ? ' class="on"' : "") + ">" + bNum(m, !k) + esc(m.san) + "</span>").join(" ") + "</div>";
+}
+function bBehind() {
+  const n = bReal() - L.bi;
+  return '<div class="ctx">' + (n ? "The board is " + bCount(n) + " behind: <b>" + L.p.line.slice(L.bi, bReal()).map((m, k) => bNum(m, !k) + esc(m.san)).join(" ") + "</b>. Tap your piece where it is now, then the square it goes to." : "The board shows every move.") + "</div>";
+}
+function bPanel() {
+  const sig = "blind" + [BT.hide, BT.rate, BT.known, BT.rapid].join(); if (sig === L.panelSig) return; L.panelSig = sig;
+  $("lpanel").innerHTML = '<div class="section-label">Moves hidden</div><div class="filters" role="group" aria-label="Moves hidden">' +
+    BHIDE.map(n => '<button type="button" data-bhide="' + n + '" aria-pressed="' + (n === BT.hide) + '">' + n + "</button>").join("") + "</div>" +
+    '<div class="omuted">The board stays behind while you solve. ' + bRated() + ", about 100 under your " + (BT.rapid ? "rapid " : "") + "rating (" + BT.known + ").</div>";
+}
+function bStats() {
+  const h = store.get("bhist", []), first = h.filter(x => x[2]), avg = first.length ? first.reduce((s, x) => s + x[3], 0) / first.length / 10 : 0, seen = lSeen.load();
+  $("tstats").innerHTML = "<div><b>" + fmtNum(h.length) + "</b>done</div>" +
+    '<div title="Solved without a wrong move, a move shown or the solution"><b>' + (h.length ? Math.round(100 * first.length / h.length) + "%" : "–") + "</b>first try</div>" +
+    '<div title="Average time on the ones you got first try"><b>' + (first.length ? Math.round(avg) + " s" : "–") + "</b>average time</div>" +
+    "<div><b>" + (L.pool ? fmtNum(L.pool.filter(p => !seen.has(p.id)).length) : "–") + "</b>new to you</div>";
+}
+if (/[?&]debug\b/.test(location.search)) window.__lp = { L, BT, bPick, lCc, lStart, store, lSeen, X, S, slipOf, timeLeft };   // for tests
 
 /* ---------- the game summary (what a game opens on) ----------
    Opening a game shows its summary first, like chess.com's Game Review: the result, both accuracies, where
@@ -7586,7 +7736,7 @@ function renderPunishCard(meta) {
   // Sync wiring
   sync.onPulled = changed => {
     if (changed.includes("tprog") && view === "trainer") trainerRefresh();
-    if (["lruns", "lhist"].some(k => changed.includes(k)) && view === "trainer" && T.set === "lichess" && !lRunning()) lRender();
+    if (["lruns", "lhist", "bhist"].some(k => changed.includes(k)) && view === "trainer" && T.set === "lichess" && !lRunning()) lRender();
     if (changed.includes("oset")) BK.sides = {};
     if (["ocards", "onew", "ogame", "oset", "opun"].some(k => changed.includes(k)) && view === "openings" && !SS.active) renderOpenings();
   };
