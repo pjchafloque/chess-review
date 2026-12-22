@@ -911,7 +911,7 @@ details.pzrules summary { text-align: left; }
 .board { -webkit-touch-callout: none; }
 .board[data-turn="w"] .pc[class*=" w"], .board[data-turn="b"] .pc[class*=" b"] { touch-action: none; }
 @media (hover: hover) { .board.play[data-turn="w"] .pc[class*=" w"], .board.play[data-turn="b"] .pc[class*=" b"], .board.free[data-turn="w"] .pc[class*=" w"], .board.free[data-turn="b"] .pc[class*=" b"] { cursor: grab; } }
-.pc.moving { z-index: 4; }
+.pc.moving { z-index: 4; pointer-events: none; }   /* a sliding piece must not catch a tap meant for the square under it */
 .pc.fading { position: absolute; left: 3%; top: 3%; pointer-events: none; }
 .pc.drag-origin { opacity: .28; }
 .pc.dragpiece { position: fixed; left: 0; top: 0; z-index: 300; pointer-events: none; will-change: transform; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .28)); }
