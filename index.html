@@ -5597,20 +5597,23 @@ function toast(text, action, onAction) {
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.raw) autoUpdate(); });
 
 /* ---------- insights ----------
-   Patterns across all your games, worked out here from the reviews the page already has. The tactics card
+   Patterns across your games of the last INS_DAYS days, worked out here from the reviews the page already has. The tactics card
    reads data/tactics.json, which the website's updater makes with this page's own explanation code
    (scripts/tactics.js); games newer than that file are worked out here. */
 const INS = { key: "", data: null, fmt: store.get("insFmt", "all"), side: store.get("insSide", "w"), all: {}, fam: null, tac: null, tacLoad: null, tacExtra: {}, tacBusy: false, tacOpen: null };
+const INS_DAYS = 30;
+// First day Insights counts, as YYYYMMDD (games carry UTC dates).
+const insSince = () => new Date(Date.now() - INS_DAYS * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
 const BLUNDER_BUCKETS = [[1, 12], [13, 20], [21, 30], [31, 40], [41, 999]];
 const famOf = name => (name || "").split(":")[0].trim();
 const normName = s => (s || "").toLowerCase().replace(/[^a-z]/g, "");
-function insightsCompute(fmt) {
+function insightsCompute(fmt, since) {
   const d = { n: 0, W: 0, D: 0, L: 0, reviewed: 0, first: "", last: "", slips: [], slipL: 0, slipD: 0, ends: {}, slipTc: {},
     buckets: BLUNDER_BUCKETS.map(([a, b]) => ({ a, b, moves: 0, bl: 0 })), open: { w: new Map(), b: new Map() }, firsts: { w: new Map(), b: new Map() }, costly: [] };
-  const games = S.games.filter(g => !g.example && g.me && g.res !== "X" && (fmt === "all" || g.tclass === fmt));
+  const games = S.games.filter(g => !g.example && g.me && g.res !== "X" && g.sortKey >= since && (fmt === "all" || g.tclass === fmt));
   // Opening families as the website's book names them; a game reviewed only here falls back to chess.com's name.
   const fams = new Map();
-  for (const g of games) { const a = S.analyses[g.id]; if (a && a.bookNames) { const f = famOf(bookNameAt(g, bookPlies(g))); if (f) fams.set(normName(f), f); } }
+  for (const g of S.games) { const a = S.analyses[g.id]; if (a && a.bookNames) { const f = famOf(bookNameAt(g, bookPlies(g))); if (f) fams.set(normName(f), f); } }
   const famKeys = [...fams.keys()].sort((x, y) => y.length - x.length);
   for (const g of games) {
     d.n++; d[g.res]++;
@@ -5657,18 +5660,18 @@ function wdlBar(r) {
 }
 function renderInsights() {
   if (!S.raw) return;
-  const key = S.dv + ":" + INS.fmt;
-  if (INS.key !== key) { INS.data = insightsCompute(INS.fmt); INS.key = key; }
+  const since = insSince(), key = S.dv + ":" + INS.fmt + ":" + since;
+  if (INS.key !== key) { INS.data = insightsCompute(INS.fmt, since); INS.key = key; }
   const d = INS.data;
   // Format filter: one row above everything it scopes.
   const cnt = { all: 0, bullet: 0, blitz: 0, rapid: 0, daily: 0 };
-  for (const g of S.games) if (!g.example && g.me) { cnt.all++; if (g.tclass in cnt) cnt[g.tclass]++; }
+  for (const g of S.games) if (!g.example && g.me && g.sortKey >= since) { cnt.all++; if (g.tclass in cnt) cnt[g.tclass]++; }
   $("insFmt").innerHTML = ["all", "rapid", "blitz", "bullet", "daily"].filter(t => t === "all" || cnt[t] || INS.fmt === t)
     .map(t => '<button type="button" data-ifmt="' + t + '" aria-pressed="' + (INS.fmt === t) + '">' + (t === "all" ? "All formats" : upFirst(t)) + ' ' + fmtNum(cnt[t]) + '</button>').join("");
   const span = d.first ? shortDate(d.first.slice(0, 4) + "." + d.first.slice(4, 6) + "." + d.first.slice(6, 8)) + " to " + shortDate(d.last.slice(0, 4) + "." + d.last.slice(4, 6) + "." + d.last.slice(6, 8)) : "";
-  $("insNote").textContent = d.n ? fmtNum(d.n) + " games" + (span ? ", " + span : "") + ". You scored " + pctTxt((d.W + d.D / 2) / d.n) + " (" + fmtNum(d.W) + " wins, " + fmtNum(d.D) + " draws, " + fmtNum(d.L) + " losses)." + (d.reviewed < d.n ? " " + fmtNum(d.n - d.reviewed) + " not reviewed yet." : "") : "";
+  $("insNote").textContent = d.n ? "Last " + INS_DAYS + " days: " + fmtNum(d.n) + " game" + (d.n === 1 ? "" : "s") + (span ? ", " + span : "") + ". You scored " + pctTxt((d.W + d.D / 2) / d.n) + " (" + fmtNum(d.W) + " wins, " + fmtNum(d.D) + " draws, " + fmtNum(d.L) + " losses)." + (d.reviewed < d.n ? " " + fmtNum(d.n - d.reviewed) + " not reviewed yet." : "") : "";
   if (!d.n) {
-    const none = '<p class="ilead">' + (S.games.some(g => !g.example) ? "No games in this format." : "Add your games on the Game review tab first.") + '</p>';
+    const none = '<p class="ilead">' + (S.games.some(g => !g.example) ? "No " + (INS.fmt === "all" ? "" : INS.fmt + " ") + "games in the last " + INS_DAYS + " days." : "Add your games on the Game review tab first.") + '</p>';
     $("insSlip").innerHTML = '<h2 id="insSlip-h">Wins you let slip</h2>' + none; $("insBlunders").innerHTML = '<h2 id="insBlunders-h">Where your blunders happen</h2>' + none;
     $("insOpenings").innerHTML = '<h2 id="insOpenings-h">How you score with each opening</h2>' + none; $("insTactics").innerHTML = '<h2 id="insTactics-h">Tactics you miss most</h2>' + none;
     return;

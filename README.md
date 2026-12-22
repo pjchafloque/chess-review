@@ -56,7 +56,7 @@ Personal chess.com game review: https://pjchafloque.github.io/chess-review/
   Stockfish in the browser until the 3-hourly update brings the deeper review and its puzzles.
 - Moving pieces: tap a piece and then a square, or press and drag. Pieces slide when you step through a
   game (not with Reduce Motion on), and a pawn reaching the last rank asks which piece it becomes.
-- Insights: wins you let slip (games where you were +6 or better and didn't win, each with Play it out:
+- Insights (your games of the last 30 days): wins you let slip (games where you were +6 or better and didn't win, each with Play it out:
   that position against Stockfish at the strength you pick), where your blunders happen by move number,
   your score with each opening, and the tactics you miss and walk into most. The tactics come from
   `data/tactics.json`, which `scripts/tactics.js` builds after each update with the page's own
