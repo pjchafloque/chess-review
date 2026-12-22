@@ -35,7 +35,7 @@ test("iPhone: drag with a finger on every board without scrolling the page", asy
   await tab(page, "openings"); await until(page, () => window.__op.BK.data && !document.getElementById("oNext").disabled); await page.click("#oNext"); await until(page, () => window.__op.O.status === "mine");
   await drag("oboard", await page.evaluate(() => { const { O, bookOf } = window.__op, m = new Chess(O.fen).move(bookOf(O.side).N[O.cur.i].m, { sloppy: true }); return m.from + m.to; }));
   t.same(await page.evaluate(() => window.__op.O.status), "between", "Openings takes the move");
-  await tab(page, "review"); await page.click("#bEnd"); await page.click("#bStart"); await drag("board", "b1a3"); await until(page, () => !document.getElementById("xpanel").hidden && /Na3/.test(document.getElementById("xpanel").textContent));
+  await tab(page, "game"); await page.click("#bEnd"); await page.click("#bStart"); await drag("board", "b1a3"); await until(page, () => !document.getElementById("xpanel").hidden && /Na3/.test(document.getElementById("xpanel").textContent));
   t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
 });
 
@@ -54,7 +54,7 @@ const anyMove = page => page.evaluate(() => { const m = new Chess(window.__lp.X.
 const X = (page, fn) => page.evaluate("(" + fn + ")(window.__lp.X)");
 
 for (const device of ["laptop", "iphone"]) test(device + ": Play it out with the clock", async t => {
-  const page = await open(site, "#insights", { device }); await until(page, () => document.getElementById("engine").dataset.state === "ready", null, 40000);
+  const phone = device === "iphone", page = await open(site, phone ? "#playout" : "#insights", { device }); await until(page, () => document.getElementById("engine").dataset.state === "ready", null, 40000);
   // A game he lost on time, where the clock version starts earlier than the other one.
   const id = await page.evaluate(() => { const { S, slipOf, timeLeft } = window.__lp; return [...document.querySelectorAll("#insSlip [data-iplay]")].map(b => b.dataset.iplay).find(id => { const g = S.games.find(g => g.id === id), sl = slipOf(g); return sl.cstart >= 0 && sl.cstart < sl.start && timeLeft(g, sl.cstart) > 10; }); });
   t.ok(id, "there's a game to try it on"); await page.locator('#insSlip [data-iplay="' + id + '"]').click(); await until(page, () => window.__lp.X.on);
@@ -76,7 +76,7 @@ for (const device of ["laptop", "iphone"]) test(device + ": Play it out with the
   }
   await page.evaluate(() => document.querySelector('#insight [data-act="prestart"]').click()); t.same(await X(page, X => [X.play.clk.left / 1000, X.hist.length]), [g.left, 0], "Start again gives the time back");
   await page.evaluate(() => document.querySelector('#insight [data-act="pclock"][data-on="0"]').click()); t.same(await X(page, X => [X.play.clk, X.ply]), [null, g.s], "Off starts from the last winning position"); t.ok(await page.locator("#bNext").isVisible(), "and the move buttons are back");
-  await tab(page, "insights"); await tab(page, "review"); t.same(await page.evaluate(() => [document.body.classList.contains("playclk"), window.__lp.store.get("playClock")]), [false, false], "leaving ends it, and the choice is remembered");
+  await tab(page, "insights"); await tab(page, phone ? "game" : "review"); t.same(await page.evaluate(() => [document.body.classList.contains("playclk"), window.__lp.store.get("playClock")]), [false, false], "leaving ends it, and the choice is remembered");
   t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
 });
 

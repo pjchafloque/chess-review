@@ -4,6 +4,9 @@ Personal chess.com game review: https://pjchafloque.github.io/chess-review/
 
 - `index.html` is the whole site. `CLAUDE.md` has the rules for changing it, and `tests/` checks it
   (`node tests/run.js`).
+- Phones (under 700 px) have their own layout: three tabs (Games, Practice, Insights), and pages that open over
+  the whole screen with a Back button. `PAGES` in `index.html` lists them and their addresses (`#game`, `#puzzles`,
+  `#punish`...), and `showView` puts one on the screen. Bigger screens keep the four tabs.
 - Credits and licenses for everything the site uses (Stockfish, chess.js, the chess pieces, the music,
   Lichess data and ideas) are in `CREDITS.md`; the page links to it.
 - `.github/workflows/update.yml` is asked to run every half hour (GitHub starts scheduled runs late and

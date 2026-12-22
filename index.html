@@ -1015,10 +1015,10 @@ button.orow { cursor: pointer; } button.orow:disabled { cursor: default; color: 
 html, button, .btn { touch-action: manipulation; }
 
 /* Phones: a native-style tab bar (2026-11-24). The sections move from the top bar to a floating glass
-   tab bar at the bottom, like iOS 26 apps, with the music switch in its own circle beside it. The top bar
+   tab bar at the bottom, like iOS 26 apps. The top bar
    is left as a backdrop for the status bar only. The view's buttons (Games and the move arrows, the
    puzzle buttons) float in the same glass just above the tab bar, and the coach strip above them. */
-.tabbar, .tabmusic { display: none; }
+.tabbar { display: none; }
 @media (max-width: 699px) {
   :root { --nav-h: calc(env(safe-area-inset-top, 0px) + 12px); --tab-h: 58px; --tab-b: max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px)); --dock: calc(var(--tab-h) + var(--tab-b) + 8px); }
   /* Status bar backdrop: fixed and solid. iOS 26 blurs the top of the page (status bar and a strip below it)
@@ -1034,7 +1034,7 @@ html, button, .btn { touch-action: manipulation; }
   body { padding-top: var(--nav-h); }
   .sheethead { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .subnav-in { display: none; }
-  .tabbar, .tabmusic, .controls, .tactions {
+  .tabbar, .controls, .tactions {
     background: color-mix(in srgb, var(--surface) 78%, transparent); border: 0;
     -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%);
     box-shadow: 0 8px 30px rgba(0, 0, 0, .14), 0 1px 4px rgba(0, 0, 0, .06), inset 0 0 0 .5px color-mix(in srgb, var(--ink) 12%, transparent), inset 0 1px 0 rgba(255, 255, 255, .3);
@@ -1065,13 +1065,6 @@ html, button, .btn { touch-action: manipulation; }
     box-shadow: 0 6px 20px rgba(0, 0, 0, .16), 0 1px 3px rgba(0, 0, 0, .08), inset 0 0 0 .5px color-mix(in srgb, var(--ink) 14%, transparent),
       inset 0 1.5px 1px rgba(255, 255, 255, .7), inset 0 -2px 5px color-mix(in srgb, var(--ink) 6%, transparent);
   }
-  .tabmusic {
-    display: grid; place-items: center; position: fixed; z-index: 45; right: max(14px, env(safe-area-inset-right, 0px)); bottom: var(--tab-b);
-    width: var(--tab-h); height: var(--tab-h); padding: 0; border-radius: 50%; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent;
-  }
-  .tabmusic svg { width: 22px; height: 22px; display: block; transition: transform .18s; }
-  .tabmusic[aria-pressed="true"] { color: var(--link); }
-  .tabmusic:active svg { transform: scale(.86); }
   /* The view's buttons: a glass capsule just above the tab bar. */
   .controls, .tactions {
     left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: var(--dock); padding: 6px; border-radius: 28px;
@@ -1084,7 +1077,7 @@ html, button, .btn { touch-action: manipulation; }
     max-height: calc(100vh - var(--nav-h) - var(--dock) - var(--bar-h) - var(--strip-h) - 30px); max-height: calc(100dvh - var(--nav-h) - var(--dock) - var(--bar-h) - var(--strip-h) - 30px);
   }
 }
-@media (max-width: 699px) and (prefers-reduced-motion: reduce) { .tabpill, .tabbar a, .tabbar a svg, .tabmusic svg { transition: none; } }
+@media (max-width: 699px) and (prefers-reduced-motion: reduce) { .tabpill, .tabbar a, .tabbar a svg { transition: none; } }
 
 /* Phones: edge-to-edge boards and the eval bar across the top, like chess.com (2026-11-27).
    Every board (Game review, Puzzles, Openings) is as wide as the screen: its box steps out of the page's
@@ -1219,6 +1212,134 @@ html, button, .btn { touch-action: manipulation; }
 .fdfoot { padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
 .fdfoot .btn { width: 100%; }
 
+/* Phones: three tabs and full-screen pages (2026-12-22). Games is the list, with the newest game on top; Practice is
+   four ways to train; Insights is numbers. A game or a kind of practice opens as its own page over the whole screen
+   (body.deep): the tab bar goes, and a title bar with a Back button takes the top. body[data-page] says which page
+   it is (PAGES in the script). The board and pieces keep their size. */
+.ponly, .pagebar { display: none; }
+.gdetails { display: contents; }   /* bigger screens: as if this box weren't there */
+.gnew, .practice { display: none; }
+@media (max-width: 699px) {
+  .ponly { display: flex; }
+  .roundbtn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--chip); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
+  .roundbtn:active { transform: scale(.92); }
+  .roundbtn svg { width: 21px; height: 21px; display: block; }
+  .roundbtn[hidden] { display: none; }
+
+  /* The three tabs. */
+  .tabbar { grid-template-columns: repeat(3, minmax(0, 1fr)); left: 50%; right: auto; width: min(312px, calc(100% - 28px)); margin-left: calc(min(312px, 100% - 28px) / -2); }
+  .tabpill { width: calc((100% - 10px) / 3); }
+  .tabhead { align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px; min-height: 40px; }
+  .tabhead h1, .sheethead h2 { margin: 0; font-family: var(--f-display); font-size: 30px; font-weight: 600; line-height: 1.14; letter-spacing: .007em; }
+  body[data-page="review"] .tabhead, body.deep .tabhead { display: none; }
+  body[data-page="playout"] .ins-top { margin-top: 10px; }
+
+  /* A page opened from a tab. */
+  body.deep { --nav-h: calc(env(safe-area-inset-top, 0px) + 56px); --dock: max(14px, env(safe-area-inset-bottom, 0px)); padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+  body.deep .tabbar { visibility: hidden; pointer-events: none; }
+  body.deep .pagebar { position: absolute; left: 0; right: 0; bottom: 4px; height: 44px; display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 10px; padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px)); }
+  .pbtxt { text-align: center; min-width: 0; }
+  .pbttl { font-size: 17px; font-weight: 600; line-height: 1.24; letter-spacing: -.022em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pbsub { font-size: 13px; line-height: 1.3; letter-spacing: -.01em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pbsub:empty { display: none; }
+  #pbMore { grid-column: 3; }
+
+  /* Games: the list is the page. */
+  .library { display: none; }
+  body[data-page="review"] { overflow: hidden; }
+  body[data-page="review"] #review { display: none; }
+  body[data-page="review"] .library { display: flex; visibility: visible; transform: none; transition: none; z-index: 40; gap: 12px; }
+  .sheethead { padding-top: calc(12px + env(safe-area-inset-top, 0px)); padding-bottom: 0; margin-bottom: -4px; gap: 10px; }
+  .sheethead h2 { margin-right: auto; }
+  #sheetDone, .gamesbtn, #viewReview .controls .btn.gamesbtn { display: none; }
+  .library .import { padding: 0 2px; margin-top: -8px; background: none; border: 0; }
+  .library .import .btn { display: none; }
+  #gRefresh[disabled] svg { animation: turn 1s linear infinite; }
+  .game[aria-current="true"] { background: none; }
+  .games li:has(> .game[aria-current="true"]) .game::before, .games li:has(> .game[aria-current="true"]) + li .game::before { border-color: var(--line); }
+  .glist { margin-bottom: 0; border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
+  .glist .games { padding-bottom: calc(var(--dock) + 8px); }
+  .gscrub { bottom: calc(var(--dock) + 4px); }
+  .gnew:not([hidden]) { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 14px 14px 16px; cursor: pointer; }
+  .gnew .gnlab { grid-column: 1 / -1; font-size: 13px; font-weight: 600; letter-spacing: -.01em; color: var(--muted); padding-bottom: 6px; }
+  .gnew .btn { padding: 9px 18px; font-size: 16px; }
+
+  /* Practice. */
+  body[data-page="practice"] .practice { display: flex; flex-direction: column; gap: 12px; }
+  .prow { display: grid; grid-template-columns: 44px minmax(0, 1fr) 18px; align-items: center; gap: 14px; padding: 16px 14px 16px 16px; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, background-color .2s; }
+  .prow:hover { text-decoration: none; }
+  .prow:active { transform: scale(.98); background: var(--surface-2); }
+  .prow > svg { width: 18px; height: 18px; color: var(--muted); }
+  .pico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-tint); color: var(--link); }
+  .pico svg { width: 25px; height: 25px; display: block; }
+  .ptx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .pttl { font-size: 19px; font-weight: 600; line-height: 1.21; letter-spacing: -.01em; }
+  .psub { font-size: 15px; line-height: 1.3; letter-spacing: -.02em; color: var(--muted); }
+
+  /* A game: the coach's line sits under the move buttons, the main button at the bottom of the screen, and the
+     rest (accuracy, graph, moves) in the details sheet. */
+  body[data-page="game"] { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  #head { display: none; }
+  .review { padding-top: 8px; }
+  .boardcol > .coachbar { position: static; width: 100%; margin: 0; background: var(--surface); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .boardcol > .coachbar.has-start { padding-right: 12px; }
+  #viewOpenings .coachbar .cbbrief, .boardcol > .coachbar .cbbrief { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .boardcol > .coachbar .cbchev { transform: rotate(180deg); }
+  .cbstart:not([hidden]) { left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: var(--dock); height: 50px; font-size: 17px; font-weight: 600; }
+  .cbstart.done { background: var(--surface-3); border-color: transparent; color: var(--ink); }
+  body:not([data-page="game"]) .cbstart { display: none; }
+
+  /* Sheets: a game's details and Settings. */
+  .gdetails, .top {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 85; display: flex; flex-direction: column; gap: 16px; margin: 0; max-height: calc(100vh - env(safe-area-inset-top, 0px) - 54px); max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 54px);
+    padding: 0 max(14px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    background: var(--bg); border-top: 1px solid var(--card-line); border-radius: 22px 22px 0 0; box-shadow: 0 -8px 40px rgba(0, 0, 0, .18);
+    transform: translateY(102%); visibility: hidden; transition: transform .34s cubic-bezier(.32, .72, 0, 1), visibility 0s linear .34s;
+  }
+  .gdetails > * { flex: none; }
+  body.sheet-game .gdetails, body.sheet-set .top { transform: none; visibility: visible; transition: transform .34s cubic-bezier(.32, .72, 0, 1); }
+  body.sheet-game, body.sheet-set { overflow: hidden; }
+  body.sheet-game .coachveil, body.sheet-set .coachveil { opacity: 1; pointer-events: auto; z-index: 84; background: rgba(0, 0, 0, .45); }
+  .shead { position: sticky; top: 0; z-index: 2; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -14px -6px; padding: 16px 14px 10px; background: var(--bg); }
+  .shead h2 { margin: 0; font-family: var(--f-display); font-size: 22px; font-weight: 600; line-height: 1.18; letter-spacing: .01em; }
+  #gdHead h2 { padding: 0 !important; font-size: 19px; line-height: 1.21; overflow-wrap: anywhere; }
+  .toprow { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; margin: 0; background: var(--surface); border: 1px solid var(--card-line); border-radius: var(--radius); padding: 0 16px; }
+  .toprow > *, .toprt > * { min-height: 52px; }
+  .srowx, .who { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 12px; font-size: 17px; color: var(--ink); letter-spacing: -.022em; }
+  .who, .toprt { border-top: 1px solid var(--line); }
+  .who input { width: 150px; }
+  .toprt { display: flex; align-items: center; justify-content: space-between; }
+  .toprt .syncbtn { min-height: 36px; }
+  .switch { flex: none; position: relative; width: 51px; height: 31px; padding: 0; border: 0; border-radius: 999px; background: var(--surface-3); cursor: pointer; transition: background-color .22s; }
+  .switch i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); transition: transform .22s cubic-bezier(.32, .72, 0, 1); }
+  .switch[aria-pressed="true"] { background: var(--c-best); }
+  .switch[aria-pressed="true"] i { transform: translateX(20px); }
+
+  /* Puzzles and Openings pages. */
+  .trainer { padding-top: 8px; }
+  #viewTrainer.trainer { padding-top: 0; }
+  #omodes { display: none; }   /* Openings and Punish each have their own page */
+  body[data-page="punish"] #ostats, body[data-page="punish"] .omore { display: none; }
+
+  /* Insights has the numbers; the list of games to win back is on the Play it out page. */
+  body[data-page="insights"] #insSlip .slist, body[data-page="insights"] #insSlip .imore, body[data-page="insights"] #insSlip .inote { display: none; }
+  body[data-page="playout"] .ins-col:nth-child(2), body[data-page="playout"] .ins-note, body[data-page="playout"] #insSlip h2, body[data-page="playout"] #insSlip .ilead, body[data-page="playout"] #insSlip .ifacts li:not(:last-child), body[data-page="playout"] #insSlip .toplay { display: none; }
+  .toplay { align-self: flex-start; }
+}
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (max-width: 699px) and (prefers-reduced-motion: reduce) { .gdetails, .top, .switch, .switch i, .prow, .roundbtn { transition: none !important; } #gRefresh[disabled] svg { animation: none; } }
+/* Opening a page slides it in from the right over the last one; Back slides it out (slide in the script). */
+@media (max-width: 699px) {
+  ::view-transition-group(root) { animation-duration: .36s; }
+  ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: none; height: 100%; object-fit: none; object-position: 0 0; }
+  html[data-slide="in"]::view-transition-new(root) { z-index: 1; animation: pgin .36s cubic-bezier(.32, .72, 0, 1) both; box-shadow: 0 0 34px rgba(0, 0, 0, .3); }
+  html[data-slide="in"]::view-transition-old(root) { animation: pgunder .36s cubic-bezier(.32, .72, 0, 1) both; }
+  html[data-slide="out"]::view-transition-old(root) { z-index: 1; animation: pgin .32s cubic-bezier(.32, .72, 0, 1) reverse both; box-shadow: 0 0 34px rgba(0, 0, 0, .3); }
+  html[data-slide="out"]::view-transition-new(root) { animation: pgunder .32s cubic-bezier(.32, .72, 0, 1) reverse both; }
+}
+@keyframes pgin { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes pgunder { from { transform: none; } to { transform: translateX(-28%); opacity: .6; } }
+
 /* Phones: the opening screen (2026-12-22). The penguin and a thin loading line cover the page until your games are
    on it, and go as soon as they are. The page takes it away (splash.done); if its script ever fails, it goes by
    itself after 15 seconds. */
@@ -1244,22 +1365,30 @@ html, button, .btn { touch-action: manipulation; }
     <nav class="tabs" aria-label="Sections"><a href="#review" data-view="review" data-label="Game review" aria-current="page">Game review</a><a href="#puzzles" data-view="trainer" data-label="Puzzles">Puzzles</a><a href="#openings" data-view="openings" data-label="Openings">Openings</a><a href="#insights" data-view="insights" data-label="Insights">Insights</a></nav>
     <button class="musicbtn" id="bMusic" type="button" aria-pressed="false" aria-label="Background music"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V5.2l10-2v12.3"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.6" fill="currentColor"/></svg></button>
   </div>
+  <!-- Phones: the title bar of a page opened from a tab (a game, Puzzles...), with the way back. -->
+  <div class="pagebar">
+    <button class="roundbtn" id="pbBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button>
+    <div class="pbtxt"><div class="pbttl" id="pbTtl"></div><div class="pbsub" id="pbSub"></div></div>
+    <button class="roundbtn" id="pbMore" type="button" aria-label="Game details" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg></button>
+  </div>
 </header>
-<!-- Phones: the sections as an iOS-style floating tab bar, with the music switch in its own circle beside it (2026-11-24). -->
+<!-- Phones: the sections as an iOS-style floating tab bar (2026-11-24): Games, Practice and Insights since 2026-12-22. -->
 <nav class="tabbar" id="tabbar" aria-label="Sections">
   <span class="tabpill" aria-hidden="true"><i class="lrest"></i><i class="lglass"></i></span>
-  <a href="#review" data-view="review" aria-label="Game review" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M3.5 7a3.5 3.5 0 0 1 3.5-3.5h5V12H3.5zM12 12h8.5v5a3.5 3.5 0 0 1-3.5 3.5h-5z" fill="currentColor" stroke="none"/></svg><span>Review</span></a>
-  <a href="#puzzles" data-view="trainer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.6 7.6h4.6a2.4 2.4 0 1 1 3.8 0h4.6v4.6a2.4 2.4 0 1 1 0 3.8v4.6H3.6z"/></svg><span>Puzzles</span></a>
-  <a href="#openings" data-view="openings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6.6C10 5 7 4.4 3.5 4.9v13.3c3.5-.5 6.5.1 8.5 1.7 2-1.6 5-2.2 8.5-1.7V4.9C17 4.4 14 5 12 6.6z"/><path d="M12 6.6v13.3"/></svg><span>Openings</span></a>
-  <a href="#insights" data-view="insights"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 19.5v-6M10 19.5V9M15 19.5v-4M20 19.5v-14"/></svg><span>Insights</span></a>
+  <a href="#review" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M3.5 7a3.5 3.5 0 0 1 3.5-3.5h5V12H3.5zM12 12h8.5v5a3.5 3.5 0 0 1-3.5 3.5h-5z" fill="currentColor" stroke="none"/></svg><span>Games</span></a>
+  <a href="#practice"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.7"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span>Practice</span></a>
+  <a href="#insights"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 19.5v-6M10 19.5V9M15 19.5v-4M20 19.5v-14"/></svg><span>Insights</span></a>
 </nav>
-<button class="tabmusic" id="bMusic2" type="button" aria-pressed="false" aria-label="Background music"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V5.2l10-2v12.3"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.6" fill="currentColor"/></svg></button>
 <div class="app">
-  <div class="top">
+  <div class="tabhead ponly"><h1 id="tabTitle"></h1><button class="roundbtn gearbtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2l1 2.4a6.6 6.6 0 0 1 2.3.95l2.45-.95 1.75 1.75-.95 2.45c.45.7.77 1.47.95 2.3l2.4 1v0l-2.4 1a6.6 6.6 0 0 1-.95 2.3l.95 2.45-1.75 1.75-2.45-.95a6.6 6.6 0 0 1-2.3.95l-1 2.4-1-2.4a6.6 6.6 0 0 1-2.3-.95l-2.45.95-1.75-1.75.95-2.45a6.6 6.6 0 0 1-.95-2.3l-2.4-1 2.4-1a6.6 6.6 0 0 1 .95-2.3l-.95-2.45L6.25 5.6l2.45.95a6.6 6.6 0 0 1 2.3-.95z"/></svg></button></div>
+  <!-- Phones: this block is the Settings sheet, opened with the gear. -->
+  <div class="top" id="top">
+    <div class="shead ponly"><h2>Settings</h2><button class="btn small" type="button" data-shut>Done</button></div>
     <div class="brand">
       <h1><span id="viewTitle">Game Review</span> <span class="h1tag" id="viewTag">Every move of your games, graded.</span></h1>
     </div>
     <div class="toprow">
+    <div class="srowx ponly"><label for="bMusic2">Background music</label><button class="switch" id="bMusic2" type="button" aria-pressed="false" aria-label="Background music"><i></i></button></div>
     <label class="who" for="username">Reviewing games for <input id="username" value="Chaflox" spellcheck="false" autocomplete="off"></label>
     <div class="toprt">
       <button class="btn small syncbtn" id="syncBtn" type="button" data-state="off">Sync: off</button>
@@ -1314,12 +1443,13 @@ html, button, .btn { touch-action: manipulation; }
 
   <main class="layout" id="viewReview">
     <aside class="library" id="library" aria-label="Your games">
-      <div class="sheethead"><h2>Your games</h2><button class="btn small" id="sheetDone" type="button">Done</button></div>
+      <div class="sheethead"><h2>Your games</h2><button class="btn small" id="sheetDone" type="button">Done</button><button class="roundbtn ponly" id="gRefresh" type="button" aria-label="Check chess.com for new games"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.4 12a7.4 7.4 0 1 1-2.2-5.25"/><path d="M19.6 3.4v4.2h-4.2"/></svg></button><button class="roundbtn gearbtn ponly" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2l1 2.4a6.6 6.6 0 0 1 2.3.95l2.45-.95 1.75 1.75-.95 2.45c.45.7.77 1.47.95 2.3l2.4 1v0l-2.4 1a6.6 6.6 0 0 1-.95 2.3l.95 2.45-1.75 1.75-2.45-.95a6.6 6.6 0 0 1-2.3.95l-1 2.4-1-2.4a6.6 6.6 0 0 1-2.3-.95l-2.45.95-1.75-1.75.95-2.45a6.6 6.6 0 0 1-.95-2.3l-2.4-1 2.4-1a6.6 6.6 0 0 1 .95-2.3l-.95-2.45L6.25 5.6l2.45.95a6.6 6.6 0 0 1 2.3-.95z"/></svg></button></div>
       <section class="panel import" aria-labelledby="imp-h">
         <h2 id="imp-h">Add games from chess.com</h2>
         <button class="btn primary" id="update" type="button">Update from chess.com</button>
         <div class="note" id="updateNote"></div>
       </section>
+      <div class="panel gnew" id="gNew" hidden></div>
 
       <div class="filters" id="formats" role="group" aria-label="Filter by format">
         <button type="button" data-t="all" aria-pressed="true">All formats</button>
@@ -1362,6 +1492,10 @@ html, button, .btn { touch-action: manipulation; }
         <div class="insight" id="insight" aria-live="polite"></div>
         <div class="xpanel" id="xpanel" hidden></div>
         <div class="progress" id="progress" hidden><span id="progText"></span><div class="bar"><i id="progBar"></i></div></div>
+        <!-- Phones: a sheet, opened with the dots at the top of a game. Bigger screens show it all under the coach. -->
+        <div class="gdetails" id="gdetails">
+        <div class="shead ponly"><h2>Game details</h2><button class="btn small" type="button" data-shut>Done</button></div>
+        <div class="game-head ponly" id="gdHead"></div>
         <div class="summary" id="summary"></div>
         <div class="keys" id="keys" hidden></div>
         <div>
@@ -1374,6 +1508,7 @@ html, button, .btn { touch-action: manipulation; }
           <div class="lgrid" id="lgrid"></div>
           <p class="lnote">Moves are graded by expected points: your chance of winning (a draw counts half) before and after the move, worked out from Stockfish's evaluation. Losing two pawns matters a lot in an equal position and hardly at all when you're already a rook up, so the grades follow what the move does to the result, like chess.com's Game Review.</p>
         </details>
+        </div>
       </div>
     </section>
   </main>
@@ -1450,6 +1585,14 @@ html, button, .btn { touch-action: manipulation; }
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- Phones: the Practice tab, a way into each kind of practice (2026-12-22). -->
+  <section class="practice" id="viewPractice" hidden aria-label="Practice">
+    <a class="panel prow" href="#puzzles"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.6 7.6h4.6a2.4 2.4 0 1 1 3.8 0h4.6v4.6a2.4 2.4 0 1 1 0 3.8v4.6H3.6z"/></svg></span><span class="ptx"><span class="pttl">Puzzles</span><span class="psub" id="prPuzzles">At your level, with or without a clock</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
+    <a class="panel prow" href="#openings"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6.6C10 5 7 4.4 3.5 4.9v13.3c3.5-.5 6.5.1 8.5 1.7 2-1.6 5-2.2 8.5-1.7V4.9C17 4.4 14 5 12 6.6z"/><path d="M12 6.6v13.3"/></svg></span><span class="ptx"><span class="pttl">Openings</span><span class="psub" id="prOpenings">The lines your opponents actually play</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
+    <a class="panel prow" href="#punish"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13.2 3 5.4 13.4h5.4L10 21l8.6-11h-5.8z"/></svg></span><span class="ptx"><span class="pttl">Punish</span><span class="psub" id="prPunish">Your opponents’ mistakes, from your games</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
+    <a class="panel prow" href="#playout"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.2h9v5.3a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.8H4.4c0 3 1.2 4.6 3.4 5M16.5 5.8h3.1c0 3-1.2 4.6-3.4 5M12 14v3.4M8.4 20h7.2M9.6 17.4h4.8V20H9.6z"/></svg></span><span class="ptx"><span class="pttl">Play it out</span><span class="psub" id="prPlayout">Win the games you let slip</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
   </section>
 
   <section class="insights" id="viewInsights" hidden aria-label="Insights">
@@ -1760,7 +1903,8 @@ try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } cat
    editions (typeset by Evin Robertson), played on the Salamander Grand Piano samples (Alexander Holm,
    CC BY 3.0) and rendered to music/*.mp3 by scripts/music/render.py. The two pieces take turns. On by
    default; it starts with the first tap or key press (browsers don't let a page start sound by itself),
-   fades in, and pauses while the page is hidden. The ♪ button in the top bar turns it off and on. */
+   fades in, and pauses while the page is hidden. The ♪ button in the top bar turns it off and on (on phones, the
+   switch in Settings). */
 const music = {
   tracks: [{ src: "music/gymnopedie-1.mp3", title: "Satie, Gymnopédie No. 1" }, { src: "music/gymnopedie-3.mp3", title: "Satie, Gymnopédie No. 3" }],
   on: store.get("music", true), el: null, gain: null, idx: (+store.get("musicTrack", 0) || 0) % 2, started: false, level: 0.3, t: 0,
@@ -1797,7 +1941,7 @@ const music = {
     this.label();
   },
   label() {
-    for (const b of document.querySelectorAll("#bMusic, #bMusic2")) {   // the top bar's, and the phone's beside the tab bar
+    for (const b of document.querySelectorAll("#bMusic, #bMusic2")) {   // the top bar's, and the switch in the phone's Settings
       b.setAttribute("aria-pressed", String(this.on));
       b.title = (this.on ? "Music on (" : "Music off (") + this.tracks[this.idx].title + "). Piano: Salamander Grand Piano by Alexander Holm, CC BY 3.0.";
     }
@@ -3099,7 +3243,7 @@ async function pump() {
     else e = toEval(fen, await engine.analyse(fen, depth, { multipv: engine.v >= 2 ? 2 : 1, lane: "bg" }));
     if (!S.job || S.job.cancel) break;
     S.job.evals[i] = e; S.job.done = i + 1;
-    if (S.sel && S.sel.id === id && view === "review") { renderProgress(); if (!S.job.upgrade) renderAnalysis(); }
+    if (S.sel && S.sel.id === id && inReview()) { renderProgress(); if (!S.job.upgrade) renderAnalysis(); }
   }
   const job = S.job; S.job = null;
   if (job && !job.cancel && !isCurrent(g)) {
@@ -3107,7 +3251,7 @@ async function pump() {
     S.analyses[id] = { v: engine.v, depth, evals: job.evals, pv: old && old.pv || null, ref: old && old.ref || null, pq: old && old.pq || null, pz: 0, book: old && old.v === engine.v ? old.book : null, bookNames: old && old.v === engine.v ? old.bookNames : null };
     big.saveGames([id]); S.dv = (S.dv || 0) + 1;
   }
-  renderList(); if (S.sel && S.sel.id === id && view === "review") { renderProgress(); renderAnalysis(); renderMoves(); }
+  renderList(); if (S.sel && S.sel.id === id) { if (inReview()) { renderProgress(); renderAnalysis(); renderMoves(); } else S.reviewStale = true; }
   if (view === "trainer") trainerRefresh();
   if (view === "insights") renderInsights();
   pump();
@@ -3284,7 +3428,7 @@ const scrub = (() => {
   }
   function paint() {
     raf = 0;
-    if (!PHONE.matches || !document.body.classList.contains("sheet")) return;
+    if (!onGames()) return;
     const k = size(); bar.hidden = k.short || list.length < 2; if (bar.hidden) return;
     const frac = Math.min(1, Math.max(0, ul.scrollTop / k.max)), y = k.room * frac;
     th.style.height = k.t + "px"; th.style.transform = "translateY(" + y.toFixed(1) + "px)";
@@ -3308,7 +3452,17 @@ const scrub = (() => {
   window.addEventListener("resize", soon);
   return { set(l) { list = l; soon(); }, paint: soon };
 })();
+// Phones: the newest game on top of the list, with how it went and where it turned.
+function renderNewest() {
+  const el = $("gNew"), g = S.games[0];
+  if (!PHONE.matches || !g || g.example || gfActive() || !["all", undefined].includes(S.tfilter)) { el.hidden = true; return; }
+  const done = isDone(g), k = done ? turnOf(g, evalsFor(g) || []) : -1, a = done ? gameAcc(g) : null, opp = g.me === "w" ? g.black : g.white;
+  el.hidden = false; el.dataset.id = g.id;
+  el.innerHTML = '<span class="gnlab">Newest game</span><span class="res ' + g.res + '" aria-hidden="true">' + ({ W: "W", L: "L", D: "½" }[g.res] || "·") + '</span><span class="gmeta"><span class="opp" style="display:block">' + esc(({ W: "Beat ", L: "Lost to ", D: "Draw with " }[g.res] || "vs ") + opp) + '</span><span class="sub" style="display:block">' +
+    esc(!done ? "Reviewing…" : k >= 0 ? "It turned on " + moveNo(g, k) + " " + g.moves[k].san : a != null ? "Accuracy " + a.toFixed(0) : g.tc || "") + '</span></span><button class="btn primary" type="button">Review</button>';
+}
 function renderList() {
+  renderNewest();
   if (PHONE.matches && S.tfilter === "daily") { S.tfilter = "all"; store.set("tfilter", "all"); syncFormatButtons(); }   // phones have no Daily button
   const ul = $("games"); const list = filtered(); renderFormatCounts(); renderFilterBtn(); scrub.set(list);
   if (PHONE.matches && GF.moves.length) needCounts();
@@ -3349,7 +3503,7 @@ function select(g) {
     const dot = row.querySelector(".newdot"); if (dot) dot.remove();
   } else renderList();
   // The review panel is the slowest thing to draw; skip it while another tab is showing.
-  if (view === "review") { S.reviewStale = false; renderReview(); } else S.reviewStale = true;
+  if (inReview()) { S.reviewStale = false; renderReview(); } else S.reviewStale = true;
   if (g) enqueue(g, true);
 }
 
@@ -3359,7 +3513,7 @@ function renderReview() {
     $("head").innerHTML = '<h2>No game selected</h2>';
     renderBoard(new Chess().fen(), null, null, null);
     $("insight").innerHTML = '<div class="txt"><div class="ttl">Pick a game from the list</div><div class="det">Its review starts automatically.</div></div>';
-    $("summary").innerHTML = ""; $("moves").innerHTML = ""; $("graph").innerHTML = ""; renderProgress();
+    $("summary").innerHTML = ""; $("moves").innerHTML = ""; $("graph").innerHTML = ""; $("gdHead").innerHTML = ""; renderProgress(); pageBar();
     return;
   }
   const meta = [g.date, g.tc, bookNameAt(g, bookPlies(g)) || g.bookName || g.opening, g.headers.Termination].filter(Boolean).map(esc).join(" · ");
@@ -3367,6 +3521,7 @@ function renderReview() {
     ' <span style="color:var(--muted)">vs</span> ' + esc(g.black) + (g.blackElo ? ' <span style="color:var(--muted);font-weight:400">' + esc(g.blackElo) + '</span>' : "") +
     '</h2><div class="meta">' + esc(g.headers.Result || "") + (meta ? " · " + meta : "") + '</div></div>' +
     (g.link ? '<a href="' + esc(g.link) + '" target="_blank" rel="noopener">Open on chess.com ↗</a>' : (g.example ? '<span class="meta">Example game. Add your own on the left.</span>' : ""));
+  $("gdHead").innerHTML = $("head").innerHTML; pageBar();
   renderMoves(); renderAnalysis(); renderProgress();
   // In a line of your own (or playing it out) the cards under the coach still belong to this game.
   if (X.on) { const ev = evalsFor(g) || []; renderSummary(g, ev); renderKeys(g, ev); renderGraph(g, ev); }
@@ -3492,7 +3647,7 @@ function renderCoach(g, ev, ply, r) {
   ins.innerHTML = '<span class="ico ' + r.cls + '">' + c.glyph + '</span><div class="txt"><div class="ttl">' + esc(num + " " + mv.san) + ' is ' + c.say + '</div><div class="det">' + det.join(" · ") + '</div>' +
     (said.html ? '<div class="say">' + said.html + '</div>' : "") + '</div>' + (acts ? '<div class="acts">' + acts + '</div>' : "") +
     '<button type="button" class="cpx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>';
-  // quiet: on phones this verdict stays out of the coach strip; the grade badge on the board opens the card (coach.badge).
+  // quiet: on phones the full card opens as a popup in the middle (from this line, or the grade badge on the board: coach.badge).
   coach.set("review", { cls: r.cls, glyph: c.glyph, title: num + " " + mv.san + " is " + c.say, brief: said.brief || (r.cls === "book" ? bookNameAt(g, ply) || "Known opening theory." : ""), quiet: true });
 }
 const EXPLAINED = ["inacc", "mistake", "blunder", "miss", "great", "brilliant"];
@@ -3565,6 +3720,11 @@ function showFigure(fig) {
   for (const u of fig.line.slice(0, fig.k + 1)) xPlay(u.slice(0, 2), u.slice(2, 4), u[4], true);
   X.fig = { idx: X.idx, kind: fig.kind, arrows: fig.arrows.map(([a, b]) => ({ from: idxSq(a), to: idxSq(b), color: fig.mine ? "var(--c-best)" : "var(--c-blunder)" })) };
   xAnalyse(); renderAnalysis();
+}
+// Your next mistake, miss or blunder from a ply on (either side's in a game that isn't yours), or null.
+function nextSlip(g, ev, fromPly) {
+  for (let i = fromPly; i < g.nply; i++) { const r = gradeAt(g, ev, i); if (r && ["mistake", "miss", "blunder"].includes(r.cls) && (!g.me || r.side === g.me)) return i; }
+  return null;
 }
 function nextKey(g, ev, fromPly) {
   for (let i = fromPly; i < g.nply; i++) { const r = gradeAt(g, ev, i); if (r && KEY_CLS.includes(r.cls) && (!g.me || r.side === g.me)) return i; }
@@ -4153,11 +4313,16 @@ const PLAY_LEVELS = [[1500, "1500"], [2000, "2000"], [2500, "2500"], [0, "Full"]
 function playOut(g, ply) {
   if (!g || ply == null || ply >= g.fens.length) return;
   closePromo(null, true);
-  if (view !== "review") { location.hash = "#review"; showView("review"); }
-  if (S.sel !== g) select(g);
-  S.ply = ply;                    // Back to the game lands where you started playing
-  xEnter("play", ply);
-  requestAnimationFrame(() => intoView("board"));
+  const enter = () => {
+    if (!inReview()) showView(gameHash().slice(1));
+    if (S.sel !== g) select(g);
+    S.ply = ply;                    // Back to the game lands where you started playing
+    xEnter("play", ply);
+    requestAnimationFrame(() => intoView("board"));
+  };
+  if (inReview()) { enter(); return; }
+  if (location.hash !== gameHash()) { NAV.skip = pageOf(gameHash().slice(1)); location.hash = gameHash(); }   // the page is drawn here, not by the hashchange listener
+  slide(1, enter);
 }
 function playCanMove() {
   const P = X.play; if (!P || P.thinking || P.over || X.idx !== X.hist.length) return false;
@@ -4324,7 +4489,8 @@ function syncFormatButtons() { document.querySelectorAll("#formats button").forE
 $("games").addEventListener("click", e => {
   const b = e.target.closest(".game"); if (!b) return;
   S.autoSel = null; select(S.games.find(g => g.id === b.dataset.id));
-  if (document.body.classList.contains("sheet")) { gamesSheet(false); $("review").scrollIntoView({ block: "start" }); requestAnimationFrame(() => intoView("board", true)); }
+  if (PHONE.matches) location.hash = "#game";
+  else if (document.body.classList.contains("sheet")) { gamesSheet(false); $("review").scrollIntoView({ block: "start" }); requestAnimationFrame(() => intoView("board", true)); }
 });
 // Phones and tablets: the game list is a sheet that slides up from the Games button (CSS decides when).
 function gamesSheet(open) {
@@ -4345,6 +4511,12 @@ function gamesSheet(open) {
     scrub.paint();
   } else if ($("library").contains(document.activeElement)) $("gamesBtn").focus({ preventScroll: true });
 }
+$("gNew").addEventListener("click", e => {
+  const g = S.games.find(g => g.id === $("gNew").dataset.id); if (!g) return;
+  S.autoSel = null; select(g); if (e.target.closest(".btn")) startReview();
+  location.hash = "#game";
+});
+$("gRefresh").onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await updateFromChessCom(false); } finally { b.disabled = false; } };
 $("gamesBtn").onclick = () => gamesSheet(true);
 $("sheetDone").onclick = () => gamesSheet(false);
 // The sheet's title bar gets its hairline once the list scrolls under it (like an iOS navigation bar).
@@ -4368,7 +4540,7 @@ $("fdBody").addEventListener("click", e => {
   gfChanged();
 });
 $("fdBody").addEventListener("change", e => { if (e.target.id === "fdOpen") { GF.open = e.target.value; gfChanged(); } });
-PHONE.addEventListener("change", () => { if (!PHONE.matches && $("filterDlg").open) $("filterDlg").close(); renderList(); coach.paint(); });
+PHONE.addEventListener("change", () => { if (!PHONE.matches && $("filterDlg").open) $("filterDlg").close(); renderList(); showView(location.hash.slice(1)); });
 $("moves").addEventListener("click", e => { const b = e.target.closest(".mv[data-ply]"); if (b) go(+b.dataset.ply); });
 // Phones and tablets (where the board isn't pinned): bring the board back into view when a button further down changes it.
 function intoView(id, instant) {
@@ -4509,6 +4681,59 @@ document.addEventListener("keydown", e => {
 $("lgrid").innerHTML = ORDER.concat("forced").map(k => kIcon(k) + '<div><b>' + CLS[k].label + '</b>: ' + esc(CLS[k].about) + '</div>').join("");
 /* ---------- views ---------- */
 let view = "review";
+/* On phones the site is a set of pages (2026-12-22): three tabs, and pages that open over the whole screen from
+   them. view is the part of the page that shows; page is which of these it is. Bigger screens have the four views
+   only, so there a phone page's address opens the view it belongs to. lvl: 0 a tab, 1 opened from a tab, 2 a game. */
+const PAGES = {
+  review:   { view: "review",   lvl: 0, tab: 0 },
+  game:     { view: "review",   lvl: 2, up: "review" },
+  practice: { view: "practice", lvl: 0, tab: 1, title: "Practice" },
+  puzzles:  { view: "trainer",  lvl: 1, up: "practice", title: "Puzzles" },
+  openings: { view: "openings", lvl: 1, up: "practice", title: "Openings" },
+  punish:   { view: "openings", lvl: 1, up: "practice", title: "Punish" },
+  playout:  { view: "insights", lvl: 1, up: "practice", title: "Play it out" },
+  insights: { view: "insights", lvl: 0, tab: 2, title: "Insights" }
+};
+let page = "review";
+function pageOf(h) {
+  const p = h === "trainer" ? "puzzles" : PAGES[h] ? h : "review";   // #trainer is the old address of #puzzles
+  return PHONE.matches ? p : { game: "review", practice: "puzzles", punish: "openings", playout: "insights" }[p] || p;
+}
+const onGames = () => PHONE.matches && page === "review";            // the list is showing, not a game
+const inReview = () => view === "review" && !onGames();              // a game is on the screen
+const gameHash = () => PHONE.matches ? "#game" : "#review";
+// stack: the pages open now, from the tab up. y: how far each was scrolled. skip: a page already drawn (playOut).
+const NAV = { stack: [], y: {}, tap: 0, skip: null };
+document.addEventListener("click", () => { NAV.tap = performance.now(); }, true);
+// Going to a page slides it in from the right, going back slides it out. Only after a tap: the iPhone draws its own
+// slide when you swipe from the edge.
+function slide(dir, draw) {
+  if (!dir || !PHONE.matches || !document.startViewTransition || reduceMotion.matches || document.hidden || performance.now() - NAV.tap > 700) { draw(); return; }
+  const root = document.documentElement, t = document.startViewTransition(draw), end = () => { if (NAV.vt === t) { NAV.vt = null; delete root.dataset.slide; } };
+  NAV.vt = t; root.dataset.slide = dir > 0 ? "in" : "out"; t.ready.catch(() => {}); t.finished.then(end, end);
+}
+function pageBack() { if (NAV.stack.length > 1) history.back(); else location.replace("#" + (PAGES[page].up || "review")); }
+$("pbBack").onclick = pageBack;
+// Phones: the title at the top of a tab or of a page.
+function pageBar() {
+  if (!PHONE.matches) return;
+  const g = page === "game" && S.sel, title = g ? (g.me ? "vs " + (g.me === "w" ? g.black : g.white) : g.white + " vs " + g.black) : PAGES[page].title || "";
+  $("tabTitle").textContent = $("pbTtl").textContent = title;
+  $("pbSub").textContent = g ? [{ W: "Won", L: "Lost", D: "Draw" }[g.res], shortDate(g.date), g.tc].filter(Boolean).join(" · ") : "";
+  $("pbMore").hidden = !g;
+}
+// Phones: the sheets for a game's details ("game") and Settings ("set"); null closes them.
+function sheetUp(k) {
+  const cl = document.body.classList; if (k) coach.open(false);
+  cl.toggle("sheet-game", k === "game"); cl.toggle("sheet-set", k === "set");
+  if (k) { const el = $(k === "game" ? "gdetails" : "top"); el.scrollTop = 0; el.querySelector("[data-shut]").focus({ preventScroll: true }); }
+}
+const sheetOn = () => document.body.classList.contains("sheet-game") || document.body.classList.contains("sheet-set");
+$("pbMore").onclick = () => sheetUp("game");
+document.addEventListener("click", e => { if (e.target.closest(".gearbtn")) sheetUp("set"); else if (e.target.closest("[data-shut]")) sheetUp(null); });
+$("coachveil").addEventListener("click", () => sheetUp(null));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && sheetOn()) { sheetUp(null); e.stopImmediatePropagation(); } }, true);
+$("gdetails").addEventListener("click", e => { if (e.target.closest(".mv[data-ply], .kchip, .crow, #graph")) sheetUp(null); });   // it changes the board, so show the board
 /* ---------- the phone's coach strip ----------
    On phones the cards under the board (coach, explore panel, puzzle, Openings) used to sit behind the
    bottom bar. Each view sends a summary here (icon, verdict, one-line reason) for a strip docked just
@@ -4519,20 +4744,27 @@ const coach = {
   set(v, d) { this.data[v] = d; if (v === view) this.paint(); },
   paint() {
     const d = this.data[view], bar = $("coachbar");
-    // Game review on phones (2026-11-27): a graded move ("quiet") gets no strip. Its card opens as a popup in
-    // the middle of the screen when the grade badge on the board is tapped (body.coach-pop, coach.badge).
+    // Game review on phones: the card of a graded move ("quiet") opens as a popup in the middle of the screen,
+    // from this strip or from the grade badge on the board (body.coach-pop, coach.badge).
     const pop = !!(d && d.quiet) && this.mq.matches, cl = document.body.classList;
     if (cl.contains("coach-pop") && !pop) { cl.add("coach-snap"); requestAnimationFrame(() => requestAnimationFrame(() => cl.remove("coach-snap"))); }   // the popup leaves at once instead of sliding to the strip's place
     cl.toggle("coach-pop", pop);
-    const home = this.mq.matches && { trainer: "#viewTrainer .tside", openings: "#viewOpenings .tside" }[view], at = home ? document.querySelector(home) : document.body;
-    if (bar.parentElement !== at) at.insertBefore(bar, home ? at.firstChild : $("cbStart"));
-    if (pop) { bar.hidden = true; $("cbStart").hidden = true; this.fit(); return; }
+    const home = this.mq.matches && { review: "#viewReview .boardcol", trainer: "#viewTrainer .tside", openings: "#viewOpenings .tside" }[view], at = home ? document.querySelector(home) : document.body;
+    if (bar.parentElement !== at) at.insertBefore(bar, !home ? $("cbStart") : view === "review" ? null : at.firstChild);
     if (!d) { bar.hidden = true; $("cbStart").hidden = true; this.open(false); return; }
     bar.hidden = false;
     $("cbIco").className = "ki" + (d.cls ? " " + d.cls : ""); $("cbIco").innerHTML = d.glyph || "";
     $("cbTtl").textContent = d.title || ""; $("cbBrief").textContent = d.brief || "";
-    $("cbStart").hidden = !d.start; bar.classList.toggle("has-start", !!d.start);
+    this.main(d, pop); bar.classList.toggle("has-start", !!d.start);
     this.fit();
+  },
+  // A game's main button, at the bottom of the screen on phones: Start review, then Next mistake, then Done. While
+  // you retry a move, try your own or play it out, it takes you back to the game.
+  main(d, pop) {
+    const b = $("cbStart"), g = S.sel; b.hidden = view !== "review"; if (b.hidden) return;
+    const k = d.start || !pop ? null : nextSlip(g, evalsFor(g) || [], S.ply), what = d.start ? "start" : !pop ? "exit" : k != null ? "next" : "done";
+    b.dataset.do = what; b.dataset.ply = k == null ? "" : k + 1; b.textContent = { start: "Start review", exit: "Back to the game", next: "Next mistake", done: "Done" }[what];
+    b.classList.toggle("done", what === "done" || what === "exit");
   },
   isOpen() { return document.body.classList.contains("coach-open"); },
   open(on) {
@@ -4547,7 +4779,7 @@ const coach = {
     if (!this.mq.matches || view !== "review" || X.on || !document.body.classList.contains("coach-pop")) return false;
     this.open(true); return true;
   },
-  // Where the strip and the sheet sit depends on the height of the view's bottom bar (and of the strip).
+  // Where the card's sheet sits depends on the height of the view's bottom bar (and of the strip, when it floats).
   // Game review's buttons sit under the board on phones (not floating), so its bar counts as 0.
   fit() {
     if (!this.mq.matches) return;
@@ -4559,7 +4791,13 @@ const coach = {
   }
 };
 $("coachbar").addEventListener("click", () => coach.open(!coach.isOpen()));
-$("cbStart").addEventListener("click", () => { coach.open(false); startReview(); requestAnimationFrame(() => intoView("board")); });
+$("cbStart").addEventListener("click", e => {
+  const { do: what, ply } = e.currentTarget.dataset; coach.open(false);
+  if (what === "done") return pageBack();
+  if (what === "exit") return xExit();
+  if (what === "next") go(+ply); else startReview();
+  requestAnimationFrame(() => intoView("board"));
+});
 $("coachveil").addEventListener("click", () => coach.open(false));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && coach.isOpen()) { coach.open(false); e.stopImmediatePropagation(); } }, true);
 // A button inside the open sheet usually changes the board (Retry, Best line, a pattern word, Hint...):
@@ -4582,7 +4820,7 @@ const tabLens = (() => {
   const bar = $("tabbar"), pill = bar.querySelector(".tabpill"), rest = pill.querySelector(".lrest"), glass = pill.querySelector(".lglass");
   const links = [...bar.querySelectorAll("a")], still = matchMedia("(prefers-reduced-motion: reduce)"), DT = 1 / 120;
   let idx = 0, ready = false, pressed = false, drag = null, swallow = 0, base = { x: 0, v: 0, l: 0, lv: 0 }, run = null;
-  const slot = () => (bar.clientWidth - 10) / 4;
+  const slot = () => (bar.clientWidth - 10) / links.length;
   function look(f) {
     const w = slot() || 1, L = Math.min(1.2, Math.max(0, f.l)), st = Math.min(Math.abs(f.v) / 3000, .3);
     return {
@@ -4663,56 +4901,94 @@ const tabLens = (() => {
       if (!drag && Math.abs(ev.clientX - start) < 8) return;
       const w = slot();
       if (!drag) { stop(); drag = { last: 0, raf: requestAnimationFrame(follow) }; }
-      drag.target = Math.max(0, Math.min(3 * w, ev.clientX - left - 5 - w / 2));
+      drag.target = Math.max(0, Math.min((links.length - 1) * w, ev.clientX - left - 5 - w / 2));
     };
     const end = ev => {
       window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end);
       pressed = false;
       if (drag) {
         cancelAnimationFrame(drag.raf);
-        const i = Math.max(0, Math.min(3, Math.round(drag.target / slot())));
+        const i = Math.max(0, Math.min(links.length - 1, Math.round(drag.target / slot())));
         drag = null; swallow = performance.now();             // the click after a drag isn't a tap
-        if (ev.type === "pointerup" && i !== idx) { location.hash = links[i].hash; return; }
+        if (ev.type === "pointerup" && i !== idx) { open(i); return; }
       }
       settle(0);   // a tap on another tab follows with to() from where this leaves the lens
     };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
   });
-  bar.addEventListener("click", e => { if (performance.now() - swallow < 400) e.preventDefault(); }, true);
+  // Tabs take each other's place in the browser's history, so Back always leads out of a page and into its tab.
+  // The tab you're on scrolls back to the top.
+  const open = i => {
+    if (PAGES[pageOf(links[i].hash.slice(1))] !== PAGES[page]) { location.replace(links[i].hash); return; }
+    const top = { top: 0, behavior: still.matches ? "auto" : "smooth" }; if (page === "review") $("games").scrollTo(top); else window.scrollTo(top);
+  };
+  bar.addEventListener("click", e => { const a = e.target.closest("a"); e.preventDefault(); if (a && performance.now() - swallow > 400) open(links.indexOf(a)); });
   window.addEventListener("resize", () => { if (ready && !drag) jump(); });
-  return { to, index: v => ["review", "trainer", "openings", "insights"].indexOf(v === "puzzles" ? "trainer" : ["trainer", "openings", "insights"].includes(v) ? v : "review") };
+  return { to, index: p => PAGES[p].tab != null ? PAGES[p].tab : PAGES[PAGES[p].up].tab };
 })();
 
 function showView(v) {
-  const prev = view;
-  view = v === "trainer" || v === "puzzles" ? "trainer" : v === "openings" || v === "insights" ? v : "review";   // #trainer is the old address of #puzzles
-  // Phones: where the Game review board sits, so the Puzzles board can sit at the same height (lTopFit).
-  if (prev === "review" && view !== "review" && coach.mq.matches) { const b = $("board"); if (b && b.offsetHeight) store.set("rvtop", Math.round(b.getBoundingClientRect().top + scrollY)); }
+  const prev = view, from = page, p = pageOf(v), P = PAGES[p], phone = PHONE.matches, body = document.body, back = NAV.stack.includes(p);
+  if (phone && p !== from) NAV.y[from] = scrollY;
+  page = p; view = P.view;
+  if (!P.lvl) NAV.stack = [p]; else if (back) NAV.stack.length = NAV.stack.indexOf(p) + 1; else NAV.stack.push(p);
   // Opening Puzzles shows a Start button on the board; no clock runs until it's pressed (2026-12-05).
-  if (view === "trainer" && prev !== "trainer") { lArm(); if (coach.mq.matches) scrollTo(0, 0); }
-  document.body.classList.remove("sheet"); coach.open(false); closePromo(null, true);
+  if (view === "trainer" && prev !== "trainer") lArm();
+  body.classList.remove("sheet"); coach.open(false); sheetUp(null); closePromo(null, true);
   if ($("runsDlg").open) $("runsDlg").close();
   if (view !== "trainer") lxDrop();
-  if (view !== "review" && X.on) xExit(true);
-  $("viewReview").hidden = view !== "review"; $("viewTrainer").hidden = view !== "trainer"; $("viewOpenings").hidden = view !== "openings"; $("viewInsights").hidden = view !== "insights";
-  document.body.dataset.view = view;
-  $("viewTitle").textContent = { trainer: "Puzzles", openings: "Openings", review: "Game Review", insights: "Insights" }[view];
-  $("viewTag").textContent = { trainer: "At your level, with or without a clock.", openings: "Learn the lines your opponents actually play.", review: "Every move of your games, graded.", insights: "What keeps costing you games." }[view];
-  document.querySelectorAll(".tabs a, .tabbar a").forEach(a => a.setAttribute("aria-current", a.dataset.view === view ? "page" : "false"));
-  tabLens.to(["review", "trainer", "openings", "insights"].indexOf(view));
-  if (view === "review" && S.reviewStale) { S.reviewStale = false; renderReview(); }
+  if (X.on && !inReview()) xExit(true);
+  $("viewReview").hidden = view !== "review"; $("viewTrainer").hidden = view !== "trainer"; $("viewOpenings").hidden = view !== "openings"; $("viewInsights").hidden = view !== "insights"; $("viewPractice").hidden = view !== "practice";
+  body.dataset.view = view; if (phone) body.dataset.page = p; else delete body.dataset.page;
+  body.classList.toggle("deep", phone && P.lvl > 0);
+  $("viewTitle").textContent = { trainer: "Puzzles", openings: "Openings", review: "Game Review", insights: "Insights", practice: "Practice" }[view];
+  $("viewTag").textContent = { trainer: "At your level, with or without a clock.", openings: "Learn the lines your opponents actually play.", review: "Every move of your games, graded.", insights: "What keeps costing you games.", practice: "" }[view];
+  document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === view ? "page" : "false"));
+  document.querySelectorAll(".tabbar a").forEach((a, i) => a.setAttribute("aria-current", i === tabLens.index(p) ? "page" : "false"));
+  if (!P.lvl || p === from) tabLens.to(tabLens.index(p));
+  pageBar();
+  if (inReview() && S.reviewStale) { S.reviewStale = false; renderReview(); }
+  if (onGames()) { renderNewest(); scrub.paint(); }
+  if (view === "practice") renderPractice();
   if (view === "trainer") trainerRefresh();
-  if (view === "openings") openingsRefresh();
+  if (view === "openings") { if (phone) openingsMode(p === "punish" ? "punish" : "practice"); openingsRefresh(); }
   if (view === "insights") renderInsights();
   coach.paint();
+  if (phone && p !== from) scrollTo(0, back ? NAV.y[p] || 0 : 0);
 }
 // The lens starts moving first; the tab is drawn after the next paint, so its animation is already running
 // when a slow tab (Openings the first time) holds up the page.
 window.addEventListener("hashchange", () => {
-  const v = location.hash.slice(1);
-  tabLens.to(tabLens.index(v));
-  requestAnimationFrame(() => setTimeout(() => showView(location.hash.slice(1)), 0));
+  const p = pageOf(location.hash.slice(1));
+  if (NAV.skip === p) { NAV.skip = null; return; }
+  if (!PAGES[p].lvl) tabLens.to(tabLens.index(p));
+  requestAnimationFrame(() => setTimeout(() => {
+    const v = location.hash.slice(1); slide(PAGES[pageOf(v)].lvl - PAGES[page].lvl, () => showView(v));
+  }, 0));
 });
+if (PHONE.matches) try { history.scrollRestoration = "manual"; } catch (e) {}   // showView puts each page back where it was
+
+/* ---------- practice (phones) ----------
+   What's waiting in each kind of practice. The counts come in one at a time after the page is drawn, since some
+   go through every game. */
+let prTok = 0;
+async function renderPractice() {
+  const t = ++prTok, rest = () => new Promise(r => setTimeout(r, 0)), put = (id, txt) => { if (t === prTok && txt) $(id).textContent = txt; };
+  const lv = lLevel(L.lo, L.hi);
+  put("prPuzzles", (lv ? lv.name + " · rated " + lLvRange(lv) : "Rated " + L.lo + "–" + L.hi) + (L.mode ? " · " + lDurS(L.mode) : ""));
+  if (!S.full) return;      // boot calls this again once every game is here
+  await rest(); await loadBook(); if (t !== prTok) return;
+  applyGames();
+  const n = ["b", "w"].map(bookCounts).filter(Boolean), due = n.reduce((s, x) => s + x.due, 0), neu = n.reduce((s, x) => s + x.fresh, 0);
+  if (n.length) put("prOpenings", due || neu ? [due ? due + " due" : "", neu ? neu + " new move" + (neu === 1 ? "" : "s") : ""].filter(Boolean).join(" · ") + " today" : "Done for today");
+  O.pzc = O.pzc || {};
+  for (const side of ["b", "w"]) if (!O.pzc[side]) { await rest(); if (t !== prTok) return; O.pzc[side] = punishDrills(side); }
+  const done = opun.get(), miss = ["b", "w"].reduce((s, k) => s + O.pzc[k].filter(d => d.missed && done[d.id] !== "solved").length, 0);
+  put("prPunish", miss ? fmtNum(miss) + " missed chance" + (miss === 1 ? "" : "s") + " in your games" : "");
+  await rest(); if (t !== prTok) return;
+  const d = insData(), rec = store.get("slip", {}), won = d.slips.filter(x => rec[x.g.id] && rec[x.g.id].w).length;
+  put("prPlayout", d.slips.length ? fmtNum(d.slips.length) + " win" + (d.slips.length === 1 ? "" : "s") + " you let slip" + (won ? ", " + won + " won back" : "") : "No wins let slip lately");
+}
 
 /* ---------- puzzles ----------
    A puzzle is a position from your games where exactly one move wins (Lichess's rules, worked out by the
@@ -5079,7 +5355,7 @@ $("tprompt").addEventListener("click", e => {
   }
   const b = e.target.closest("[data-open]"); if (!b) return;
   const p = T.list.find(x => x.id === b.dataset.open); if (!p) return;
-  location.hash = "#review"; select(p.g); go(p.i);
+  location.hash = gameHash(); select(p.g); go(p.i);
 });
 $("tHint").onclick = () => {
   const p = T.list[T.idx]; if (!p || T.status !== "solving" || T.intro) return;
@@ -5721,13 +5997,11 @@ function lTopHtml() {
   return '<div class="lteye">' + eye + '</div><div class="ltclock' + (live ? "" : " idle") + (low ? " low" : "") + '"' + (live && (running || lPracticeLive()) ? " data-lclk" : "") + ' role="timer">' + clock + "</div>" +
     (sub ? '<div class="ltsub">' + sub + "</div>" : "") + bar;
 }
-// The Puzzles board sits at the height of the Game review board (measured when you leave Game review, kept as
-// rvtop on this device), unless its bottom would then end under the buttons at the bottom of the screen.
+// The clock's space above the Puzzles board: less on short screens, so the board, the line under it and its buttons fit.
 function lTopFit() {
   const el = $("ltop"); if (!coach.mq.matches || view !== "trainer" || !el.offsetParent) return;
-  const at = el.getBoundingClientRect().top + scrollY, want = (+store.get("rvtop", 0) || 162) - at;
-  const tab = $("tabbar"), floor = tab && tab.offsetHeight ? tab.getBoundingClientRect().top + scrollY - 140 : innerHeight - 216;
-  const h = Math.round(Math.max(48, Math.min(want, floor - at - $("tboard").offsetHeight)));
+  const at = el.getBoundingClientRect().top + scrollY, floor = innerHeight - 150;
+  const h = Math.round(Math.max(48, Math.min(124, floor - at - $("tboard").offsetHeight)));
   if (el.style.height !== h + "px") el.style.height = h + "px";
   el.classList.toggle("tight", h < 112);
 }
@@ -5914,6 +6188,16 @@ function startReview() {
   if (bp > 0) { go(bp); return; }
   const k = nextKey(g, ev, 0); go(k != null ? k + 1 : Math.min(1, g.nply));
 }
+// Where a game turned: the move that swung the result most (yours in a loss, your opponent's in a win), or -1.
+function turnOf(g, ev) {
+  const res = g.me ? g.res : "X"; let pick = -1, swing = 0;
+  for (let i = Math.min(bookPlies(g), g.nply); i < g.nply; i++) {
+    const r = gradeAt(g, ev, i); if (!r) continue;
+    const side = r.side, want = !g.me ? true : res === "W" ? side !== g.me : res === "L" ? side === g.me : true;
+    if (want && r.epl > swing) { swing = r.epl; pick = i; }
+  }
+  return swing >= GRADE_INACC ? pick : -1;
+}
 function renderGameSummary(g, ev) {
   const ins = $("insight"), have = ev.filter(Boolean).length, total = g.nply + 1, done = isDone(g);
   const res = g.me ? g.res : "X", cls = res === "W" ? "best" : res === "L" ? "blunder" : res === "D" ? "good" : "", glyph = { W: "W", L: "L", D: "½" }[res] || "◇";
@@ -5924,14 +6208,8 @@ function renderGameSummary(g, ev) {
     if (g.me) det.push("Accuracy: you <b>" + (mine == null ? "–" : mine.toFixed(1)) + "</b>, " + esc(g.me === "w" ? g.black : g.white) + " " + (theirs == null ? "–" : theirs.toFixed(1)));
     else det.push("Accuracy: " + esc(g.white) + " " + (sm.w.accuracy == null ? "–" : sm.w.accuracy.toFixed(1)) + ", " + esc(g.black) + " " + (sm.b.accuracy == null ? "–" : sm.b.accuracy.toFixed(1)));
     brief = g.me && mine != null ? "Accuracy " + mine.toFixed(0) : "";   // the strip's second line: this, or the move below (both don't fit)
-    // Where it turned: the move that swung the result most (yours in a loss, your opponent's in a win).
-    let pick = -1, swing = 0;
-    for (let i = Math.min(bookPlies(g), g.nply); i < g.nply; i++) {
-      const r = gradeAt(g, ev, i); if (!r) continue;
-      const side = r.side, want = !g.me ? true : res === "W" ? side !== g.me : res === "L" ? side === g.me : true;
-      if (want && r.epl > swing) { swing = r.epl; pick = i; }
-    }
-    if (pick >= 0 && swing >= GRADE_INACC) {
+    const pick = turnOf(g, ev);
+    if (pick >= 0) {
       const r = gradeAt(g, ev, pick), mover = r.side, who = !g.me ? sideName(mover) + "’s" : mover === g.me ? "your" : "your opponent’s";
       const view = g.me || mover, b = epFor(ev[pick], view), a = epFor(ev[pick + 1], view);
       say.push("It turned on " + '<button type="button" class="tlink" data-act="key" data-ply="' + (pick + 1) + '">' + esc(moveNo(g, pick) + " " + g.moves[pick].san) + '</button>, ' + who + " " + CLS[r.cls].label.toLowerCase() + (g.me ? ": your win chance went from " + pct(b) + " to " + pct(a) + "." : "."));
@@ -5973,7 +6251,7 @@ function newGames(ids) {
   gs.slice().reverse().forEach(g => enqueue(g));
   const opp = g => g.me === "w" ? g.black : g.white;
   const one = gs.length === 1 ? "New game: " + ({ W: "you beat ", L: "you lost to ", D: "a draw with " }[newest.res] || "vs ") + opp(newest) : gs.length + " new games from chess.com";
-  toast(one + (untouched ? ". Reviewing it now." : "."), untouched ? "" : "Open", () => { location.hash = "#review"; select(newest); S.autoSel = null; });
+  toast(one + (untouched ? ". Reviewing it now." : "."), untouched ? "" : "Open", () => { location.hash = gameHash(); select(newest); S.autoSel = null; });
   renderList(); if (view === "insights") renderInsights();
 }
 let toastT = null;
@@ -6049,6 +6327,11 @@ function wdlBar(r) {
   const seg = (k, n) => n ? '<i class="' + k + '" style="flex:' + n + '"></i>' : "";
   return '<span class="wdl" aria-hidden="true">' + seg("W", r.W) + seg("D", r.D) + seg("L", r.L) + '</span>';
 }
+function insData() {
+  const since = insSince(), key = S.dv + ":" + INS.fmt + ":" + since;
+  if (INS.key !== key) { INS.data = insightsCompute(INS.fmt, since); INS.key = key; }
+  return INS.data;
+}
 function renderInsights() {
   if (!S.raw) return;
   if (!S.full) {   // the first moments of a visit: counting only some of the games would show wrong numbers
@@ -6056,9 +6339,7 @@ function renderInsights() {
     for (const [id, t] of [["insSlip", "Wins you let slip"], ["insBlunders", "Where your blunders happen"], ["insOpenings", "How you score with each opening"], ["insTactics", "Tactics you miss most"]]) $(id).innerHTML = '<h2 id="' + id + '-h">' + t + '</h2><p class="ilead">Loading…</p>';
     return;
   }
-  const since = insSince(), key = S.dv + ":" + INS.fmt + ":" + since;
-  if (INS.key !== key) { INS.data = insightsCompute(INS.fmt, since); INS.key = key; }
-  const d = INS.data;
+  const since = insSince(), d = insData();
   // Format filter: one row above everything it scopes.
   const cnt = { all: 0, bullet: 0, blitz: 0, rapid: 0, daily: 0 };
   for (const g of S.games) if (!g.example && g.me && g.sortKey >= since) { cnt.all++; if (g.tclass in cnt) cnt[g.tclass]++; }
@@ -6087,6 +6368,7 @@ function renderSlipCard(d) {
     (tcs.length > 1 ? '<li><span>Format</span><span>' + tcs.slice(0, 3).map(([t, c]) => fmtNum(c) + ' ' + esc(t)).join(" · ") + '</span></li>' : "") +
     '<li><span>Won back against Stockfish</span><span>' + won + ' of ' + fmtNum(n) + '</span></li></ul>';
   h += '<p class="inote">Play it out puts you back where you were winning, with the time you had left, against Stockfish. You can turn the clock off there; then it starts from the last position where you were still +6.</p>';
+  h += '<a class="btn small toplay ponly" href="#playout">Play them out</a>';
   const show = INS.all.slip ? d.slips : d.slips.slice(0, 6);
   h += '<ul class="slist">' + show.map(({ g, sl }) => {
     const opp = g.me === "w" ? g.black : g.white, oppElo = g.me === "w" ? g.blackElo : g.whiteElo, r = rec[g.id];
@@ -6212,8 +6494,8 @@ $("viewInsights").addEventListener("click", e => {
   else if (t.dataset.imore) { INS.all[t.dataset.imore] = !INS.all[t.dataset.imore]; if (t.dataset.imore === "slip") renderSlipCard(INS.data); else renderOpeningCard(INS.data); }
   else if (t.dataset.itac) { INS.tacOpen = INS.tacOpen === t.dataset.itac ? null : t.dataset.itac; renderTacticCard(INS.data); }
   else if (t.dataset.iplay) { const g = gOf(t.dataset.iplay), sl = g && slipOf(g); if (sl) { S.autoSel = null; playOut(g, playStart(sl)); } }
-  else if (t.dataset.ireview) { const g = gOf(t.dataset.ireview), sl = g && slipOf(g); if (g) { location.hash = "#review"; S.autoSel = null; select(g); go(sl && sl.turn >= 0 ? sl.turn + 1 : 0); } }
-  else if (t.dataset.igo) { const [id, ply] = t.dataset.igo.split(":"), g = gOf(id); if (g) { location.hash = "#review"; S.autoSel = null; select(g); go(+ply); } }
+  else if (t.dataset.ireview) { const g = gOf(t.dataset.ireview), sl = g && slipOf(g); if (g) { location.hash = gameHash(); S.autoSel = null; select(g); go(sl && sl.turn >= 0 ? sl.turn + 1 : 0); } }
+  else if (t.dataset.igo) { const [id, ply] = t.dataset.igo.split(":"), g = gOf(id); if (g) { location.hash = gameHash(); S.autoSel = null; select(g); go(+ply); } }
 });
 // Bar tooltips (hover and keyboard focus); every value is also written on the bar.
 function showTip(el) { const tip = $("itip"), r = el.getBoundingClientRect(); tip.textContent = el.dataset.tip; tip.hidden = false; const w = tip.offsetWidth; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px"; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + "px"; }
@@ -6857,6 +7139,11 @@ function renderSettings(bk) {
 }
 
 /* ---------- wiring ---------- */
+// Phones: Openings and Punish are two pages, so the page says which one this is.
+function openingsMode(m) {
+  if (O.mode === m) return;
+  O.token++; O.mode = m; store.set("omode", m); SS.active = false; O.pz = null; O.msg = null; O.fen = "";
+}
 function openingsRefresh() {
   if (!window.Chess) return;
   if (!S.full) { renderOpenings(); loadBook(); return; }   // boot calls this again once every game is here
@@ -6930,7 +7217,7 @@ $("ogames").addEventListener("click", e => {
   const b = e.target.closest("[data-card],[data-game]"); if (!b) return;
   if (b.dataset.card != null) return practiceCard(+b.dataset.card);
   const g = S.games.find(x => x.id === b.dataset.game); if (!g) return;
-  location.hash = "#review"; select(g); go(+b.dataset.ply || 0);
+  location.hash = gameHash(); select(g); go(+b.dataset.ply || 0);
 });
 $("oset").addEventListener("change", e => {
   const s = oset();
@@ -7196,13 +7483,13 @@ function renderPunishCard(meta) {
   loader.to(haveLocal ? .3 : .08); await frame();
   rebuildGames();
   loader.to(haveLocal ? .5 : .14); await frame();
-  { const h = location.hash.slice(1); view = h === "trainer" || h === "puzzles" ? "trainer" : h === "openings" ? h : "review"; }
+  page = pageOf(location.hash.slice(1)); view = PAGES[page].view;
   select(S.games[0]); S.autoSel = S.sel;
   showView(location.hash.slice(1));
   if (haveLocal) frame().then(() => splash.done()); else loader.creep(.6);
 
   // The open tab again, with all the games.
-  const redraw = () => { O.pzc = {}; if (view === "trainer") trainerRefresh(); else if (view === "openings") openingsRefresh(); else if (view === "insights") renderInsights(); };
+  const redraw = () => { O.pzc = {}; if (view === "trainer") trainerRefresh(); else if (view === "openings") openingsRefresh(); else if (view === "insights") renderInsights(); else if (view === "practice") renderPractice(); };
   (async () => {
     for (let end = keys.length - NEWEST; end > 0; end -= SLICE) {
       await frame(); add(await big.games(keys[Math.max(0, end - SLICE)], keys[end - 1])); rebuildGames();
@@ -7229,7 +7516,7 @@ function renderPunishCard(meta) {
       rebuildGames();
       const keep = id && S.games.find(g => g.id === id);
       // Still on the game the page opened with: open the newest one instead (the website may have newer games).
-      if (keep && (S.sel !== S.autoSel || S.ply !== 0 || X.on || keep === S.games[0])) { S.sel = keep; renderList(); if (view === "review") renderReview(); else S.reviewStale = true; }
+      if (keep && (S.sel !== S.autoSel || S.ply !== 0 || X.on || keep === S.games[0])) { S.sel = keep; renderList(); if (inReview()) renderReview(); else S.reviewStale = true; }
       else { select(S.games[0]); S.autoSel = S.sel; }
     }
     if (!S.full) S.setFull();

@@ -54,7 +54,10 @@ async function open(site, hash, opts = {}) {
 }
 // The games are in the list and the loading bar has finished.
 const loaded = (page, n = 1000) => page.waitForFunction(n => document.querySelectorAll("#games .game").length > n && !document.getElementById("loadbar").classList.contains("on"), n, { timeout: 60000 });
-const tab = async (page, v) => { await page.evaluate(v => { location.hash = "#" + v; }, v); await page.waitForFunction(v => document.body.dataset.view === (v === "puzzles" ? "trainer" : v), v); await page.waitForTimeout(150); };
+// Go to a page by its address. Phones have more of them than the laptop's four: game, practice, punish, playout.
+const tab = async (page, v) => { await page.evaluate(v => { location.hash = "#" + v; }, v); await page.waitForFunction(v => { const d = document.body.dataset; return d.page ? d.page === v : d.view === (v === "puzzles" ? "trainer" : v); }, v); await still(page); };
+// The page has stopped sliding in or out.
+const still = async page => { await page.waitForTimeout(150); await page.waitForFunction(() => !document.documentElement.dataset.slide); };
 
 // Anything wider than the screen lets the page slide sideways.
 const sideways = page => page.evaluate(() => {
@@ -95,4 +98,4 @@ async function run(only) {
   console.log(bad ? bad + " of " + n + " failed" : "All " + n + " passed");
   return bad;
 }
-module.exports = { ROOT, serve, open, loaded, tab, sideways, cut, play, test, run, launch, DEVICES };
+module.exports = { ROOT, serve, open, loaded, tab, still, sideways, cut, play, test, run, launch, DEVICES };

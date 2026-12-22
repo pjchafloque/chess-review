@@ -32,7 +32,7 @@ test("a new device, then a return visit, then one new game", async t => {
   const p = read("parts/" + LAST + ".json"), g = p.games[0], pgn = g.pgn.replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/1"]').replace(/\[White "[^"]*"\]/, '[White "Chaflox"]').replace(/\[Black "[^"]*"\]/, '[Black "BrandNewOpponent"]').replace(/\[UTCDate "[^"]*"\]/, '[UTCDate "' + LAST.replace("-", ".") + '.31"]');
   site.overrides["data/parts/" + LAST + ".json"] = JSON.stringify({ h: "new", games: [{ id: "lnewgame", pgn }, ...p.games], an: Object.assign({ lnewgame: p.an[g.id] }, p.an) });
   site.overrides["data/parts/index.json"] = JSON.stringify({ v: 1, parts: Object.assign({}, INDEX.parts, { [LAST]: "new" }) });
-  site.log.length = 0; page = await open(site, "", { context: ctx, nowait: true }); await page.waitForFunction(() => /BrandNewOpponent/.test((document.querySelector("#games .game") || {}).textContent) && /BrandNewOpponent/.test(document.getElementById("head").textContent), null, { timeout: 30000 });
+  site.log.length = 0; page = await open(site, "", { context: ctx, nowait: true }); await page.waitForFunction(() => /BrandNewOpponent/.test((document.querySelector("#games .game") || {}).textContent) && /BrandNewOpponent/.test(document.getElementById("gNew").textContent), null, { timeout: 30000 });
   t.same(asked().filter(x => x !== "index"), [LAST], "only the month that changed is downloaded"); t.same(await note(page), ALL + 1 + " games, " + (ALL + 1) + " reviewed.", "one game more"); await page.close();
 
   // The index is ahead of the month file (GitHub's servers don't refresh together): the next visit asks again.
@@ -89,6 +89,15 @@ test("a first visit without the website shows the example game", async t => {
   const page = await open(site, "", { nowait: true, before: p => p.route("**/data/**", r => r.abort()) });
   await page.waitForFunction(() => !document.getElementById("loadbar").classList.contains("on"), null, { timeout: 30000 });
   t.ok(/Morphy/.test(await page.locator("#head").textContent()), "the example"); t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
+});
+
+test("the opening screen covers a phone's page until the games are there, never the example game", async t => {
+  const page = await open(site, "", { device: "iphone", nowait: true, before: p => p.addInitScript(() => {
+    window.__seen = []; const look = () => { const s = document.getElementById("splash"), l = document.getElementById("games"); if (l && l.firstChild && (!s || s.classList.contains("off"))) window.__seen.push(document.querySelector("#games .game .opp").textContent); if (window.__seen.length < 5) requestAnimationFrame(look); }; look();
+  }) });
+  t.ok(await page.locator("#splash").isVisible(), "it's there at first"); await loaded(page); await page.waitForFunction(() => window.__seen.length >= 5 && !document.getElementById("splash"));
+  t.ok(!(await page.evaluate(() => window.__seen)).some(x => /Morphy/.test(x)), "what shows when it goes is one of his games"); await page.close();
+  const lap = await open(site, "", { nowait: true }); t.ok(!(await lap.locator("#splash").isVisible()), "the laptop doesn't have it"); await lap.close();
 });
 
 test("speed on a phone four times slower than this computer", async t => {
