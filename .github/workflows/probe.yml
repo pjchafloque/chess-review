@@ -1,0 +1,16 @@
+name: probe
+on: { push: { branches: [blind-probe] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          set +e
+          (curl -fsSL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc 2>/dev/null | head -400) > /tmp/a.csv
+          head -3 /tmp/a.csv; tail -2 /tmp/a.csv
+          IDS=$(tail -n +2 /tmp/a.csv | grep -oE 'lichess\.org/[A-Za-z0-9]{8}' | cut -d/ -f2 | head -5 | paste -sd,); echo "ids $IDS"
+          for U in https://lichess.org/api/games/export/_ids https://lichess.org/games/export/_ids; do for T in text/plain application/x-www-form-urlencoded; do
+            echo "== $U $T"; curl -sS -i -X POST "$U?moves=true&tags=false" -H "Content-Type: $T" -H "Accept: application/x-ndjson" -A "chess-review (github.com/pjchafloque/chess-review)" --data "$IDS" | cut -c1-300 | head -40; sleep 2
+          done; done
+          ONE=${IDS%%,*}; echo "== one $ONE"; curl -sS -i "https://lichess.org/game/export/$ONE" -H "Accept: application/json" | cut -c1-400
