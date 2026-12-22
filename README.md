@@ -31,6 +31,9 @@ Personal chess.com game review: https://pjchafloque.github.io/chess-review/
   position and solve it on a board that stays behind. The idea is from Listudy (https://listudy.org). The puzzles
   are about 100 points under your newest rapid rating, 200 at most. The same job keeps the moves before each puzzle
   (`scripts/lichess_before.py`, `data/lichess/b*.json`), which it gets from the Lichess games they come from.
+- Blunder check (phones, in Practice) shows a position from one of your games and two moves, the blunder you played and
+  Stockfish's move, and you pick the safe one. It uses the reviews and `data/tactics.json`, so it needs no job of its
+  own. The ones you miss come back after 3 days, then once more after 10. The rules are above `kPool` in `index.html`.
 - Two older sets from your own games, Win and Defend, have been hidden since December 5, 2026, and the updater
   stopped making them on December 22. Their code is still in the page, and the updater's part is in git
   before that date (`find_puzzles` in `scripts/update.py`).

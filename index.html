@@ -1226,7 +1226,7 @@ html, button, .btn { touch-action: manipulation; }
    it is (PAGES in the script). The board and pieces keep their size. */
 .ponly, .pagebar { display: none; }
 .gdetails { display: contents; }   /* bigger screens: as if this box weren't there */
-.gnew, .practice { display: none; }
+.gnew, .practice, .bcheck { display: none; }
 @media (max-width: 699px) {
   .ponly { display: flex; }
   .roundbtn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--chip); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
@@ -1329,13 +1329,37 @@ html, button, .btn { touch-action: manipulation; }
   #omodes { display: none; }   /* Openings and Punish each have their own page */
   body[data-page="punish"] #ostats, body[data-page="punish"] .omore { display: none; }
 
+  /* Blunder check: the board, the question, two moves to choose from, then why. */
+  body[data-page="blunders"] { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  body[data-page="blunders"] .bcheck { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
+  .kboard { margin-left: calc(-1 * max(8px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(8px, env(safe-area-inset-right, 0px))); }
+  .kask { padding: 2px 8px 0; }
+  .kask b { display: block; font-family: var(--f-display); font-size: 21px; font-weight: 600; line-height: 1.19; letter-spacing: .011em; }
+  .kask span { display: block; margin-top: 3px; font-size: 15px; line-height: 1.3; letter-spacing: -.02em; color: var(--muted); }
+  .kpick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kmove { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 8px 12px; border: 2px solid transparent; border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; font-size: 20px; font-weight: 600; letter-spacing: -.01em; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
+  .kmove:active:not(:disabled) { transform: scale(.97); }
+  .kmove:disabled { cursor: default; }
+  .kmove i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--kc); }
+  .kmove .ki { flex: none; }
+  .kmove.safe { background: color-mix(in srgb, var(--c-best) 16%, var(--surface)); }
+  .kmove.slip { background: color-mix(in srgb, var(--c-blunder) 13%, var(--surface)); }
+  .kmove.picked { border-color: var(--kc); }
+  .kcard { padding: 16px 18px; font-size: 17px; line-height: 1.42; letter-spacing: -.022em; }
+  .kcard p { margin: 0; }
+  .kcard p + p { margin-top: 8px; }
+  .kcard .kmeta { font-size: 15px; letter-spacing: -.02em; color: var(--muted); }
+  .kcard .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .kbig { font-family: var(--f-display); font-size: 48px; font-weight: 600; line-height: 1.1; }
+  .kgo:not([hidden]) { position: fixed; z-index: 41; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: var(--dock); height: 50px; font-size: 17px; font-weight: 600; }
+
   /* Insights has the numbers; the list of games to win back is on the Play it out page. */
   body[data-page="insights"] #insSlip .slist, body[data-page="insights"] #insSlip .imore, body[data-page="insights"] #insSlip .inote { display: none; }
   body[data-page="playout"] .ins-col:nth-child(2), body[data-page="playout"] .ins-note, body[data-page="playout"] #insSlip h2, body[data-page="playout"] #insSlip .ilead, body[data-page="playout"] #insSlip .ifacts li:not(:last-child), body[data-page="playout"] #insSlip .toplay { display: none; }
   .toplay { align-self: flex-start; }
 }
 @keyframes turn { to { transform: rotate(360deg); } }
-@media (max-width: 699px) and (prefers-reduced-motion: reduce) { .gdetails, .top, .switch, .switch i, .prow, .roundbtn { transition: none !important; } #gRefresh[disabled] svg { animation: none; } }
+@media (max-width: 699px) and (prefers-reduced-motion: reduce) { .gdetails, .top, .switch, .switch i, .prow, .roundbtn, .kmove { transition: none !important; } #gRefresh[disabled] svg { animation: none; } }
 /* Opening a page slides it in from the right over the last one; Back slides it out (slide in the script). */
 @media (max-width: 699px) {
   ::view-transition-group(root) { animation-duration: .36s; }
@@ -1600,8 +1624,18 @@ html, button, .btn { touch-action: manipulation; }
     <a class="panel prow" href="#puzzles"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.6 7.6h4.6a2.4 2.4 0 1 1 3.8 0h4.6v4.6a2.4 2.4 0 1 1 0 3.8v4.6H3.6z"/></svg></span><span class="ptx"><span class="pttl">Puzzles</span><span class="psub" id="prPuzzles">At your level, with or without a clock</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#blind"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 5.6A9.6 9.6 0 0 1 12 5.3c4.4 0 7.7 2.7 9.3 6.7a11.6 11.6 0 0 1-2.4 3.6M6.4 7.3A11.4 11.4 0 0 0 2.7 12c1.6 4 4.9 6.7 9.3 6.7 1.9 0 3.6-.5 5-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2M4 4l16 16"/></svg></span><span class="ptx"><span class="pttl">Blind tactics</span><span class="psub" id="prBlind">Solve a few moves ahead of the board</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#openings"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6.6C10 5 7 4.4 3.5 4.9v13.3c3.5-.5 6.5.1 8.5 1.7 2-1.6 5-2.2 8.5-1.7V4.9C17 4.4 14 5 12 6.6z"/><path d="M12 6.6v13.3"/></svg></span><span class="ptx"><span class="pttl">Openings</span><span class="psub" id="prOpenings">The lines your opponents actually play</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
+    <a class="panel prow" href="#blunders"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4 4.8 6v5.4c0 4.4 3 7.6 7.2 9.2 4.2-1.6 7.2-4.8 7.2-9.2V6z"/><path d="m8.9 11.9 2.3 2.3 4-4.4"/></svg></span><span class="ptx"><span class="pttl">Blunder check</span><span class="psub" id="prBlunders">Your move, or the safe one?</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#punish"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13.2 3 5.4 13.4h5.4L10 21l8.6-11h-5.8z"/></svg></span><span class="ptx"><span class="pttl">Punish</span><span class="psub" id="prPunish">Your opponents’ mistakes, from your games</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#playout"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.2h9v5.3a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.8H4.4c0 3 1.2 4.6 3.4 5M16.5 5.8h3.1c0 3-1.2 4.6-3.4 5M12 14v3.4M8.4 20h7.2M9.6 17.4h4.8V20H9.6z"/></svg></span><span class="ptx"><span class="pttl">Play it out</span><span class="psub" id="prPlayout">Win the games you let slip</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
+  </section>
+
+  <!-- Phones: Blunder check, a page of the Practice tab (2026-12-22). -->
+  <section class="bcheck" id="viewBlunders" hidden aria-label="Blunder check">
+    <div class="kboard"><div class="board" id="kboard"></div></div>
+    <div class="kask" id="kask" aria-live="polite"></div>
+    <div class="kpick" id="kpick" role="group" aria-label="Which move is safe?"></div>
+    <div class="panel kcard" id="kcard" hidden></div>
+    <button class="btn primary kgo" id="kGo" type="button" hidden>Next</button>
   </section>
 
   <section class="insights" id="viewInsights" hidden aria-label="Insights">
@@ -1689,7 +1723,7 @@ const store = {
    saved on a device, progress is also kept in one secret gist and merged both ways.
    meta[k] = { at: last local change, ep: last reset }. A newer reset wins outright; otherwise solved
    puzzles are unioned, openings keep the copy with more lines played, and settings take the newest. */
-const SYNC_KEYS = ["oseen", "oprog", "ocov", "olearn", "oclean", "opun", "ohold", "ocards", "onew", "ogame", "oset", "tprog", "tcur", "oside", "tMistakes", "tSkip", "tShort", "tFormat", "tOrder", "tset", "tcurD", "slip", "playElo", "playClock", "lrange", "lmode", "lhist", "lruns", "bhide", "bhist"];
+const SYNC_KEYS = ["oseen", "oprog", "ocov", "olearn", "oclean", "opun", "ohold", "ocards", "onew", "ogame", "oset", "tprog", "tcur", "oside", "tMistakes", "tSkip", "tShort", "tFormat", "tOrder", "tset", "tcurD", "slip", "playElo", "playClock", "lrange", "lmode", "lhist", "lruns", "bhide", "bhist", "kprog"];
 const SYNC_FILE = "pchess-progress.json", SYNC_DESC = "PChess progress (sync)";
 const sync = {
   timer: null, busy: false, again: false, state: "off", when: 0, err: "", onPulled: null,
@@ -1725,6 +1759,8 @@ const sync = {
     if (k === "opun") { const v = Object.assign({}, b.v || {}); for (const [id, r] of Object.entries(a.v || {})) if (v[id] !== "solved") v[id] = r; return { v, at, ep }; }
     // Wins you let slip, played out against Stockfish: per game, the most tries and wins either device has seen.
     if (k === "slip") { const v = Object.assign({}, b.v || {}); for (const [id, r] of Object.entries(a.v || {})) { const o = v[id]; v[id] = o ? { t: Math.max(o.t || 0, r.t || 0), w: Math.max(o.w || 0, r.w || 0), d: Math.max(o.d || 0, r.d || 0) } : r; } return { v, at, ep }; }
+    // Blunder check: each blunder keeps the answer given last.
+    if (k === "kprog") { const v = Object.assign({}, b.v || {}); for (const [id, r] of Object.entries(a.v || {})) if (!v[id] || r[2] > v[id][2]) v[id] = r; return { v, at, ep }; }
     if (k === "ocov" || k === "olearn") { const v = { b: [], w: [] }; for (const x of [a.v, b.v]) for (const sd of ["b", "w"]) for (const l of (x && x[sd]) || []) if (!v[sd].includes(l)) v[sd].push(l); return { v, at, ep }; }
     // Openings flashcards: each move keeps the copy reviewed last. New-move counts: the same day takes the
     // larger count, otherwise the newer day. Games already counted: the newest game per side.
@@ -4758,6 +4794,7 @@ const PAGES = {
   puzzles:  { view: "trainer",  lvl: 1, up: "practice", title: "Puzzles" },
   blind:    { view: "trainer",  lvl: 1, up: "practice", title: "Blind tactics" },
   openings: { view: "openings", lvl: 1, up: "practice", title: "Openings" },
+  blunders: { view: "blunders", lvl: 1, up: "practice", title: "Blunder check" },
   punish:   { view: "openings", lvl: 1, up: "practice", title: "Punish" },
   playout:  { view: "insights", lvl: 1, up: "practice", title: "Play it out" },
   insights: { view: "insights", lvl: 0, tab: 2, title: "Insights" }
@@ -4765,7 +4802,7 @@ const PAGES = {
 let page = "review";
 function pageOf(h) {
   const p = h === "trainer" ? "puzzles" : PAGES[h] ? h : "review";   // #trainer is the old address of #puzzles
-  return PHONE.matches ? p : { game: "review", practice: "puzzles", blind: "puzzles", punish: "openings", playout: "insights" }[p] || p;
+  return PHONE.matches ? p : { game: "review", practice: "puzzles", blind: "puzzles", punish: "openings", blunders: "insights", playout: "insights" }[p] || p;
 }
 const onGames = () => PHONE.matches && page === "review";            // the list is showing, not a game
 const inReview = () => view === "review" && !onGames();              // a game is on the screen
@@ -4787,7 +4824,7 @@ function pageBar() {
   if (!PHONE.matches) return;
   const g = page === "game" && S.sel, title = g ? (g.me ? "vs " + (g.me === "w" ? g.black : g.white) : g.white + " vs " + g.black) : PAGES[page].title || "";
   $("tabTitle").textContent = $("pbTtl").textContent = title;
-  $("pbSub").textContent = g ? [{ W: "Won", L: "Lost", D: "Draw" }[g.res], shortDate(g.date), g.tc].filter(Boolean).join(" · ") : "";
+  $("pbSub").textContent = g ? [{ W: "Won", L: "Lost", D: "Draw" }[g.res], shortDate(g.date), g.tc].filter(Boolean).join(" · ") : page === "blunders" ? kWhere() : "";
   $("pbMore").hidden = !g;
 }
 // Phones: the sheets for a game's details ("game") and Settings ("set"); null closes them.
@@ -5007,11 +5044,11 @@ function showView(v) {
   if ($("runsDlg").open) $("runsDlg").close();
   if (view !== "trainer") lxDrop();
   if (X.on && !inReview()) xExit(true);
-  $("viewReview").hidden = view !== "review"; $("viewTrainer").hidden = view !== "trainer"; $("viewOpenings").hidden = view !== "openings"; $("viewInsights").hidden = view !== "insights"; $("viewPractice").hidden = view !== "practice";
+  $("viewReview").hidden = view !== "review"; $("viewTrainer").hidden = view !== "trainer"; $("viewOpenings").hidden = view !== "openings"; $("viewInsights").hidden = view !== "insights"; $("viewPractice").hidden = view !== "practice"; $("viewBlunders").hidden = view !== "blunders";
   body.dataset.view = view; if (phone) body.dataset.page = p; else delete body.dataset.page;
   body.classList.toggle("deep", phone && P.lvl > 0);
-  $("viewTitle").textContent = { trainer: "Puzzles", openings: "Openings", review: "Game Review", insights: "Insights", practice: "Practice" }[view];
-  $("viewTag").textContent = { trainer: "At your level, with or without a clock.", openings: "Learn the lines your opponents actually play.", review: "Every move of your games, graded.", insights: "What keeps costing you games.", practice: "" }[view];
+  $("viewTitle").textContent = { trainer: "Puzzles", openings: "Openings", review: "Game Review", insights: "Insights", practice: "Practice", blunders: "Blunder check" }[view];
+  $("viewTag").textContent = { trainer: "At your level, with or without a clock.", openings: "Learn the lines your opponents actually play.", review: "Every move of your games, graded.", insights: "What keeps costing you games.", practice: "", blunders: "" }[view];
   document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === view ? "page" : "false"));
   document.querySelectorAll(".tabbar a").forEach((a, i) => a.setAttribute("aria-current", i === tabLens.index(p) ? "page" : "false"));
   if (!P.lvl || p === from) tabLens.to(tabLens.index(p));
@@ -5019,6 +5056,7 @@ function showView(v) {
   if (inReview() && S.reviewStale) { S.reviewStale = false; renderReview(); }
   if (onGames()) { renderNewest(); scrub.paint(); }
   if (view === "practice") renderPractice();
+  if (view === "blunders") kOpen();
   if (view === "trainer") trainerRefresh();
   if (view === "openings") { if (phone) openingsMode(p === "punish" ? "punish" : "practice"); openingsRefresh(); }
   if (view === "insights") renderInsights();
@@ -5058,6 +5096,8 @@ async function renderPractice() {
   await rest(); if (t !== prTok) return;
   const d = insData(), rec = store.get("slip", {}), won = d.slips.filter(x => rec[x.g.id] && rec[x.g.id].w).length;
   put("prPlayout", d.slips.length ? fmtNum(d.slips.length) + " win" + (d.slips.length === 1 ? "" : "s") + " you let slip" + (won ? ", " + won + " won back" : "") : "No wins let slip lately");
+  await loadTactics(); if (t !== prTok) return;
+  const k = kCounts(); put("prBlunders", k.due ? k.due + " to try again" : k.fresh ? fmtNum(k.fresh) + " from your games" : k.all ? "Done for now" : "None from your games yet");
 }
 
 /* ---------- puzzles ----------
@@ -6321,6 +6361,125 @@ function bStats() {
     "<div><b>" + (L.pool ? fmtNum(L.pool.filter(p => !seen.has(p.id)).length) : "–") + "</b>new to you</div>";
 }
 if (/[?&]debug\b/.test(location.search)) window.__lp = { L, BT, bPick, lCc, lStart, store, lSeen, X, S, slipOf, timeLeft };   // for tests
+
+/* ---------- Blunder check (phones, 2026-12-22) ----------
+   His own blunders as a choice: a position from one of his games and two moves, the one he played and Stockfish's.
+   He picks the safe one. Puzzles ask for a good move; this asks to notice a bad one.
+   Which blunders (kPool): his move lost 20 or more points of winning chance (the site's Blunder) and let the
+   opponent win material or mate, by the tags in data/tactics.json, so there's a reason to see. Left out: misses
+   (nothing got worse), positions already lost or still winning afterwards, and moves made with under 15 seconds left.
+   A session is 10: the ones due again, then new ones, newest games first and one per game while there are enough.
+   Kept (synced): kprog { "game:ply": [state, due, last] }. A miss comes back in 3 days (state 1). Right then: once
+   more after 10 days (state 2). Right again, or right the first time: done (state 0).
+   K.pick: "safe" or "slip" once answered. K.look: another position on the board (the line, or a pattern's picture). */
+const K = { list: [], at: 0, right: 0, q: null, pick: "", x: null, look: null, token: 0, key: "", tac: null, pool: [] };
+const K_SET = 10, K_SECS = 15, K_AGAIN = [0, 3, 10];
+const kDays = n => n + " days";
+function kPool() {
+  if (!S.full || !INS.tac) return [];
+  if (K.key === S.dv && K.tac === INS.tac) return K.pool;
+  const out = [];
+  for (const g of S.games) {
+    const t = !g.example && g.me && !g.headers.FEN && INS.tac.games[g.id], a = t && S.analyses[g.id]; if (!a || !isComplete(a, g)) continue;
+    const ev = a.evals, bp = bookPlies(g);
+    for (const [i, , allowed] of t.m) {
+      if (!allowed || i < bp || moverAt(g, i) !== g.me || !ev[i] || !ev[i + 1] || !ev[i].best || !pvFor(g, i, "best") || !pvFor(g, i, "ref")) continue;
+      const b = epFor(ev[i], g.me), z = epFor(ev[i + 1], g.me), was = i ? epFor(ev[i - 1], g.me) : b;
+      if (b - z < GRADE_MISTAKE || b < .35 || z > .6 || (b - was >= MISS_GAIN && z >= was - .02)) continue;
+      const left = timeLeft(g, i); if (left != null && left < K_SECS) continue;
+      out.push({ id: g.id + ":" + i, g, i, loss: b - z });
+    }
+  }
+  K.key = S.dv; K.tac = INS.tac; return (K.pool = out);
+}
+function kCounts() {
+  const pool = kPool(), done = store.get("kprog", {}), eod = endOfToday(Date.now()), n = { all: pool.length, due: 0, fresh: 0 };
+  for (const p of pool) { const r = done[p.id]; if (!r) n.fresh++; else if (r[0] && r[1] <= eod) n.due++; }
+  return n;
+}
+// The question: the two moves, in a random order. null when there's nothing to choose between.
+function kAsk(p) {
+  const { g, i } = p, m = g.moves[i], best = S.analyses[g.id].evals[i].best, slip = m && m.from + m.to + (m.promotion || "");
+  if (!m || slip.slice(0, 4) === best.slice(0, 4)) return null;
+  const safe = { k: "safe", uci: best, san: uciToSan(g.fens[i], best) }, bad = { k: "slip", uci: slip, san: m.san };
+  return { p, fen: g.fens[i], last: i ? { from: g.moves[i - 1].from, to: g.moves[i - 1].to } : null, moves: Math.random() < .5 ? [safe, bad] : [bad, safe] };
+}
+function kStart() {
+  const pool = kPool(), done = store.get("kprog", {}), eod = endOfToday(Date.now());
+  const due = pool.filter(p => done[p.id] && done[p.id][0] && done[p.id][1] <= eod).sort((a, b) => done[a.id][1] - done[b.id][1]);
+  const by = new Map(); for (const p of pool) if (!done[p.id]) { if (!by.has(p.g)) by.set(p.g, []); by.get(p.g).push(p); }
+  for (const l of by.values()) l.sort((a, b) => b.loss - a.loss);
+  const list = [], add = p => { if (list.length < K_SET) { const q = kAsk(p); if (q) list.push(q); } };
+  due.forEach(add);
+  for (let k = 0; list.length < K_SET; k++) { let any = false; for (const l of by.values()) if (l[k]) { any = true; if (list.length < K_SET) add(l[k]); } if (!any) break; }
+  Object.assign(K, { list, at: 0, right: 0 }); kShow();
+}
+function kShow() { K.token++; $("kboard").classList.remove("flash-good", "flash-bad"); Object.assign(K, { q: K.list[K.at] || null, pick: "", x: null, look: null }); kRender(); scrollTo(0, 0); }
+function kOpen() {
+  if (!S.full || !INS.tac) { kRender(); loadTactics().then(() => { if (view === "blunders" && S.full) kOpen(); }); return; }
+  if (!K.list.length || K.at >= K.list.length) kStart(); else kRender();
+}
+function kPick(k) {
+  const q = K.q; if (!q || K.pick) return;
+  const { g, i, id } = q.p, ev = S.analyses[g.id].evals, done = store.get("kprog", {}), was = done[id] ? done[id][0] : 0, now = Date.now();
+  const state = k === "slip" ? 1 : was === 1 ? 2 : 0;
+  done[id] = [state, state ? now + K_AGAIN[state] * DAY : 0, now]; store.set("kprog", done);
+  K.pick = k; K.state = state; if (k === "safe") K.right++;
+  try { K.x = explainMove(g, i, gradeAt(g, ev, i), ev, pvFor(g, i, "ref"), pvFor(g, i, "best")); } catch (e) { K.x = null; }
+  sound.play(q.moves.find(m => m.k === k).san); kRender();
+  const el = $("kboard"), cls = k === "safe" ? "flash-good" : "flash-bad"; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 700);
+}
+// What the blunder allows, on the board: his move, then the opponent's line up to where it pays off.
+function kPlay() {
+  const q = K.q, A = K.x && K.x.A; if (!q || !A) return;
+  const t = ++K.token, c = new Chess(q.fen), n = A.res.mate ? A.L.plies.length : Math.max(1, (A.res.show || 0) + 1);
+  const line = [q.moves.find(m => m.k === "slip").uci].concat(A.L.plies.slice(0, n).map(p => p.uci)); let k = 0;
+  const step = () => {
+    if (t !== K.token || view !== "blunders") return;
+    const m = uciMove(c, line[k++]); if (!m) return;
+    K.look = { fen: c.fen(), last: { from: m.from, to: m.to }, arrows: null }; sound.play(m.san); kRender();
+    if (k < line.length) setTimeout(step, 850);
+  };
+  K.look = { fen: q.fen, last: q.last, arrows: null }; kRender(); scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" }); setTimeout(step, 350);
+}
+// The coach's short line has no subject ("Lets White win..."), and under "Right, h6 is safe" it needs one.
+const kBrief = (t, san) => /^(Lets|Leaves|Allows|Grabs|Misses|Doesn)/.test(t) ? san + " " + t[0].toLowerCase() + t.slice(1) : t;
+const kWhere = () => K.q ? K.at + 1 + " of " + K.list.length : "";
+function kRender() {
+  const q = K.q, ask = $("kask"), card = $("kcard"), go = $("kGo"), end = !q && K.list.length > 0, wait = !S.full || !INS.tac;
+  if (page === "blunders") $("pbSub").textContent = kWhere();
+  $("kboard").parentElement.hidden = ask.hidden = $("kpick").hidden = !q; card.hidden = !!q && !K.pick; go.hidden = !(end || (q && K.pick));
+  if (!q) {
+    const missed = K.list.length - K.right;
+    card.innerHTML = end ? '<div class="kbig">' + K.right + " of " + K.list.length + "</div><p>" + (missed ? (missed === 1 ? "The one you missed comes" : "The " + missed + " you missed come") + " back in " + kDays(K_AGAIN[1]) + "." : "You saw every blunder coming.") + "</p>"
+      : "<p>" + (wait ? "Loading your games…" : kPool().length ? "You’re done for now. The ones you missed will come back in a few days." : "No blunders from your games here yet.") + "</p>";
+    go.textContent = "Another " + K_SET; return;
+  }
+  const { g, i } = q.p, col = ["var(--arrow)", "var(--c-mistake)"], over = !!K.pick, look = K.look;
+  const tint = (m, k) => over ? (m.k === "safe" ? "var(--c-best)" : "var(--c-blunder)") : col[k];
+  renderBoard(look ? look.fen : q.fen, look ? look.last : q.last, look ? look.arrows : q.moves.map((m, k) => ({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), color: tint(m, k) })), null, { el: "kboard", flip: g.me === "b" });
+  const safe = q.moves.find(m => m.k === "safe"), bad = q.moves.find(m => m.k === "slip");
+  ask.innerHTML = !over ? "<b>Which move is safe?</b><span>" + sideName(g.me) + " to move. You played the other one.</span>"
+    : "<b>" + (K.pick === "safe" ? "Right, " + esc(safe.san) + " is safe" : esc(bad.san) + " is the blunder") + "</b>" + (K.x && K.x.brief ? "<span>" + esc(K.pick === "safe" ? kBrief(K.x.brief, bad.san) : K.x.brief) + "</span>" : "");
+  $("kpick").innerHTML = q.moves.map((m, k) => '<button type="button" class="kmove' + (over ? " " + m.k + (m.k === K.pick ? " picked" : "") : "") + '" style="--kc:' + tint(m, k) + '" data-k="' + m.k + '"' + (over ? " disabled" : "") + ">" + (over ? kIcon(m.k === "safe" ? "best" : "blunder") : "<i></i>") + esc(m.san) + "</button>").join("");
+  if (!over) { card.innerHTML = ""; return; }
+  card.innerHTML = '<div class="acts">' + (K.x && K.x.A ? '<button class="btn small" type="button" data-kdo="' + (look ? "back" : "play") + '">' + (look ? "Back to the position" : "See what happens") + "</button>" : "") + '<button class="btn small" type="button" data-kdo="game">Open the game</button></div>' +
+    "<p>You played <b>" + esc(plyLabel(g, i)) + "</b>. " + (K.x ? K.x.html : "") + "</p>" +
+    '<p class="kmeta">vs ' + esc(g.me === "w" ? g.black : g.white) + " · " + esc([shortDate(g.date), g.tc].filter(Boolean).join(" · ")) + (K.state ? ". Comes back in " + kDays(K_AGAIN[K.state]) + "." : "") + "</p>";
+  go.textContent = K.at + 1 < K.list.length ? "Next" : "See your score";
+}
+$("viewBlunders").addEventListener("click", e => {
+  const b = e.target.closest("[data-k], [data-kdo], .pat[data-fig]"); if (!b || !K.q) return;
+  if (b.dataset.k) return kPick(b.dataset.k);
+  if (b.dataset.kdo === "play") return kPlay();
+  if (b.dataset.kdo === "game") { const { g, i } = K.q.p; K.token++; location.hash = gameHash(); S.autoSel = null; select(g); go(i + 1); return; }
+  K.token++;
+  if (b.dataset.kdo === "back") K.look = null;
+  else { const f = K.x && K.x.figs[+b.dataset.fig]; if (f) K.look = Object.assign(figureView(f), { i: +b.dataset.fig }); scrollTo(0, 0); }
+  kRender();
+});
+$("kGo").onclick = () => { if (!K.q) return kStart(); K.at++; kShow(); };
+if (/[?&]debug\b/.test(location.search)) window.__kp = { K, kPool, kCounts, store, S, get INS() { return INS; } };   // for tests
 
 /* ---------- the game summary (what a game opens on) ----------
    Opening a game shows its summary first, like chess.com's Game Review: the result, both accuracies, where
@@ -7698,7 +7857,7 @@ function renderPunishCard(meta) {
   if (haveLocal) frame().then(() => splash.done()); else loader.creep(.6);
 
   // The open tab again, with all the games.
-  const redraw = () => { O.pzc = {}; if (view === "trainer") trainerRefresh(); else if (view === "openings") openingsRefresh(); else if (view === "insights") renderInsights(); else if (view === "practice") renderPractice(); };
+  const redraw = () => { O.pzc = {}; if (view === "trainer") trainerRefresh(); else if (view === "openings") openingsRefresh(); else if (view === "insights") renderInsights(); else if (view === "practice") renderPractice(); else if (view === "blunders") kOpen(); };
   (async () => {
     for (let end = keys.length - NEWEST; end > 0; end -= SLICE) {
       await frame(); add(await big.games(keys[Math.max(0, end - SLICE)], keys[end - 1])); rebuildGames();

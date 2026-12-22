@@ -177,6 +177,34 @@ test("phone: Blind tactics", async t => {
   await page.close();
 });
 
+test("phone: Blunder check", async t => {
+  const page = await open(site, "#practice", { device: "iphone" }), at = p => until(page, p => document.body.dataset.page === p, p).then(() => still(page));
+  const K = (fn, arg) => page.evaluate("(" + fn + ")(window.__kp.K, " + JSON.stringify(arg) + ")"), fine = async where => { t.ok(!(await sideways(page)), where + ": wider than the screen"); t.same(page.errors, [], where + ": page errors"); };
+  const prog = () => page.evaluate(() => window.__kp.store.get("kprog", {})), pick = k => page.click('[data-k="' + k + '"]');
+  await until(page, () => /\d from your games/.test(document.getElementById("prBlunders").textContent)); await page.click('.prow[href="#blunders"]'); await at("blunders"); await until(page, () => window.__kp.K.q); await fine("first question");
+  // Every question it could ask from his newest games: two legal moves, and his own is the bad one.
+  t.same(await page.evaluate(() => { const out = [], { kPool, S } = window.__kp; for (const p of kPool().slice(0, 300)) { const e = S.analyses[p.g.id].evals, m = p.g.moves[p.i], s = p.g.me === "w" ? 1 : -1, c = new Chess(p.g.fens[p.i]), b = e[p.i].best;
+    if (m.color !== p.g.me || s * (e[p.i].num - e[p.i + 1].num) <= 0 || !c.move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] })) out.push(p.id); } return out; }), [], "his move is worse and the safe one is legal");
+  t.same(await K(K => [K.list.length, new Set(K.list.map(q => q.p.g.id)).size]), [10, 10], "10 questions from 10 games"); t.same(await page.evaluate(() => document.getElementById("kboard").offsetWidth), 393, "the board is as wide as the screen");
+  t.ok(await K(K => { const g = K.q.p.g; return new Chess(K.q.fen).turn() === g.me && document.querySelector("#kboard .sq").dataset.sq === (g.me === "w" ? "a8" : "h1"); }), "his side is at the bottom");
+  await pick("slip"); const first = await K(K => K.q.p.id), r = (await prog())[first]; t.ok(r[0] === 1 && Math.abs(r[1] - r[2] - 3 * 864e5) < 1000, "a miss comes back in 3 days");
+  t.ok(/You played/.test(await page.locator("#kcard").innerText()) && await page.locator("#kGo").isVisible(), "then why, and Next"); await fine("answered");
+  t.ok(await page.evaluate(() => { const a = document.querySelector('#kcard [data-kdo="play"]').getBoundingClientRect(), b = document.getElementById("kGo").getBoundingClientRect(); return a.bottom < b.top; }), "Next doesn't cover See what happens");
+  await page.click('[data-kdo="play"]'); await until(page, () => window.__kp.K.look && window.__kp.K.look.fen !== window.__kp.K.q.fen); await page.click('[data-kdo="back"]'); t.ok(await K(K => !K.look), "the line plays, and Back returns to the position");
+  await page.click("#kGo"); await pick("safe"); t.same((await prog())[await K(K => K.q.p.id)][0], 0, "right the first time is done");
+  await page.click('[data-kdo="game"]'); await at("game"); await page.goBack(); await at("blunders"); t.same(await K(K => [K.at, K.pick]), [1, "safe"], "Open the game and back keeps the place");
+  for (let k = 1; k < 10; k++) { if (k > 1) await pick("safe"); await page.click("#kGo"); t.ok(!(await page.evaluate(() => /flash/.test(document.getElementById("kboard").className))), "the flash doesn't carry over to the next question"); }
+  t.ok(/9 of 10/.test(await page.locator("#kcard").innerText()), "the score"); await fine("the end");
+  // Three days later the missed one is first; right twice, 10 days apart, and it's done.
+  for (const [state, days] of [[2, 10], [0, 0]]) {
+    await page.evaluate(id => { const { store } = window.__kp, p = store.get("kprog", {}); p[id][1] = Date.now() - 1000; store.set("kprog", p); }, first);
+    await page.click("#pbBack"); await at("practice"); await until(page, () => document.getElementById("prBlunders").textContent === "1 to try again");
+    await page.evaluate(() => { window.__kp.K.list = []; }); await page.click('.prow[href="#blunders"]'); await at("blunders"); t.same(await K(K => K.q.p.id), first, "the one that's due comes first");
+    await pick("safe"); const q = (await prog())[first]; t.ok(q[0] === state && (!days || Math.abs(q[1] - q[2] - days * 864e5) < 1000), state ? "right once: again in 10 days" : "right twice: done");
+  }
+  await page.close();
+});
+
 test("phone: three tabs, pages over the whole screen, and the way back", async t => {
   const page = await open(site, "", { device: "iphone" }), at = p => until(page, p => document.body.dataset.page === p, p).then(() => still(page));
   const bar = () => page.locator("#tabbar").isVisible(), board = id => page.evaluate(id => document.getElementById(id).offsetWidth, id);
@@ -188,7 +216,7 @@ test("phone: three tabs, pages over the whole screen, and the way back", async t
   await page.click("#cbStart"); await at("review"); t.ok(await bar(), "Done goes back to the list");
   await page.locator("#tabbar a").nth(1).click(); await at("practice"); await until(page, () => /\d/.test(document.getElementById("prPlayout").textContent));
   const n = await page.evaluate(() => history.length);
-  for (const [p, id] of [["puzzles", "tboard"], ["blind", "tboard"], ["openings", "oboard"], ["punish", "oboard"], ["playout", null]]) {
+  for (const [p, id] of [["puzzles", "tboard"], ["blind", "tboard"], ["openings", "oboard"], ["blunders", "kboard"], ["punish", "oboard"], ["playout", null]]) {
     await page.click('.prow[href="#' + p + '"]'); await at(p); t.ok(!(await bar()), p + " hides the tab bar"); if (id) t.same(await board(id), 393, p + ": the board's width");
     if (p === "openings" || p === "punish") t.same(await page.evaluate(() => window.__op.O.mode), p === "punish" ? "punish" : "practice", p + ": the right kind of training");
     await page.click("#pbBack"); await at("practice");
