@@ -1573,6 +1573,24 @@ const sync = {
     const g = await this.api("/gists", { method: "POST", body: JSON.stringify({ description: SYNC_DESC, public: false, files: { [SYNC_FILE]: { content: JSON.stringify(this.snapshot()) } } }) });
     this.put("gr.syncGist", g.id); return { id: g.id, files: g.files, fresh: true };
   },
+  // The saved copy in the gist. If it can't be read (a file over 1 MB comes from a second address, which can
+  // fail), this throws and the sync stops: treating it as empty would save this device's copy over it and wipe
+  // what the other device did.
+  async readRemote(g) {
+    const bad = why => new Error("Couldn't read your saved progress (" + why + "), so nothing was changed. Your progress is safe on this device. Try Sync now again in a minute.");
+    const broken = () => new Error("Couldn't read your saved progress: the file " + SYNC_FILE + " in your gist is damaged. Nothing was changed, and your progress is safe on this device. The gist's Revisions tab on GitHub has the earlier versions; if you delete the gist, the next sync makes a new one from this device.");
+    if (!g || !g.files || typeof g.files !== "object") throw bad("GitHub's answer was incomplete");
+    const f = g.files[SYNC_FILE]; if (!f) return { keys: {} };   // the gist has no progress file yet: nothing to lose
+    let text = f.content;
+    if (f.truncated) {
+      let r; try { r = await fetch(f.raw_url, { cache: "no-store" }); } catch (e) { throw bad("GitHub didn't answer"); }
+      if (!r.ok) throw bad("GitHub said " + r.status);
+      try { text = await r.text(); } catch (e) { throw bad("the download stopped half-way"); }
+    }
+    let d; try { d = JSON.parse(text); } catch (e) { throw broken(); }
+    if (!d || typeof d.keys !== "object" || !d.keys || Array.isArray(d.keys)) throw broken();
+    return d;
+  },
   async run() {
     if (!this.token) return;
     if (this.cooldown && Date.now() < this.cooldown) { this.label(); return; }
@@ -1584,8 +1602,8 @@ const sync = {
         try {
           const found = await this.findGist(); if (found.fresh) break;
           const g = await this.api("/gists/" + found.id);
-          let remote = { keys: {} }; try { const f = g.files[SYNC_FILE]; remote = JSON.parse(f.truncated ? await (await fetch(f.raw_url, { cache: "no-store" })).text() : f.content) || remote; } catch (e) {}
-          const local = this.snapshot(), merged = { v: 1, keys: {} }, changed = [];
+          const remote = await this.readRemote(g);   // throws when it can't be read, so nothing is saved over it
+          const local = this.snapshot(), merged = { v: 1, keys: Object.assign({}, remote.keys) }, changed = [];   // keys this version doesn't know stay in the file
           let push = false;
           for (const k of SYNC_KEYS) {
             const a = local.keys[k], b = remote.keys && remote.keys[k], w = this.mergeKey(k, a, b); if (!w) continue;
