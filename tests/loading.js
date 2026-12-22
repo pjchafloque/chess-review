@@ -59,6 +59,21 @@ test("a game saved here under its old link and again under its new one shows onc
   t.same((await peek(page)).games, ALL, "games stored"); t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close(); await ctx.close();
 });
 
+test("a new game on chess.com shows up by itself, is reviewed here, and stays", async t => {
+  for (const k in site.overrides) delete site.overrides[k];
+  const g = read("games.json").games, day = new Date().toISOString().slice(0, 10).replace(/-/g, "."), rename = (x, i) => x.pgn.replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/new-code-' + i + '"]');
+  const short = g.find(x => (x.pgn.match(/\{\[%clk/g) || []).length < 30 && (x.pgn.match(/\{\[%clk/g) || []).length > 12);
+  const fresh = short.pgn.replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/brand-new"]').replace(/\[(UTCDate|Date) "[^"]*"\]/g, '[$1 "' + day + '"]').replace(/\[(UTCTime|StartTime) "[^"]*"\]/g, '[$1 "23:59:59"]').replace(/\[(White|Black) "(?!chaflox)[^"]*"\]/i, '[$1 "BrandNewOpponent"]');
+  const month = g.filter(x => x.key.startsWith(LAST.replace("-", ""))).map((x, i) => ({ pgn: rename(x, i), rules: "chess" })).concat({ pgn: fresh, rules: "chess" });   // the old ones come back under new links
+  const chesscom = route => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/archives$/.test(route.request().url()) ? { archives: ["https://api.chess.com/pub/player/chaflox/games/" + LAST.replace("-", "/")] } : { games: month }) });
+  let page = await open(site, "", { nowait: true, chesscom }); await page.waitForFunction(() => /BrandNewOpponent/.test(document.getElementById("head").textContent), null, { timeout: 60000 });
+  t.ok(/BrandNewOpponent/.test(await page.locator("#toast").textContent()), "a message says so"); t.same(await page.locator("#games .game").count(), ALL + 1, "one game more, none of the renamed ones");
+  await page.waitForFunction(() => /accuracy/i.test(document.getElementById("insight").textContent), null, { timeout: 90000 }); const ctx = page.context(); t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.waitForTimeout(500); await page.close();
+  page = await open(site, "", { context: ctx, nowait: true, before: p => p.route("**/data/parts/**", r => r.abort()) }); await loaded(page);
+  await page.waitForFunction(n => document.querySelectorAll("#games .game").length === n, ALL + 1, { timeout: 30000 });
+  t.ok(/^\d+$/.test((await page.locator("#games .game .gacc").first().textContent()).trim()), "still there, with its accuracy, on the next visit"); await page.close(); await ctx.close();
+});
+
 test("games saved by the version before December 22 carry over", async t => {
   for (const k in site.overrides) delete site.overrides[k];
   let page = await open(site, "", { nowait: true }); await full(page); const ctx = page.context();

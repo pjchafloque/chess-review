@@ -3342,7 +3342,6 @@ function renderProgress() {
 const moveNo = (g, i) => (+(g.fens[i].split(" ")[5] || 1)) + (g.moves[i].color === "w" ? "." : "…");
 const pct = x => Math.round(Math.max(0, Math.min(1, x)) * 100) + "%";
 const fmtSecs = t => t < 60 ? (t < 9.95 ? t.toFixed(1) : String(Math.round(t))) + "s" : Math.floor(t / 60) + ":" + String(Math.round(t % 60)).padStart(2, "0");
-function playerName(g, c) { return g.me === c ? "you" : (c === "w" ? g.white : g.black) || sideName(c); }
 function whoMoved(g, i) { const c = g.moves[i].color; return g.me === c ? "You" : (c === "w" ? g.white : g.black); }
 // Clock times from chess.com's [%clk] comments: seconds the mover spent on move i.
 function timeSpent(g, i) {
@@ -4852,7 +4851,7 @@ function renderTrainer() {
   if (!p) {
     let why;
     if (!mine) why = "Add your games on the Game review tab first.";
-    else if (!tMeta.total) why = tMeta.pending ? "No puzzles here yet. The website looks for them when it reviews your games, every 3 hours (" + tMeta.pending + " games still to go)."
+    else if (!tMeta.total) why = tMeta.pending ? "No puzzles here yet. The website looks for them when it reviews your games, a few times a day (" + tMeta.pending + " games still to go)."
       : T.set === "defend" ? "You didn't miss any only-move defenses in these games. Try another format." : "You didn't miss any winning moves in these games. Try another format.";
     else why = "You've solved every puzzle here. Untick “Skip puzzles I've already solved” to go through them again.";
     box.innerHTML = '<div class="eyebrow">Puzzles</div><p class="ask">Nothing to solve right now</p><div class="ctx">' + esc(why) + '</div>';
@@ -5416,6 +5415,7 @@ function lGo() {
   if (L.status === "error") return lichessRefresh();   // the button reads Try again
   if (!L.armed || !L.pool || !L.pool.length) return;
   L.armed = false;
+  if (coach.mq.matches) scrollTo(0, 0);   // scrolled down to pick the level: the clock and the whole board come back
   if (L.mode) return lRunStart();
   L.run = null;
   if (L.p && ["solving", "replying", "wrong"].includes(L.status)) return lStart(L.p);
@@ -5839,7 +5839,7 @@ function renderGameSummary(g, ev) {
 }
 
 /* ---------- new games: check chess.com when the page opens and whenever you come back to it ----------
-   The website's own update runs every 3 hours, so new games used to show up late. Now the page asks
+   The website's own update runs a few times a day, so new games used to show up late. Now the page asks
    chess.com itself (one or two small requests; the browser revalidates what it already has), adds what's
    new with a dot in the list, opens the newest one if you haven't picked a game, and reviews it right away
    with Stockfish in the browser. The website's deeper review and puzzles replace that at its next run. */

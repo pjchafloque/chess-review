@@ -69,6 +69,11 @@ for (const device of ["iphone", "laptop"]) {
     await page.locator('[data-lmode="60"]').click(); await page.click("#lGoBtn");
     await until(page, () => window.__lp.L.run && window.__lp.L.run.end);
     await check(t, page, "a timed run"); await page.click("#tNext"); t.ok(await L(L => L.run.stopped), "Stop ends the run");
+    await page.click("#lGoBtn"); await until(page, () => window.__lp.L.run && window.__lp.L.run.end && window.__lp.L.status === "solving" && !window.__lp.L.intro);
+    for (let k = 0; k < 8 && !(await L(L => L.run.solved)); k++) { await until(page, () => window.__lp.L.status === "solving" && !window.__lp.L.intro); await play(page, "tboard", await L(L => L.p.moves[L.step])); await page.waitForTimeout(350); }
+    await page.evaluate(() => { window.__lp.L.run.end = Date.now() + 200; }); await until(page, () => window.__lp.L.run && window.__lp.L.run.over);
+    t.same(await page.evaluate(() => window.__lp.store.get("lruns", []).map(x => [x.t, x.s, x.n])), [[60, 1, 1]], "the finished run is saved"); t.ok(/Play again/.test(await page.locator("#lGoBtn").textContent()), "Play again");
+    t.ok(/1/.test(await page.locator("#lrecords").textContent()), "it's on the leaderboard"); await check(t, page, "the end of a run");
     await page.close();
   });
 
