@@ -2832,8 +2832,11 @@ function quietFacts(fen, uci, N, prevTo) {
   const c = new Chess(fen), m = uciMove(c, uci); if (!m) return [];
   const b0 = boardArr(fen), b1 = boardArr(c.fen()), side = m.color, opp = otherSide(side), to = sqIdx(m.to), from = sqIdx(m.from), facts = [];
   if (m.flags.indexOf("k") >= 0 || m.flags.indexOf("q") >= 0) facts.push(side === N.me ? "gets your king to safety" : "gets the king to safety");
-  if (m.captured) facts.push(prevTo != null && prevTo === to ? "takes back" : "takes " + N.pieceOn(b0, m.flags.indexOf("e") >= 0 ? to + (side === "w" ? -8 : 8) : to));
+  // Taken straight back, so what the piece attacks or threatens from there doesn't matter.
+  const traded = m.captured && XV[m.captured] <= XV[m.piece] && leastAttacker(b1, to, opp) >= 0;
+  if (m.captured) facts.push(prevTo != null && prevTo === to ? "takes back" : traded && m.captured === m.piece ? "trades " + PNAME[m.piece] + "s" : "takes " + N.pieceOn(b0, m.flags.indexOf("e") >= 0 ? to + (side === "w" ? -8 : 8) : to));
   if (c.in_check()) facts.push("gives check");
+  if (traded) return facts;
   const att = [];
   for (const s of xAttacks(b1, to)) {
     const q = b1[s]; if (!q || pcColor(q) !== opp || q.toLowerCase() === "k") continue;
@@ -2915,6 +2918,14 @@ function patternTail(kind) {
    line before the move (for great and brilliant moves, the line that starts with the move itself).
    Returns { brief, html, figs }: brief is one line for the phone's coach strip; figs are the pictures
    the pattern words open ({ base: review ply, line: moves from there, k, arrows }). */
+// What a move cost when nothing changed hands, by the mover's chances before and after it: from +7 to +2 you're
+// still winning, so "it gives them the better game" would be wrong.
+function costWords(b, a, N, mover) {
+  const opp = otherSide(mover);
+  if (a >= .58) return "it gives back " + (b - a > (b - .5) / 2 ? "most" : "part") + " of " + N.whose(mover) + " advantage";
+  if (a > .42) return b >= .58 ? N.whose(mover) + " advantage is gone and the game is about even" : a >= .5 ? "it gives away a small edge" : "it gives " + N.who(opp) + " a small edge";
+  return b < .42 ? "it makes " + N.whose(opp) + " advantage bigger" : "it gives " + N.who(opp) + " the better game";
+}
 function explainMove(g, i, r, ev, ref, best) {
   const mover = moverAt(g, i), opp = otherSide(mover), N = xNames(g.me || "-"), figs = [], played = g.moves[i];
   const e0 = ev[i], e1 = ev[i + 1], cls = r ? r.cls : "";
@@ -2941,6 +2952,10 @@ function explainMove(g, i, r, ev, ref, best) {
     return { brief: bWins ? upFirst(winsBrief(B)) + "." : cls === "great" ? "The only move that keeps your chances." : "A sound sacrifice.", html: say.join(" "), figs, A, B };
   }
   const bestWhy = bWins ? winText(B, "It") : (() => { const f = bestUci ? quietFacts(g.fens[i], bestUci, N) : []; return f.length ? "It " + joinFacts(f) + "." : ""; })();
+  if (e1 && e1.draw && new Chess(g.fens[i + 1]).in_stalemate()) {
+    say.push("It’s stalemate: " + N.who(opp) + (opp === N.me ? " have" : " has") + " no legal move and the king isn’t in check, so the game is a draw.", (bWins ? bTag + " was better (" + evB + "). " : "") + bestWhy);
+    return { brief: "Stalemate: the game is a draw.", html: say.join(" "), figs, A, B, bestWhy, aWins, bWins };
+  }
   if (cls === "miss") {
     const prev = i > 0 ? g.moves[i - 1] : null;
     say.push(prev ? (g.me === opp ? "Your " : sideName(opp) + "’s ") + "last move, <b>" + esc(moveLabel(g, i - 1)) + "</b>, was a mistake, and " + bTag + " punishes it (" + evB + ")." : bTag + " was the move (" + evB + ").");
@@ -2986,7 +3001,7 @@ function explainMove(g, i, r, ev, ref, best) {
     else if (promo >= 0) say.push("It lets " + N.whose(opp) + " " + A.L.plies[promo].m.from[0] + "-pawn run through to promote: " + xLineHtml(A.L, promo) + ".");
     else if (A && A.L.plies.length) {
       const f = quietFacts(A.L.fen, A.L.plies[0].uci, N, played.captured ? sqIdx(played.to) : null), n = Math.min(A.L.plies.length - 1, 3);
-      say.push("Nothing is lost right away, but it gives " + N.who(opp) + " the better game" + (f.length ? ": <b>" + esc(xMoveText(A.L.plies, 0)) + "</b> " + joinFacts(f) : "") + ". The best reply is " + xLineHtml(A.L, n) + ".");
+      say.push("Nothing is lost right away, but " + costWords(epFor(e0, mover), epFor(e1, mover), N, mover) + (f.length ? ": <b>" + esc(xMoveText(A.L.plies, 0)) + "</b> " + joinFacts(f) : "") + "." + (n || !f.length ? " The best reply is " + xLineHtml(A.L, n) + "." : ""));
     }
     const q = bQuiet(); if (q) say.push(q);
     brief = noBack ? "Doesn\u2019t take back on " + prevMv.to + "." : promo >= 0 ? "Lets " + N.whose(opp) + " pawn promote." : bestSan ? bestLbl + " was stronger (" + evB + ")." : "";

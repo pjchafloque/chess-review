@@ -49,7 +49,8 @@ function pageCode() {
 
 function fnv(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
-function main() {
+// The page's functions, ready to use outside the page (tests/words.js uses them too).
+function page() {
   const ctx = { Chess, console, Math, JSON, Object, Array, Map, Set, String, Number, Promise, Error, RegExp };
   ctx.S = { analyses: {}, games: [], user: USER, depth: 14 };
   ctx.esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -57,7 +58,26 @@ function main() {
   ctx.store = { get: (k, d) => d, set() {} };
   vm.createContext(ctx);
   vm.runInContext(pageCode() + "\n;globalThis.__x = { lexGame, replay, expandEval, gradeAt, epFor, moverAt, explainMove, moveTactics, GRADE_INACC };", ctx, { filename: "index.html" });
-  const x = ctx.__x;
+  return { ctx, x: ctx.__x };
+}
+// One stored game with its review, in the shape the page's functions expect; null when it can't be read.
+function readGame(ctx, x, e, a) {
+  let g;
+  try { g = x.lexGame(e.pgn); } catch (err) { return null; }
+  const h = g.headers, white = (h.White || "").toLowerCase(), black = (h.Black || "").toLowerCase();
+  const me = white === USER ? "w" : black === USER ? "b" : null;
+  if (!me) return null;
+  x.replay(g);
+  Object.defineProperty(g, "moves", { get() { return this._moves; } });
+  Object.defineProperty(g, "fens", { get() { return this._fens; } });
+  Object.assign(g, { id: e.id, me, start: h.FEN ? h.FEN.split(" ")[1] : "w", nply: g.tokens.length, white: h.White || "White", black: h.Black || "Black" });
+  const ev = a.e.map(x.expandEval);
+  ctx.S.analyses[e.id] = { v: a.v, depth: a.d, evals: ev, pv: a.p || null, ref: a.r || null, book: a.b != null ? a.b : null, bookNames: a.bn || null };
+  return { g, ev, me };
+}
+
+function main() {
+  const { ctx, x } = page();
 
   const games = JSON.parse(fs.readFileSync(path.join(ROOT, "data/games.json"), "utf8")).games || [];
   const an = JSON.parse(fs.readFileSync(path.join(ROOT, "data/analysis.json"), "utf8"));
@@ -73,17 +93,8 @@ function main() {
     if (!a || !a.e || (a.v || 1) < 2) continue;           // only Stockfish 19 reviews (they have the lines)
     const fp = fnv(JSON.stringify([VERSION, a.v, a.d, a.b, a.e, a.p, a.r]));
     if (old.games[e.id] && old.games[e.id].f === fp) { out.games[e.id] = old.games[e.id]; kept++; continue; }
-    let g;
-    try { g = x.lexGame(e.pgn); } catch (err) { continue; }
-    const h = g.headers, white = (h.White || "").toLowerCase(), black = (h.Black || "").toLowerCase();
-    const me = white === USER ? "w" : black === USER ? "b" : null;
-    if (!me) continue;
-    x.replay(g);
-    Object.defineProperty(g, "moves", { get() { return this._moves; } });
-    Object.defineProperty(g, "fens", { get() { return this._fens; } });
-    Object.assign(g, { id: e.id, me, start: h.FEN ? h.FEN.split(" ")[1] : "w", nply: g.tokens.length, white: h.White || "White", black: h.Black || "Black" });
-    const ev = a.e.map(x.expandEval);
-    ctx.S.analyses[e.id] = { v: a.v, depth: a.d, evals: ev, pv: a.p || null, ref: a.r || null, book: a.b != null ? a.b : null, bookNames: a.bn || null };
+    const r0 = readGame(ctx, x, e, a); if (!r0) continue;
+    const { g, ev, me } = r0;
     const m = [], c = COUNTED.map(() => 0);
     for (let i = 0; i < Math.min(g.nply, g._moves.length); i++) {
       if (x.moverAt(g, i) !== me || !ev[i] || !ev[i + 1]) continue;
@@ -104,4 +115,5 @@ function main() {
   fs.writeFileSync(OUT, JSON.stringify(out));
   console.log("tactics.json: " + Object.keys(out.games).length + " games (" + done + " worked out, " + kept + " unchanged), " + moves + " moves tagged, " + errors + " errors, " + ((Date.now() - t0) / 1000).toFixed(1) + " s");
 }
-main();
+module.exports = { ROOT, page, readGame };
+if (require.main === module) main();
