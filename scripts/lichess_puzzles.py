@@ -16,6 +16,8 @@ Kept: rating deviation under 100 (the rating has settled), popularity 80 or more
 which weeds out broken puzzles) and 200+ plays. Reservoir sampling seeded with the month: a rerun in the
 same month keeps the same puzzles, next month's run brings new ones.
 
+--games <file> also saves which game each kept puzzle comes from, {id: game id}, for scripts/lichess_before.py.
+
 Usage: curl -fsSL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc |
          python scripts/lichess_puzzles.py --out data/lichess
 """
@@ -40,12 +42,13 @@ def main():
     ap.add_argument("--min-popularity", type=int, default=80)
     ap.add_argument("--min-plays", type=int, default=200)
     ap.add_argument("--min-rows", type=int, default=1_000_000)   # fewer means the download broke off
+    ap.add_argument("--games", default="")
     ap.add_argument("--month", default=time.strftime("%Y-%m", time.gmtime()))
     a = ap.parse_args()
 
     src = open(a.file, newline="", encoding="utf-8") if a.file else io.TextIOWrapper(sys.stdin.buffer, encoding="utf-8", newline="")
     rng = random.Random("lichess-puzzles " + a.month)
-    keep, seen, rows = {}, {}, 0
+    keep, seen, rows, game = {}, {}, 0, {}
     t0 = time.time()
     for r in csv.reader(src):
         if not r or r[0] == "PuzzleId":
@@ -61,12 +64,16 @@ def main():
         n = seen[band] = seen.get(band, 0) + 1
         res = keep.setdefault(band, [])
         item = [pid, fen, moves, rating, themes]
+        url = r[8] if len(r) > 8 else ""   # https://lichess.org/<game id>/black#48
         if len(res) < a.per_band:
             res.append(item)
+            game[pid] = url
         else:
             j = rng.randrange(n)
             if j < a.per_band:
+                del game[res[j][0]]
                 res[j] = item
+                game[pid] = url
         if rows % 1_000_000 == 0:
             print(f"{rows:,} rows, {sum(seen.values()):,} kept so far, {time.time() - t0:.0f} s", flush=True)
 
@@ -87,6 +94,9 @@ def main():
         json.dump({"v": 1, "month": a.month, "rows": rows, "low": LOW, "high": HIGH, "perBand": a.per_band,
                    "filters": {"maxRd": a.max_rd, "minPopularity": a.min_popularity, "minPlays": a.min_plays},
                    "bands": bands}, fh, separators=(",", ":"))
+    if a.games:
+        with open(a.games, "w", encoding="utf-8") as fh:
+            json.dump({p: u.split("lichess.org/")[1][:8] for p, u in game.items() if "lichess.org/" in u}, fh)
     print(f"{rows:,} puzzles read, {sum(seen.values()):,} passed the filters, "
           f"{sum(b['n'] for b in bands.values()):,} kept in {len(bands)} bands ({time.time() - t0:.0f} s)")
     for band, b in bands.items():
