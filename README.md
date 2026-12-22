@@ -27,6 +27,10 @@ Personal chess.com game review: https://pjchafloque.github.io/chess-review/
   sides from any point of a puzzle, with Stockfish. `.github/workflows/lichess-puzzles.yml` samples about
   1,000 well-tested puzzles per 100 rating points every month (`scripts/lichess_puzzles.py`) into
   `data/lichess/`; the page loads only the bands of the level you pick.
+- Blind tactics (phones, in Practice) hides the last 1 to 8 moves before a puzzle: you read them, picture the
+  position and solve it on a board that stays behind. The idea is from Listudy (https://listudy.org). The puzzles
+  are about 100 points under your newest rapid rating, 200 at most. The same job keeps the moves before each puzzle
+  (`scripts/lichess_before.py`, `data/lichess/b*.json`), which it gets from the Lichess games they come from.
 - Two older sets from your own games, Win and Defend, have been hidden since December 5, 2026, and the updater
   stopped making them on December 22. Their code is still in the page, and the updater's part is in git
   before that date (`find_puzzles` in `scripts/update.py`).

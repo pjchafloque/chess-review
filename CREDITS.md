@@ -28,7 +28,9 @@ PChess is built on other people's work. This page lists what it uses, who made i
   (https://github.com/lichess-org/chess-openings, CC0) merged with eco.json
   (https://github.com/hayatbiralem/eco.json, MIT, license text below).
 - **Lichess puzzles** (`data/lichess/`): sampled from the Lichess puzzle database
-  (https://database.lichess.org/#puzzles, CC0).
+  (https://database.lichess.org/#puzzles, CC0). The moves before each puzzle come from its game on Lichess, through
+  the Lichess API (https://lichess.org/api).
+- **Blind tactics** follows the exercise of the same name on Listudy (https://listudy.org). No Listudy code is used.
 - **Opponents' moves in the Openings book** (`data/lichess-sample.json`): sampled from the Lichess game
   database (https://database.lichess.org, CC0).
 - **Your games**: downloaded from chess.com's public API (https://www.chess.com/news/view/published-data-api).
