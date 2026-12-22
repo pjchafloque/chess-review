@@ -7147,7 +7147,7 @@ function renderPunishCard(meta) {
 
   engine.init().then(() => {
     $("engine").dataset.state = "ready"; $("engineText").textContent = engine.name + " ready";
-    $("engine").title = engine.v >= 2 ? "Stockfish 19 Lite, running in this browser. The website's own reviews use full Stockfish 19 at depth 18." : "This browser couldn't run Stockfish 19, so it's using Stockfish 10.";
+    $("engine").title = "Stockfish 19 Lite, running in this browser. The website's own reviews use full Stockfish 19 at depth 18.";
     if (view === "openings") updateOpeningEval();     // ask before the review queue so the bar fills quickly
     if (S.sel) enqueue(S.sel, true);
     pump();                                       // games queued while Stockfish was loading
