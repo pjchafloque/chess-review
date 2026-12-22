@@ -1,7 +1,7 @@
 // One pass through the whole site, on an iPhone and on a laptop: every tab opens, the main thing in each tab
 // works, nothing throws, and the page never gets wider than the screen.
 "use strict";
-const { serve, open, tab, sideways, play, test, run } = require("./lib.js");
+const { serve, open, tab, sideways, cut, play, test, run } = require("./lib.js");
 let site;
 const until = (page, fn, arg, ms = 20000) => page.waitForFunction(fn, arg, { timeout: ms });
 
@@ -15,7 +15,7 @@ for (const device of ["iphone", "laptop"]) {
   test(device + ": Game review", async t => {
     const page = await open(site, "", { device });
     t.ok(await page.locator("#insight .ttl").textContent(), "the newest game opens on its summary");
-    await check(t, page, "summary");
+    await check(t, page, "summary"); if (phone) t.same(await cut(page, "#cbTtl, #cbBrief"), [], "the strip's text fits: summary");
     if (phone) await page.click("#gamesBtn");
     // A loss with a blunder in it: open it and go to the blunder.
     await page.locator('#games .game:has(.res.L)').first().click();
@@ -57,6 +57,7 @@ for (const device of ["iphone", "laptop"]) {
     await until(page, () => window.__lp.L.pool); await check(t, page, "before Start");
     await page.click("#lGoBtn");
     await until(page, () => window.__lp.L.status === "solving" && !window.__lp.L.intro);
+    if (phone) t.same(await cut(page, "#cbTtl, #cbBrief"), [], "the strip's text fits: a puzzle");
     await page.click("#tHint"); t.ok(await L(L => !!L.hint), "Hint points at a piece");
     for (let k = 0; k < 8 && !(await L(L => L.status === "solved")); k++) {
       await until(page, () => window.__lp.L.status === "solving"); await play(page, "tboard", await L(L => L.p.moves[L.step]));
@@ -68,7 +69,7 @@ for (const device of ["iphone", "laptop"]) {
     await page.click("#tTry"); t.ok(await L(L => !!L.x), "Try moves opens"); await check(t, page, "Try moves"); await page.click("#lxDone");
     await page.locator('[data-lmode="60"]').click(); await page.click("#lGoBtn");
     await until(page, () => window.__lp.L.run && window.__lp.L.run.end);
-    await check(t, page, "a timed run"); await page.click("#tNext"); t.ok(await L(L => L.run.stopped), "Stop ends the run");
+    await check(t, page, "a timed run"); if (phone) t.same(await cut(page, "#cbTtl, #cbBrief"), [], "the strip's text fits: a timed run"); await page.click("#tNext"); t.ok(await L(L => L.run.stopped), "Stop ends the run");
     await page.click("#lGoBtn"); await until(page, () => window.__lp.L.run && window.__lp.L.run.end && window.__lp.L.status === "solving" && !window.__lp.L.intro);
     for (let k = 0; k < 8 && !(await L(L => L.run.solved)); k++) { await until(page, () => window.__lp.L.status === "solving" && !window.__lp.L.intro); await play(page, "tboard", await L(L => L.p.moves[L.step])); await page.waitForTimeout(350); }
     await page.evaluate(() => { window.__lp.L.run.end = Date.now() + 200; }); await until(page, () => window.__lp.L.run && window.__lp.L.run.over);
@@ -80,7 +81,7 @@ for (const device of ["iphone", "laptop"]) {
   test(device + ": Openings", async t => {
     const page = await open(site, "#openings", { device });
     const O = fn => page.evaluate("(" + fn + ")(window.__op)");
-    await until(page, () => window.__op.BK.data); await check(t, page, "the tab");
+    await until(page, () => window.__op.BK.data && !document.getElementById("oNext").disabled); await check(t, page, "the tab"); if (phone) t.same(await cut(page, "#cbTtl"), [], "the strip's title fits: Openings");
     await page.click("#oNext");
     for (let k = 0; k < 3; k++) {
       await until(page, () => window.__op.O.status === "mine");
@@ -95,6 +96,7 @@ for (const device of ["iphone", "laptop"]) {
       await until(page, () => !document.querySelector('#omodes [data-mode="punish"]').disabled);
       await page.locator('#omodes [data-mode="punish"]').click();
       await until(page, () => window.__op.O.status === "solving");
+      if (phone) t.same(await cut(page, "#cbTtl"), [], "the strip's title fits: Punish");
       for (let k = 0; k < 8 && (await O(o => o.O.status)) !== "done"; k++) {
         await until(page, () => ["solving", "done"].includes(window.__op.O.status));
         await play(page, "oboard", await O(o => o.O.pline[o.O.pstep])); await page.waitForTimeout(100);
