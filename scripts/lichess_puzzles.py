@@ -27,6 +27,7 @@ import io
 import json
 import os
 import random
+import re
 import sys
 import time
 
@@ -64,7 +65,7 @@ def main():
         n = seen[band] = seen.get(band, 0) + 1
         res = keep.setdefault(band, [])
         item = [pid, fen, moves, rating, themes]
-        url = r[8] if len(r) > 8 else ""   # https://lichess.org/<game id>/black#48
+        url = r[8] if len(r) > 8 else ""   # https://lichess.org/game/<game id>/black#48; without "game/" in older files
         if len(res) < a.per_band:
             res.append(item)
             game[pid] = url
@@ -96,7 +97,8 @@ def main():
                    "bands": bands}, fh, separators=(",", ":"))
     if a.games:
         with open(a.games, "w", encoding="utf-8") as fh:
-            json.dump({p: u.split("lichess.org/")[1][:8] for p, u in game.items() if "lichess.org/" in u}, fh)
+            ids = {p: re.search(r"lichess\.org/(?:game/)?([A-Za-z0-9]{8})(?![A-Za-z0-9])", u) for p, u in game.items()}
+            json.dump({p: m[1] for p, m in ids.items() if m}, fh)
     print(f"{rows:,} puzzles read, {sum(seen.values()):,} passed the filters, "
           f"{sum(b['n'] for b in bands.values()):,} kept in {len(bands)} bands ({time.time() - t0:.0f} s)")
     for band, b in bands.items():

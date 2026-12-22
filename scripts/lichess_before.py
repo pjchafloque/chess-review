@@ -93,6 +93,8 @@ def main():
         for g in fetch(ids[i:i + BATCH]):
             if g.get("variant", "standard") == "standard":
                 san[g["id"]] = g.get("moves", "").split()
+        if not san:
+            sys.exit("Lichess sent no games. Nothing written.")
         print(f"{len(san):,} of {len(ids):,} games, {time.time() - t0:.0f} s", flush=True)
         time.sleep(1)
     out = {}
