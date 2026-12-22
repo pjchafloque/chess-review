@@ -49,16 +49,43 @@ for (const device of ["laptop", "iphone"]) test(device + ": a pawn that reaches 
   t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
 });
 
+// A legal move for the side to play in Play it out, not a promotion.
+const anyMove = page => page.evaluate(() => { const m = new Chess(window.__lp.X.fen).moves({ verbose: true }).find(m => !m.promotion); return m.from + m.to; });
+const X = (page, fn) => page.evaluate("(" + fn + ")(window.__lp.X)");
+
+for (const device of ["laptop", "iphone"]) test(device + ": Play it out with the clock", async t => {
+  const page = await open(site, "#insights", { device }); await until(page, () => document.getElementById("engine").dataset.state === "ready", null, 40000);
+  // A game he lost on time, where the clock version starts earlier than the other one.
+  const id = await page.evaluate(() => { const { S, slipOf, timeLeft } = window.__lp; return [...document.querySelectorAll("#insSlip [data-iplay]")].map(b => b.dataset.iplay).find(id => { const g = S.games.find(g => g.id === id), sl = slipOf(g); return sl.cstart >= 0 && sl.cstart < sl.start && timeLeft(g, sl.cstart) > 10; }); });
+  t.ok(id, "there's a game to try it on"); await page.locator('#insSlip [data-iplay="' + id + '"]').click(); await until(page, () => window.__lp.X.on);
+  const g = await page.evaluate(id => { const { S, slipOf, timeLeft, X } = window.__lp, g = S.games.find(g => g.id === id), sl = slipOf(g); return { c: sl.cstart, s: sl.start, left: timeLeft(g, sl.cstart), ply: X.ply, clk: X.play.clk.left / 1000 }; }, id);
+  t.same([g.ply, g.clk], [g.c, g.left], "it starts where he first got there, with the time he had"); t.ok(await page.locator("#pclock").isVisible(), "the clock shows"); t.same(await page.locator("#bNext").isVisible(), false, "the move buttons are gone");
+  await page.waitForTimeout(700); t.same(await X(page, X => X.play.clk.left / 1000), g.left, "the first move is free");
+  t.ok(await page.evaluate(() => { const c = document.getElementById("pclock").getBoundingClientRect(), b = document.getElementById("board").getBoundingClientRect(); return b.top >= 0 && c.bottom <= innerHeight; }), "the whole board and the clock are on the screen");
+  const s = await require("./lib.js").sideways(page); t.ok(!s, s);
+  await play(page, "board", await anyMove(page)); t.same(await X(page, X => X.play.clk.run), 0, "it doesn't run while Stockfish thinks");
+  await until(page, () => window.__lp.X.play.clk.run || window.__lp.X.play.over); t.same(await page.locator('#insight [data-act="pundo"]').count(), 0, "no Undo with the clock on");
+  if (!(await X(page, X => !!X.play.over))) {
+    await page.waitForTimeout(600); const a = await page.locator("#pclock b").textContent(); await play(page, "board", await anyMove(page)); const left = await X(page, X => X.play.clk.left / 1000);
+    t.ok(left < g.left - .5 && left > g.left - 6, "thinking takes time off (" + g.left + " to " + left + ", shown " + a + ")"); await until(page, () => window.__lp.X.play.clk.run || window.__lp.X.play.over);
+    if (!(await X(page, X => !!X.play.over))) {
+      await page.evaluate(() => { const c = window.__lp.X.play.clk; c.left = 900; c.run = Date.now(); }); await until(page, () => /Out of time/.test(document.querySelector("#insight .ttl").textContent));
+      t.same(await X(page, X => [X.play.over.res, X.play.over.how]), ["lost", "time"], "running out loses"); t.same(await page.evaluate(id => { const r = window.__lp.store.get("slip", {})[id]; return [r.t, r.w || 0]; }, id), [1, 0], "it counts as a try");
+      const f = await X(page, X => X.fen); await play(page, "board", await anyMove(page)); t.same(await X(page, X => X.fen), f, "no more moves after that");
+    }
+  }
+  await page.evaluate(() => document.querySelector('#insight [data-act="prestart"]').click()); t.same(await X(page, X => [X.play.clk.left / 1000, X.hist.length]), [g.left, 0], "Start again gives the time back");
+  await page.evaluate(() => document.querySelector('#insight [data-act="pclock"][data-on="0"]').click()); t.same(await X(page, X => [X.play.clk, X.ply]), [null, g.s], "Off starts from the last winning position"); t.ok(await page.locator("#bNext").isVisible(), "and the move buttons are back");
+  await tab(page, "insights"); await tab(page, "review"); t.same(await page.evaluate(() => [document.body.classList.contains("playclk"), window.__lp.store.get("playClock")]), [false, false], "leaving ends it, and the choice is remembered");
+  t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
+});
+
 test("Play it out: Stockfish answers, Undo, Start again, Back to the game", async t => {
-  const page = await open(site, "#insights"); await until(page, () => document.getElementById("engine").dataset.state === "ready", null, 40000);
+  const page = await open(site, "#insights", { storage: { "gr.playClock": false } }); await until(page, () => document.getElementById("engine").dataset.state === "ready", null, 40000);
   await page.locator("#insSlip [data-iplay]").first().click(); const ttl = () => page.locator("#insight .ttl").textContent();
   const mine = () => until(page, () => /Your move|You won|won it back|Draw|draw|mate/i.test(document.querySelector("#insight .ttl").textContent)); await mine();
   const place = () => page.evaluate(() => [...document.querySelectorAll("#board .sq")].map(s => s.dataset.sq + (s.querySelector(".pc:not(.fading)") ? s.querySelector(".pc:not(.fading)").className.replace(/pc|moving/g, "").trim() : "")).sort().join()), start = await place();
-  const mv = await page.evaluate(() => {   // any legal move, from what the board shows
-    const b = document.getElementById("board"), rows = [];
-    for (let r = 8; r >= 1; r--) { let s = "", gap = 0; for (const f of "abcdefgh") { const pc = b.querySelector('[data-sq="' + f + r + '"] .pc'); if (!pc) { gap++; continue; } const k = pc.className.match(/\b([wb])([kqrbnp])\b/); if (gap) { s += gap; gap = 0; } s += k[1] === "w" ? k[2].toUpperCase() : k[2]; } rows.push(s + (gap || "")); }
-    const m = new Chess(rows.join("/") + " " + b.dataset.turn + " - - 0 1").moves({ verbose: true }).find(m => !m.promotion); return m.from + m.to;
-  });
+  const mv = await anyMove(page);
   await play(page, "board", mv); await until(page, () => document.querySelectorAll('#insight [data-act="pundo"]').length === 1); await mine();
   t.ok(await place() !== start, "the position moved on"); await until(page, () => (document.querySelector("#insight .xmoves").textContent.match(/[a-h][1-8]|O-O/g) || []).length >= 2); t.ok(true, "Stockfish answered: " + await ttl());
   await page.locator('#insight [data-act="pundo"]').click(); await page.waitForTimeout(300); t.same(await place(), start, "Undo goes back to your move");

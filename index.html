@@ -576,6 +576,13 @@ body:has(.rsdlg[open]) { overflow: hidden; }
 .controls .btn { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--chip); color: var(--ink); }
 @media (hover: hover) { .controls .btn:hover { background: var(--surface-3); } .mv:hover { background: var(--surface-3); } }
 .controls .btn svg { width: 20px; height: 20px; display: block; }
+/* Play it out with the clock on (2026-12-22): your time takes the place of the move buttons, which do nothing then. */
+.pclock { display: flex; align-items: baseline; justify-content: center; gap: 10px; min-width: 220px; height: 44px; padding: 0 20px; border-radius: 12px; background: var(--chip); color: var(--muted); font-size: 14px; letter-spacing: -.016em; }
+.pclock[hidden] { display: none; }
+.pclock b { font-family: var(--f-display); font-size: 27px; font-weight: 600; line-height: 44px; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--muted); }
+.pclock.live b { color: var(--ink); }
+.pclock.low b { color: var(--c-blunder); }
+body.playclk #viewReview .controls .btn:not(.gamesbtn), body.playclk .tryhint { display: none; }
 
 .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .insight { border-radius: var(--radius); background: var(--surface-2); padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; min-height: 68px; }
@@ -1119,6 +1126,7 @@ html, button, .btn { touch-action: manipulation; }
   }
   #viewReview .controls .btn { width: auto; height: 46px; border-radius: 14px; }
   #viewReview .controls .btn svg { width: 22px; height: 22px; }
+  .pclock { grid-column: 1 / -1; min-width: 0; height: 46px; border-radius: 14px; }
   #viewReview .controls .btn.gamesbtn { position: absolute; top: 4px; right: 8px; z-index: 2; height: 34px; padding: 0 14px 0 11px; gap: 6px; border-radius: 999px; font-size: 15px; }
   #viewReview .controls .btn.gamesbtn svg { width: 18px; height: 18px; }
   #viewReview .game-head h2 { padding-right: 100px; overflow-wrap: anywhere; }   /* long usernames break instead of running under the button */
@@ -1323,6 +1331,7 @@ html, button, .btn { touch-action: manipulation; }
           <div class="board free" id="board"></div>
         </div>
         <div class="controls">
+          <div class="pclock" id="pclock" role="timer" aria-label="Your clock" hidden></div>
           <button class="btn gamesbtn" id="gamesBtn" type="button" aria-label="Your games" title="Your games"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><circle cx="4.6" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></svg><span>Games</span></button>
           <button class="btn" id="bStart" type="button" aria-label="First move" title="First move"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 5.5v13"/><path d="M18 6.2 9.6 12l8.4 5.8z" fill="currentColor"/></svg></button>
           <button class="btn" id="bPrev" type="button" aria-label="Previous move" title="Previous move"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button>
@@ -1511,7 +1520,7 @@ const store = {
    saved on a device, progress is also kept in one secret gist and merged both ways.
    meta[k] = { at: last local change, ep: last reset }. A newer reset wins outright; otherwise solved
    puzzles are unioned, openings keep the copy with more lines played, and settings take the newest. */
-const SYNC_KEYS = ["oseen", "oprog", "ocov", "olearn", "oclean", "opun", "ohold", "ocards", "onew", "ogame", "oset", "tprog", "tcur", "oside", "tMistakes", "tSkip", "tShort", "tFormat", "tOrder", "tset", "tcurD", "slip", "playElo", "lrange", "lmode", "lhist", "lruns"];
+const SYNC_KEYS = ["oseen", "oprog", "ocov", "olearn", "oclean", "opun", "ohold", "ocards", "onew", "ogame", "oset", "tprog", "tcur", "oside", "tMistakes", "tSkip", "tShort", "tFormat", "tOrder", "tset", "tcurD", "slip", "playElo", "playClock", "lrange", "lmode", "lhist", "lruns"];
 const SYNC_FILE = "pchess-progress.json", SYNC_DESC = "PChess progress (sync)";
 const sync = {
   timer: null, busy: false, again: false, state: "off", when: 0, err: "", onPulled: null,
@@ -3359,17 +3368,24 @@ const moveNo = (g, i) => (+(g.fens[i].split(" ")[5] || 1)) + (g.moves[i].color =
 const pct = x => Math.round(Math.max(0, Math.min(1, x)) * 100) + "%";
 const fmtSecs = t => t < 60 ? (t < 9.95 ? t.toFixed(1) : String(Math.round(t))) + "s" : Math.floor(t / 60) + ":" + String(Math.round(t % 60)).padStart(2, "0");
 function whoMoved(g, i) { const c = g.moves[i].color; return g.me === c ? "You" : (c === "w" ? g.white : g.black); }
-// Clock times from chess.com's [%clk] comments: seconds the mover spent on move i.
-function timeSpent(g, i) {
+// Clock times from chess.com's [%clk] comments: { clk: seconds left after each move, base, inc }, or null.
+function clocksOf(g) {
   if (g._clk === undefined) {
     g._clk = []; const re = /\[%clk\s+(\d+):(\d+):(\d+(?:\.\d+)?)\]/g; let m;
     while ((m = re.exec(g._src || ""))) g._clk.push(+m[1] * 3600 + +m[2] * 60 + +m[3]);
   }
   if (g._clk.length !== g.nply || g.tclass === "daily" || !g.headers.TimeControl) return null;
-  const [base, inc] = g.headers.TimeControl.split("+").map(Number); if (!base) return null;
-  const t = (i >= 2 ? g._clk[i - 2] : base) - g._clk[i] + (inc || 0);
+  const [base, inc] = g.headers.TimeControl.split("+").map(Number);
+  return base ? { clk: g._clk, base, inc: inc || 0 } : null;
+}
+// Seconds the mover spent on move i.
+function timeSpent(g, i) {
+  const c = clocksOf(g); if (!c) return null;
+  const t = (i >= 2 ? c.clk[i - 2] : c.base) - c.clk[i] + c.inc;
   return t >= 0 ? t : null;
 }
+// Seconds you had left at a position.
+function timeLeft(g, ply) { const c = g.me && clocksOf(g), i = moverAt(g, ply) === g.me ? ply - 2 : ply - 1; return !c ? null : i >= 0 ? c.clk[i] : c.base; }
 // Opening / middlegame / endgame, roughly like Lichess's divider: the middlegame starts once ten or fewer
 // pieces (not pawns or kings) are left, a back rank has thinned out, or after move 12 at the latest; the
 // endgame once six or fewer pieces are left.
@@ -3826,7 +3842,7 @@ function xEnter(mode, ply) {
   engine.stopLive(); B.sel = null; B.targets = [];
   Object.assign(X, { on: true, mode, ply, fig: null, start: g.fens[ply], hist: [], idx: 0, fen: g.fens[ply], res: null, resFen: "", token: X.token + 1,
     retry: mode === "retry" ? { i: ply, tries: 0, done: false, shown: false, checking: false, msg: null, hint: null, arrow: null } : null,
-    play: mode === "play" ? { side: g.me || g.fens[ply].split(" ")[1], elo: store.get("playElo", 2000), over: null, thinking: false, saved: false } : null });
+    play: mode === "play" ? { side: g.me || g.fens[ply].split(" ")[1], elo: store.get("playElo", 2000), clk: playClk(g, ply), over: null, thinking: false, saved: false } : null });
   { const e0 = (evalsFor(g) || [])[ply], a = S.analyses[g.id]; if (e0) xPut(g.fens[ply], Object.assign({}, e0, { depth: (a && a.depth) || BROWSER_DEPTH, own: true })); }
   if (mode === "explore") xAnalyse();
   renderAnalysis(); renderMovesCurrent();
@@ -3835,7 +3851,7 @@ function xEnter(mode, ply) {
 function xExit(quiet) {
   if (!X.on) return;
   X.auto.forEach(clearTimeout); X.auto = [];
-  X.on = false; X.retry = null; X.play = null; X.token++; X.atok++; engine.stopLive(); B.sel = null; B.targets = [];
+  X.on = false; X.retry = null; X.play = null; clkPaint(); X.token++; X.atok++; engine.stopLive(); B.sel = null; B.targets = [];
   const c = document.querySelector("#review canvas.confetti"); if (c) c.remove();
   if (!quiet) { renderAnalysis(); renderMovesCurrent(); }
 }
@@ -4071,6 +4087,46 @@ function showLine(i) {
 // Play it out: a position where you were winning (Insights' "Wins you let slip", or the game summary),
 // played on against Stockfish at the strength you pick. Your moves go on the board; Stockfish answers.
 // The eval bar is hidden while you play, so it's you against the position.
+// The clock (2026-12-22, his pick: most of the wins he lets slip are lost on time): on by default, it gives you the
+// time you really had in the game and stops while Stockfish thinks. Your first move is free. No Undo with it on.
+const playClockOn = () => store.get("playClock", true) !== false;
+const playStart = sl => playClockOn() && sl.cstart >= 0 ? sl.cstart : sl.start;
+function playClk(g, ply) {
+  const t = playClockOn() ? timeLeft(g, ply) : null;
+  return t == null ? null : { from: t, left: t * 1000, inc: clocksOf(g).inc * 1000, run: 0 };
+}
+const clkLeft = c => Math.max(0, c.left - (c.run ? Date.now() - c.run : 0));
+const clkText = ms => ms < 10000 ? (Math.floor(ms / 100) / 10).toFixed(1) : Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
+let clkT = null;
+function clkGo() {
+  const P = X.play, c = P && P.clk; if (!c || c.run || P.over || !X.hist.some(h => h.color === P.side)) return;
+  c.run = Date.now(); clearInterval(clkT); clkT = setInterval(clkTick, 50);
+}
+// Your move is on the board: stop the clock. False when the time had already run out.
+function clkStop() {
+  const c = X.play && X.play.clk; if (!c || !c.run) return true;
+  c.left = clkLeft(c); c.run = 0; clearInterval(clkT);
+  if (!c.left) { playFlag(); return false; }
+  c.left += c.inc; return true;
+}
+function clkTick() {
+  const P = X.on && X.mode === "play" && X.play, c = P && P.clk;
+  if (!c || !c.run) { clearInterval(clkT); return; }
+  if (!clkLeft(c)) { c.left = 0; c.run = 0; clearInterval(clkT); playFlag(); } else clkPaint();
+}
+function clkPaint() {
+  const P = X.on && X.mode === "play" && X.play, c = P && P.clk, el = $("pclock");
+  document.body.classList.toggle("playclk", !!c); el.hidden = !c; if (!c) return;
+  const ms = clkLeft(c), started = X.hist.some(h => h.color === P.side), html = "<b>" + clkText(ms) + "</b>" + (started ? "" : "<span>starts after your first move</span>");
+  el.className = "pclock" + (c.run ? " live" : "") + (ms < 10000 && started ? " low" : "");
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+// Out of time: lost, or a draw when Stockfish has too little left to mate you (chess.com's rule).
+function playFlag() {
+  const P = X.play, theirs = X.fen.split(" ")[0].replace(P.side === "w" ? /[^a-z]/g : /[^A-Z]/g, "").toLowerCase().replace("k", "");
+  P.over = { res: /[pqr]/.test(theirs) || theirs.length > 1 ? "lost" : "draw", how: "time" };
+  closePromo(null, true); B.sel = null; B.targets = []; playFinish();
+}
 const PLAY_LEVELS = [[1500, "1500"], [2000, "2000"], [2500, "2500"], [0, "Full"]];
 function playOut(g, ply) {
   if (!g || ply == null || ply >= g.fens.length) return;
@@ -4101,7 +4157,7 @@ function playEnded() {
 function playReply() {
   const P = X.play; if (!P || !X.on || X.mode !== "play") return;
   if (playEnded()) return playFinish();
-  if (X.fen.split(" ")[1] === P.side) { renderAnalysis(); return; }
+  if (X.fen.split(" ")[1] === P.side) { clkGo(); renderAnalysis(); return; }
   const tok = X.token, fen = X.fen;
   if (!engine.ready && engineFailed) { P.thinking = false; P.noEngine = true; renderAnalysis(); return; }
   if (!engine.ready) { P.thinking = true; renderAnalysis(); X.auto.push(setTimeout(() => { if (tok === X.token && X.on) { P.thinking = false; playReply(); } }, 600)); return; }
@@ -4114,7 +4170,7 @@ function playReply() {
       P.thinking = false;
       const u = r && r.best;
       if (u && u !== "(none)" && xPlay(u.slice(0, 2), u.slice(2, 4), u[4] || "q")) { if (playEnded()) return playFinish(); }
-      renderAnalysis();
+      clkGo(); renderAnalysis();
     }, Math.max(0, 420 - (Date.now() - t0)));
   });
 }
@@ -4141,23 +4197,25 @@ function playUndo() {
 function playRestart() {
   const P = X.play; if (!P) return;
   X.token++; X.auto.forEach(clearTimeout); X.auto = [];
-  X.hist = []; X.idx = 0; X.fen = X.start; P.over = null; P.saved = false; P.thinking = false; B.sel = null; B.targets = [];
+  X.hist = []; X.idx = 0; X.fen = X.start; P.over = null; P.saved = false; P.thinking = false; P.clk = playClk(S.sel, X.ply); B.sel = null; B.targets = [];
   playReply();
 }
 function renderPlay() {
   const g = S.sel, P = X.play, ins = $("insight"); ins.classList.add("retry");
   const startNo = +(X.start.split(" ")[5] || 1), adv = xEvalWords((evalsFor(g) || [])[X.ply], P.side);
-  const level = P.elo ? "about " + P.elo : "full strength";
+  const level = P.elo ? "about " + P.elo : "full strength", had = P.clk ? clkText(P.clk.from * 1000) : "", again = P.clk ? "Start again, or turn the clock off." : "";
   let ttl, det, cls, glyph;
   if (P.over) {
     const how = P.over.how;
-    if (P.over.res === "won") { ttl = "You won it"; cls = "best"; glyph = SVG.check; det = "Checkmate. That's the game you let slip, converted against Stockfish (" + level + ")."; }
-    else if (P.over.res === "lost") { ttl = "Stockfish won"; cls = "blunder"; glyph = SVG.x; det = "Checkmate against you. Undo your last move or start again."; }
-    else { ttl = "Draw by " + how; cls = "inacc"; glyph = "½"; det = "The win slipped away again. Undo a move or start again."; }
+    if (P.over.res === "won") { ttl = "You won it"; cls = "best"; glyph = SVG.check; det = "Checkmate" + (P.clk ? " with " + clkText(P.clk.left) + (P.clk.left < 10000 ? " seconds" : "") + " left" : "") + ". That's the game you let slip, converted against Stockfish (" + level + ")."; }
+    else if (how === "time") { ttl = P.over.res === "lost" ? "Out of time" : "Draw, out of time"; cls = P.over.res === "lost" ? "blunder" : "inacc"; glyph = P.over.res === "lost" ? SVG.x : "½";
+      const n = X.hist.filter(h => h.color === P.side).length; det = (P.over.res === "lost" ? "" : "Stockfish has too little left to mate you. ") + "You made " + n + " move" + (n === 1 ? "" : "s") + " in " + had + (P.clk.from < 10 ? " seconds" : "") + ". " + again; }
+    else if (P.over.res === "lost") { ttl = "Stockfish won"; cls = "blunder"; glyph = SVG.x; det = "Checkmate against you. " + (again || "Undo your last move or start again."); }
+    else { ttl = "Draw by " + how; cls = "inacc"; glyph = "½"; det = "The win slipped away again. " + (again || "Undo a move or start again."); }
   } else {
     cls = "great"; glyph = "▶";
     ttl = P.noEngine ? "Stockfish didn’t load" : P.thinking ? "Stockfish is thinking…" : "Your move";
-    det = "From move " + startNo + ", where you were " + (adv || "winning") + ". Win it against Stockfish (" + level + ").";
+    det = "From move " + startNo + ", where you were " + (adv || "winning") + (had ? " with " + had + (P.clk.from < 10 ? " seconds" : "") + " left" : "") + ". Win it against Stockfish (" + level + ").";
   }
   let mv = "";
   if (X.hist.length) {
@@ -4166,10 +4224,12 @@ function renderPlay() {
     mv = '<div class="xmoves">' + parts.join(" ") + '</div>';
   }
   const levels = '<div class="plevels" role="group" aria-label="Stockfish strength"><span>Stockfish</span>' + PLAY_LEVELS.map(([e, l]) => '<button type="button" class="pchip" data-act="plevel" data-elo="' + e + '" aria-pressed="' + (P.elo === e) + '">' + l + '</button>').join("") + '</div>';
-  const mine = X.hist.some(h => h.color === P.side);
+  const mine = !P.clk && X.hist.some(h => h.color === P.side), sl = slipOf(g), t0 = sl && sl.cstart >= 0 ? timeLeft(g, sl.cstart) : null;
+  const clock = t0 == null ? "" : '<div class="plevels" role="group" aria-label="Clock"><span>Clock</span>' + [[1, "Your time, " + clkText(t0 * 1000) + (t0 < 10 ? " s" : "")], [0, "Off"]].map(([v, l]) => '<button type="button" class="pchip" data-act="pclock" data-on="' + v + '" aria-pressed="' + (!!P.clk === !!v) + '">' + l + '</button>').join("") + '</div>';
   const btns = (mine ? '<button class="btn small" type="button" data-act="pundo">Undo</button>' : "") + (X.hist.length ? '<button class="btn small" type="button" data-act="prestart">Start again</button>' : "") + '<button class="btn small" type="button" data-act="back">Back to the game</button>';
-  ins.innerHTML = '<span class="ico ' + cls + '">' + glyph + '</span><div class="txt"><div class="ttl">' + esc("Play it out · " + ttl) + '</div><div class="det">' + esc(det) + '</div></div>' + mv + levels + '<div class="acts">' + btns + '</div>';
-  coach.set("review", { cls, glyph, title: "Play it out · " + ttl, brief: P.over ? det : P.thinking ? "You're playing " + sideName(P.side) + ". Stockfish (" + level + ") answers." : "You were " + (adv || "winning") + " here. Win it against Stockfish." });
+  ins.innerHTML = '<span class="ico ' + cls + '">' + glyph + '</span><div class="txt"><div class="ttl">' + esc("Play it out · " + ttl) + '</div><div class="det">' + esc(det) + '</div></div>' + mv + levels + clock + '<div class="acts">' + btns + '</div>';
+  coach.set("review", { cls, glyph, title: "Play it out · " + ttl, brief: P.over && P.over.how === "time" ? "You had " + had + (P.clk.from < 10 ? " s" : "") + ". Tap to start again." : P.over ? det : P.thinking ? "You're playing " + sideName(P.side) + ". Stockfish (" + level + ") answers." : "You were " + (adv || "winning") + (had ? " with " + had + (P.clk.from < 10 ? " s" : "") + " left. Win it." : " here. Win it against Stockfish.") });
+  clkPaint();
 }
 
 
@@ -4358,8 +4418,9 @@ $("insight").addEventListener("click", e => {
   else if (act === "pundo" && X.play) playUndo();
   else if (act === "prestart" && X.play) playRestart();
   else if (act === "plevel" && X.play) { X.play.elo = +b.dataset.elo; store.set("playElo", X.play.elo); renderPlay(); }
+  else if (act === "pclock" && X.play) { store.set("playClock", b.dataset.on === "1"); playOut(g, playStart(slipOf(g))); }   // each has its own starting position
   else if (act === "start") startReview();
-  else if (act === "playout") { const sl = slipOf(g); if (sl) playOut(g, sl.start); }
+  else if (act === "playout") { const sl = slipOf(g); if (sl) playOut(g, playStart(sl)); }
 });
 // Explore panel
 $("xpanel").addEventListener("click", e => {
@@ -4399,6 +4460,7 @@ BOARD_API.board = {
       if (nx && nx.from === from && nx.to === to && (nx.promotion || "") === (promo || nx.promotion || "")) { go(S.ply + 1); return; }
       xEnter("explore", S.ply);
     }
+    if (X.mode === "play" && !clkStop()) return;   // too late
     const m = xPlay(from, to, promo || "q"); if (!m) { renderAnalysis(); return; }
     if (X.mode === "retry") { renderAnalysis(); retryMove(m); }
     else if (X.mode === "play") { renderAnalysis(); playReply(); }
@@ -5753,7 +5815,7 @@ const LBOARD = {
 for (const [id, fn] of [["tHint", lHint], ["tShow", lShowSol], ["tPrev", lPrevBtn], ["tNext", lNextBtn]]) {
   const game = $(id).onclick; $(id).onclick = e => T.set === "lichess" ? fn() : game(e);
 }
-if (/[?&]debug\b/.test(location.search)) window.__lp = { L, store, lSeen };   // for tests
+if (/[?&]debug\b/.test(location.search)) window.__lp = { L, store, lSeen, X, S, slipOf, timeLeft };   // for tests
 
 /* ---------- the game summary (what a game opens on) ----------
    Opening a game shows its summary first, like chess.com's Game Review: the result, both accuracies, where
@@ -5792,7 +5854,9 @@ const fmtNum = n => n.toLocaleString("en-US");
 const userNum = (e, s) => s * e.num;            // eval from your side, in pawns (±10 for mate)
 // A win you let slip: you stood at +6 or better after one of your own moves and didn't win. start = the last
 // position, with you to move, where you were still +6 (that's where Play it out begins); turn = your move
-// after it that cost the most winning chance.
+// after it that cost the most winning chance. cstart = where Play it out begins with the clock on: the last
+// position often had a second or two left, so it goes back to where you first got to +6 and then stayed +3 or
+// better, or to your first +6 of the game if that still leaves under 10 seconds (-1 without clock times).
 function slipOf(g) {
   const a = S.analyses[g.id]; if (g.example || !g.me || !a || !isComplete(a, g)) return null;
   if (g._slipFor === a.evals) return g._slip;
@@ -5807,6 +5871,12 @@ function slipOf(g) {
   }
   if (peakPly < 0) return null;
   if (start < 0) start = peakPly < g.nply ? peakPly : -1;    // Stockfish moves first then
+  let cstart = start;
+  if (start >= 0 && moverAt(g, start) === me) {
+    for (let i = start - 2; i >= 0 && ev[i] && userNum(ev[i], s) >= 3; i -= 2) if (userNum(ev[i], s) >= 6) cstart = i;
+    if (timeLeft(g, cstart) < 10) for (let i = me === g.start ? 0 : 1; i < cstart; i += 2) if (ev[i] && userNum(ev[i], s) >= 6) { cstart = i; break; }
+  }
+  if (cstart >= 0 && timeLeft(g, cstart) == null) cstart = -1;
   // The slip: your costliest move from there on, if one cost 10+ points of winning chance. A game lost on
   // time (or abandoned) while still clearly ahead didn't slip on a move: it ran out of clock.
   let turn = -1, worst = GRADE_INACC - 1e-9;
@@ -5814,7 +5884,7 @@ function slipOf(g) {
   const pe = ev[peakPly], fin = ev[g.nply], how = endedHow(g);
   const stillUp = fin && !fin.mated && userNum(fin, s) >= 2 && (how === "time" || how === "abandoned") ? xEvalWords(fin, me) : "";
   if (stillUp) turn = -1;
-  return (g._slip = { peak, peakPly, peakTxt: pe.mate != null ? "mate in " + Math.abs(pe.mate) : "+" + Math.min(peak, 99).toFixed(1), start, turn, stillUp, startTxt: start >= 0 && ev[start] ? xEvalWords(ev[start], me) : "" });
+  return (g._slip = { peak, peakPly, peakTxt: pe.mate != null ? "mate in " + Math.abs(pe.mate) : "+" + Math.min(peak, 99).toFixed(1), start, cstart, turn, stillUp, startTxt: start >= 0 && ev[start] ? xEvalWords(ev[start], me) : "" });
 }
 function startReview() {
   const g = S.sel; if (!g) return;
@@ -5994,7 +6064,7 @@ function renderSlipCard(d) {
   h += '<ul class="ifacts">' + '<li><span>How they ended</span><span>' + ends.map(([k, l]) => fmtNum(d.ends[k]) + ' ' + l).join(" · ") + '</span></li>' +
     (tcs.length > 1 ? '<li><span>Format</span><span>' + tcs.slice(0, 3).map(([t, c]) => fmtNum(c) + ' ' + esc(t)).join(" · ") + '</span></li>' : "") +
     '<li><span>Won back against Stockfish</span><span>' + won + ' of ' + fmtNum(n) + '</span></li></ul>';
-  h += '<p class="inote">Play it out starts from the last position where you were still +6. You play on against Stockfish with the eval bar hidden, so it’s just you and the position.</p>';
+  h += '<p class="inote">Play it out puts you back where you were winning, with the time you had left, against Stockfish. You can turn the clock off there; then it starts from the last position where you were still +6.</p>';
   const show = INS.all.slip ? d.slips : d.slips.slice(0, 6);
   h += '<ul class="slist">' + show.map(({ g, sl }) => {
     const opp = g.me === "w" ? g.black : g.white, oppElo = g.me === "w" ? g.blackElo : g.whiteElo, r = rec[g.id];
@@ -6119,7 +6189,7 @@ $("viewInsights").addEventListener("click", e => {
   else if (t.dataset.ifam != null) { const k = INS.side + ":" + t.dataset.ifam; INS.fam = INS.fam === k ? null : k; renderOpeningCard(INS.data); }
   else if (t.dataset.imore) { INS.all[t.dataset.imore] = !INS.all[t.dataset.imore]; if (t.dataset.imore === "slip") renderSlipCard(INS.data); else renderOpeningCard(INS.data); }
   else if (t.dataset.itac) { INS.tacOpen = INS.tacOpen === t.dataset.itac ? null : t.dataset.itac; renderTacticCard(INS.data); }
-  else if (t.dataset.iplay) { const g = gOf(t.dataset.iplay), sl = g && slipOf(g); if (sl) { S.autoSel = null; playOut(g, sl.start); } }
+  else if (t.dataset.iplay) { const g = gOf(t.dataset.iplay), sl = g && slipOf(g); if (sl) { S.autoSel = null; playOut(g, playStart(sl)); } }
   else if (t.dataset.ireview) { const g = gOf(t.dataset.ireview), sl = g && slipOf(g); if (g) { location.hash = "#review"; S.autoSel = null; select(g); go(sl && sl.turn >= 0 ? sl.turn + 1 : 0); } }
   else if (t.dataset.igo) { const [id, ply] = t.dataset.igo.split(":"), g = gOf(id); if (g) { location.hash = "#review"; S.autoSel = null; select(g); go(+ply); } }
 });
