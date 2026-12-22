@@ -24,11 +24,9 @@ Personal chess.com game review: https://pjchafloque.github.io/chess-review/
   sides from any point of a puzzle, with Stockfish. `.github/workflows/lichess-puzzles.yml` samples about
   1,000 well-tested puzzles per 100 rating points every month (`scripts/lichess_puzzles.py`) into
   `data/lichess/`; the page loads only the bands of the level you pick.
-- Two more sets are made but hidden since December 5, 2026: Win and Defend, from your own games. Win has the
-  positions where exactly one move won and you missed it, by Lichess's puzzle-generator rules
-  (https://github.com/ornicar/lichess-puzzler), except that one-move puzzles stay and missed mates are shown
-  as "Mate in N". Defend has the positions where your opponent threatened something and exactly one move held.
-  The rules are above `puzzle_start` in `scripts/update.py`.
+- Two older sets from your own games, Win and Defend, have been hidden since December 5, 2026, and the updater
+  stopped making them on December 22. Their code is still in the page, and the updater's part is in git
+  before that date (`find_puzzles` in `scripts/update.py`).
 - `engine/` holds Stockfish.js 19 Lite (single-threaded WebAssembly, GPLv3), which the page runs in the
   browser for Retry, exploring your own moves, and games the website hasn't reviewed yet.
 - Book moves come from `scripts/openings.tsv`: the Lichess opening list

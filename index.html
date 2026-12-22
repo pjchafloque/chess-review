@@ -4632,9 +4632,10 @@ window.addEventListener("hashchange", () => {
 
 /* ---------- puzzles ----------
    A puzzle is a position from your games where exactly one move wins (Lichess's rules, worked out by the
-   website's updater with Stockfish 19: see "puzzles" in scripts/update.py). The analysis stores every
+   website's updater with Stockfish 19 until 2026-12-22). The analysis stores every
    one of them, found or missed, as a = { puz: {ply: [solution in UCI, ending with your move]} }, and the
    Defend set (exactly one move held) the same way in a.dpuz.
+   (Hidden since 2026-12-05. The updater stopped making them on 2026-12-22, so newer games have none.)
    The tab shows the ones you missed: your game move gave away 0.10 expected points or more (what the
    review calls a mistake or worse). Missing the same chance again on your next move counts once. */
 // Only the rated puzzles for now (2026-12-05, the user's request): the Win / Defend switch is hidden, its code kept.
