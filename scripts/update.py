@@ -145,7 +145,8 @@ def fetch_games(store):
         time.sleep(0.5)
     store["games"].sort(key=lambda g: g["key"], reverse=True)
     store["user"] = USER
-    store["updated"] = int(time.time())
+    if added or "updated" not in store:   # only when something changed, so a run with nothing new saves nothing
+        store["updated"] = int(time.time())
     print(f"{added} new games, {len(store['games'])} total")
     return added
 
@@ -594,26 +595,48 @@ def stale(a) -> bool:
     return (a or {}).get("v", 1) < ANALYSIS_VERSION
 
 
+def work_list(store, analysis):
+    """Everything there is to do, most useful first: [(kind, game id)], one job per game."""
+    order = [g["id"] for g in store["games"]]          # newest first
+    new = [gid for gid in order if gid not in analysis]
+    old = [gid for gid in order if gid in analysis and stale(analysis[gid])]
+    fresh = [gid for gid in order if gid in analysis and not stale(analysis[gid]) and analysis[gid].get("e")]
+    # one job per game, so two machines never write the same game (the merge keeps one copy of each)
+    lines, punish, cooks = [], [], []
+    for gid in fresh:
+        a = analysis[gid]
+        if a.get("pz") != PUZZLE_VERSION:
+            lines.append(gid)
+        elif a.get("qz") != PUNISH_VERSION:
+            punish.append(gid)
+        elif cook_due(a):
+            cooks.append(gid)
+    print(f"To do: {len(new)} new games, {len(old)} to re-review, {len(lines)} missing puzzle lines, "
+          f"{len(punish)} missing punish lines, {len(cooks)} to look for puzzles")
+    return [("review", gid) for gid in new] + [("lines", gid) for gid in lines] + \
+           [("punish", gid) for gid in punish] + [("cook", gid) for gid in cooks] + \
+           [("review", gid) for gid in old]
+
+
+def plan(store, analysis, added):
+    """For the workflow: how many review machines this run needs (one per game, up to MACHINES; none when
+    there's nothing to review) and whether there's anything to save."""
+    machines = min(int(os.environ.get("MACHINES", "19")), len(work_list(store, analysis)))
+    shards = list(range(max(1, machines)))   # GitHub wants at least one, even when the review jobs are skipped
+    out = f"shards={json.dumps(shards)}\nmachines={machines}\nsave={'true' if machines or added else 'false'}\n"
+    print(out, end="")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(out)
+
+
 def run_reviews(store, analysis, shard=0, shards=1, checkpoint=None):
     """Review games and add puzzle lines. With shards > 1, this machine only takes every
     shards-th job. Returns the ids it changed. checkpoint(changed) is called after every job,
     so a machine that gets stopped keeps what it finished."""
     by_id = {g["id"]: g for g in store["games"]}
-    order = [g["id"] for g in store["games"]]          # newest first
-    new = [gid for gid in order if gid not in analysis]
-    old = [gid for gid in order if gid in analysis and stale(analysis[gid])]
-    fresh = [gid for gid in order if gid in analysis and not stale(analysis[gid]) and analysis[gid].get("e")]
-    need_lines = [gid for gid in fresh if analysis[gid].get("pz") != PUZZLE_VERSION]
-    need_punish = [gid for gid in fresh if analysis[gid].get("qz") != PUNISH_VERSION and gid not in need_lines]
-    # one job per game, so two machines never write the same game (the merge keeps one copy of each)
-    need_cook = [gid for gid in fresh if cook_due(analysis[gid]) and gid not in need_lines and gid not in need_punish]
-    work = [("review", gid) for gid in new] + [("lines", gid) for gid in need_lines] + \
-           [("punish", gid) for gid in need_punish] + [("cook", gid) for gid in need_cook] + \
-           [("review", gid) for gid in old]
-    work = work[shard::shards]
-    print(f"Shard {shard + 1}/{shards}: {len(work)} jobs ({len(new)} new games, {len(old)} to re-review, "
-          f"{len(need_lines)} missing puzzle lines, {len(need_punish)} missing punish lines, "
-          f"{len(need_cook)} to look for puzzles overall)")
+    work = work_list(store, analysis)[shard::shards]
+    print(f"Shard {shard + 1}/{shards}: {len(work)} jobs")
     changed = set()
     if not work:
         return changed
@@ -701,12 +724,14 @@ def main():
     analysis = load(ANALYSIS_FILE, {})
 
     if mode in ("all", "fetch"):
+        added = 0
         try:
-            fetch_games(store)
+            added = fetch_games(store)
         except Exception as e:  # keep reviewing even if chess.com is down
             print("Could not download games:", e)
         save(GAMES_FILE, store)
         if mode == "fetch":
+            plan(store, analysis, added)
             return
 
     if mode == "review":

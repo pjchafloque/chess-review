@@ -1,15 +1,22 @@
 name: Update games
 
+# Every half hour one machine downloads new chess.com games and counts what there is to review. Usually that's
+# nothing and the run ends there, with no commit. Otherwise it starts one review machine per game (19 at most)
+# and saves the results.
+#
+# Why so often: GitHub starts scheduled runs late and skips some when it's busy, and says so in its docs. With a
+# run every 3 hours the gaps grew to 8 hours and more in December 2026. It also switches a schedule off after 60
+# days without repo activity, so the "keepalive" step commits something if that ever gets close.
 on:
   schedule:
-    - cron: "17 */3 * * *"   # every 3 hours
+    - cron: "11,41 * * * *"
   workflow_dispatch:         # "Run workflow" button on the Actions tab
     inputs:
       minutes:
         description: "Minutes each machine keeps reviewing (raise it to redo many games in one run, max 330)"
         default: "45"
 
-# Only the save job writes to the repo; the 20 download and review machines (which run a downloaded
+# Only the save job writes to the repo; the download and review machines (which run a downloaded
 # Stockfish binary) can only read it.
 permissions:
   contents: read
@@ -22,14 +29,18 @@ env:
   CHESS_USER: chaflox
   DEPTH: "18"          # Stockfish 19, two best lines per position
   PUZZLE_DEPTH: "18"
-  SHARDS: "19"
-  PYTHONUNBUFFERED: "1"  # show progress in the logs as it happens (a stopped machine keeps its log)         # GitHub's free plan runs 20 jobs at once; one stays free for Pages deploys
+  MACHINES: "19"         # at most; GitHub's free plan runs 20 jobs at once, and one stays free for Pages deploys
+  PYTHONUNBUFFERED: "1"  # show progress in the logs as it happens (a stopped machine keeps its log)
 
 jobs:
   fetch:
     name: Download new games
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      shards: ${{ steps.fetch.outputs.shards }}       # [0, 1, ...], one number per review machine
+      machines: ${{ steps.fetch.outputs.machines }}
+      save: ${{ steps.keepalive.outputs.save || steps.fetch.outputs.save }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,11 +49,20 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install chess==1.11.2
-      - name: Download from chess.com
+      - name: Download from chess.com and see what there is to review
+        id: fetch
         env:
           MODE: fetch
         run: python scripts/update.py
+      - name: Keepalive (a commit when the last one is over 50 days old)
+        id: keepalive
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 4320000 ]; then
+            python -c "import json,time; p='data/games.json'; s=json.load(open(p,encoding='utf-8')); s['updated']=int(time.time()); json.dump(s,open(p,'w',encoding='utf-8'),separators=(',',':'),ensure_ascii=False)"
+            echo "save=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/upload-artifact@v4
+        if: steps.fetch.outputs.save == 'true' || steps.keepalive.outputs.save == 'true'
         with:
           name: games
           path: data/games.json
@@ -51,12 +71,13 @@ jobs:
   review:
     name: Review games (machine ${{ matrix.shard }})
     needs: fetch
+    if: needs.fetch.outputs.machines != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+        shard: ${{ fromJSON(needs.fetch.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -94,6 +115,7 @@ jobs:
         env:
           MODE: review
           SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ needs.fetch.outputs.machines }}
           MAX_MINUTES: ${{ github.event.inputs.minutes || '45' }}
           OUT: part-${{ matrix.shard }}.json
         run: python scripts/update.py
@@ -108,7 +130,7 @@ jobs:
   save:
     name: Save results
     needs: [fetch, review]
-    if: always() && needs.fetch.result == 'success'
+    if: always() && needs.fetch.result == 'success' && needs.fetch.outputs.save == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
