@@ -45,6 +45,20 @@ test("a new device, then a return visit, then one new game", async t => {
   t.same(await note(page), ALL + 1 + " games, " + (ALL + 1) + " reviewed.", "without the website"); t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close(); await ctx.close();
 });
 
+test("a game saved here under its old link and again under its new one shows once", async t => {
+  for (const k in site.overrides) delete site.overrides[k];
+  const p = read("parts/" + LAST + ".json"), twin = p.games.slice(0, 3).map((g, i) => ({ id: "ltwin" + i, pgn: g.pgn.replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/9' + i + '"]') }));
+  site.overrides["data/parts/" + LAST + ".json"] = JSON.stringify({ h: "both", games: twin.concat(p.games), an: Object.assign({}, p.an, Object.fromEntries(twin.map((g, i) => [g.id, p.an[p.games[i].id]]))) });
+  site.overrides["data/parts/index.json"] = JSON.stringify({ v: 1, parts: Object.assign({}, INDEX.parts, { [LAST]: "both" }) });
+  // This device got them twice (as before the fix) and played one out under the copy that goes away.
+  let page = await open(site, "", { nowait: true, storage: { "gr.slip": { ltwin1: { t: 2, w: 1, d: 5 } } }, before: p => p.route("**/*", async r => { if (r.request().url() !== site.url + "?debug") return r.fallback(); const x = await r.fetch(); r.fulfill({ response: x, body: (await x.text()).replace("if (twins.length) dropTwins(twins);", "twins.length = 0;") }); }) });
+  await loaded(page); t.same(await note(page), ALL + 3 + " games, " + (ALL + 3) + " reviewed.", "before"); const ctx = page.context(); await page.close();
+  for (const k in site.overrides) delete site.overrides[k];
+  page = await open(site, "", { context: ctx, nowait: true }); await page.waitForFunction(n => document.getElementById("updateNote").textContent.startsWith(n + " games"), ALL, { timeout: 30000 });
+  await full(page); t.same(await page.evaluate(() => JSON.parse(localStorage.getItem("gr.slip"))[document.querySelectorAll("#games .game")[1].dataset.id]), { t: 2, w: 1, d: 5 }, "what was played out moved to the copy that stays");
+  t.same((await peek(page)).games, ALL, "games stored"); t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close(); await ctx.close();
+});
+
 test("games saved by the version before December 22 carry over", async t => {
   for (const k in site.overrides) delete site.overrides[k];
   let page = await open(site, "", { nowait: true }); await full(page); const ctx = page.context();

@@ -1855,6 +1855,12 @@ function splitPgn(text) {
   if (!text) return [];
   return text.split(/\n\s*\n(?=\s*\[)/).map(s => s.trim()).filter(Boolean);
 }
+// What tells a game apart however chess.com writes its link: when it started and who played. (In December 2026 the
+// links changed from numbers to long codes, and 129 games came in a second time as new ones.)
+function sameGame(pgn) {
+  const v = ["UTCDate", "UTCTime", "White", "Black"].map(t => (new RegExp("^\\[" + t + ' "([^"]+)"\\]', "m").exec(pgn) || [])[1]);
+  return v.every(Boolean) ? v.join("|").toLowerCase() : null;
+}
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
 // Headers and move list as text, no board replay (fast enough for a thousand games).
@@ -2075,12 +2081,13 @@ function importText(text) {
   const chunks = splitPgn(text);
   let added = 0, dup = 0, bad = 0;
   if (chunks.length && S.raw.some(e => e.example)) S.raw = S.raw.filter(e => !e.example);
-  const ids = new Set(S.raw.map(e => e.id)), fresh = [];
+  const ids = new Set(S.raw.map(e => e.id)), fresh = [], known = new Set(S.raw.map(e => sameGame(e.pgn)));
   for (const pgn of chunks) {
     let g; try { g = lexGame(pgn); } catch (e) { bad++; continue; }
     if (!g.tokens.length) { bad++; continue; }
     const id = g.headers.Link ? "l" + hash(g.headers.Link) : "p" + hash(pgn);
-    if (ids.has(id)) { dup++; continue; }
+    const k = sameGame(pgn); if (ids.has(id) || (k && known.has(k))) { dup++; continue; }
+    known.add(k);
     ids.add(id); S.raw.push({ id, pgn }); fresh.push(id); added++;
   }
   big.saveGames(fresh);
@@ -6124,12 +6131,29 @@ async function loadSiteData(onPart) {
   }
   return total;
 }
+function dropTwins(twins) {
+  const gone = new Map(twins.map(([e, id]) => [e.id, id])), slip = store.get("slip", {}), prog = store.get("tprog", {}); let s = 0, p = 0;
+  for (const [from, to] of gone) {
+    const a = slip[from], b = slip[to];
+    if (a && JSON.stringify(a) !== JSON.stringify(b)) { slip[to] = b ? { t: Math.max(a.t || 0, b.t || 0), w: Math.max(a.w || 0, b.w || 0), d: Math.max(a.d || 0, b.d || 0) } : a; s++; }
+  }
+  for (const id of Object.keys(prog)) { const [g, ply] = id.split(":"), to = gone.get(g); if (to && prog[to + ":" + ply] !== "solved") { prog[to + ":" + ply] = prog[id]; p++; } }
+  if (s) store.set("slip", slip); if (p) store.set("tprog", prog);
+  S.raw = S.raw.filter(e => !gone.has(e.id)); S.queue = S.queue.filter(id => !gone.has(id));
+  for (const id of gone.keys()) delete S.analyses[id];
+  big.saveGames([], {}, twins.map(([e]) => recKey(e)));
+}
 // The website's review replaces this browser's own unless this browser's is newer: a later analysis
 // version (v2 = Stockfish 19 with two lines per position), or the same version searched deeper.
 function mergeSite(site) {
   const changed = new Set();
   if (site.games.length) S.raw = S.raw.filter(e => !e.example);
-  const ids = new Set(S.raw.map(e => e.id));
+  const ids = new Set(S.raw.map(e => e.id)), mine = new Map();
+  for (const e of S.raw) { const k = sameGame(e.pgn); if (k) mine.set(k, (mine.get(k) || []).concat(e)); }
+  // The same game under another link: the website's copy stays, and what you did with yours moves over to it.
+  const twins = [];
+  for (const g of site.games) for (const e of mine.get(sameGame(g.pgn)) || []) if (e.id !== g.id) twins.push([e, g.id]);
+  if (twins.length) dropTwins(twins);
   for (const g of site.games) if (!ids.has(g.id)) { S.raw.push({ id: g.id, pgn: g.pgn }); ids.add(g.id); changed.add(g.id); }
   const same = (x, y) => JSON.stringify(x == null ? null : x) === JSON.stringify(y == null ? null : y);
   for (const id in site.an) {
@@ -6147,6 +6171,7 @@ function mergeSite(site) {
     }
     S.analyses[id] = { v: av, depth: a.d, evals: a.e.map(expandEval), pv: a.p || null, ref: a.r || null, pq: a.q || null, pz: a.pz || 0, book: a.b != null ? a.b : null, bookNames: a.bn || null, puz: a.z || null, zz: a.zz || 0, dpuz: a.y || null, yz: a.yz || 0 }; changed.add(id);
   }
+  twins.forEach(([, id]) => changed.add(id));
   if (changed.size) S.dv = (S.dv || 0) + 1;
   return [...changed];
 }

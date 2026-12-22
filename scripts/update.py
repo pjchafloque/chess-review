@@ -90,6 +90,29 @@ def game_id(pgn: str) -> str:
     return "l" + fnv(m.group(1)) if m else "p" + fnv(pgn)
 
 
+def same_game(pgn: str):
+    """What tells a game apart however chess.com writes its link: when it started and who played."""
+    v = [re.search(rf'^\[{t} "([^"]+)"\]', pgn, re.M) for t in ("UTCDate", "UTCTime", "White", "Black")]
+    return "|".join(m.group(1) for m in v).lower() if all(v) else None
+
+
+def drop_twins(store) -> int:
+    """In December 2026 chess.com changed its game links from numbers to long codes. The id comes from the
+    link, so 129 games came in a second time as new ones. Keeps the copy that was here first."""
+    seen, keep = set(), []
+    for g in store["games"]:
+        k = same_game(g["pgn"])
+        if k and k in seen:
+            continue
+        seen.add(k)
+        keep.append(g)
+    gone = len(store["games"]) - len(keep)
+    if gone:
+        print(f"{gone} games were stored twice; kept one copy of each")
+    store["games"] = keep
+    return gone
+
+
 def get_json(url: str):
     for attempt in range(4):
         try:
@@ -151,7 +174,7 @@ def end_key(pgn: str) -> str:
 
 
 def fetch_games(store):
-    known = {g["id"] for g in store["games"]}
+    known = {g["id"] for g in store["games"]} | {same_game(g["pgn"]) for g in store["games"]} - {None}
     newest = max((g["key"] for g in store["games"]), default="")
     from_month = newest[:6]
     archives = get_json(f"https://api.chess.com/pub/player/{USER}/games/archives").get("archives", [])
@@ -166,9 +189,9 @@ def fetch_games(store):
             if not pgn or g.get("rules", "chess") != "chess":
                 continue
             gid = game_id(pgn)
-            if gid in known:
+            if gid in known or same_game(pgn) in known:
                 continue
-            known.add(gid)
+            known.update({gid, same_game(pgn)} - {None})
             store["games"].append({"id": gid, "key": end_key(pgn), "pgn": pgn})
             added += 1
         time.sleep(0.5)
@@ -647,12 +670,12 @@ def work_list(store, analysis):
            [("review", gid) for gid in old]
 
 
-def plan(store, analysis, added):
+def plan(store, analysis, changed):
     """For the workflow: how many review machines this run needs (one per game, up to MACHINES; none when
     there's nothing to review) and whether there's anything to save."""
     machines = min(int(os.environ.get("MACHINES", "19")), len(work_list(store, analysis)))
     shards = list(range(max(1, machines)))   # GitHub wants at least one, even when the review jobs are skipped
-    out = f"shards={json.dumps(shards)}\nmachines={machines}\nsave={'true' if machines or added else 'false'}\n"
+    out = f"shards={json.dumps(shards)}\nmachines={machines}\nsave={'true' if machines or changed else 'false'}\n"
     print(out, end="")
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
@@ -753,14 +776,14 @@ def main():
     analysis = load(ANALYSIS_FILE, {})
 
     if mode in ("all", "fetch"):
-        added = 0
+        changed = drop_twins(store)
         try:
-            added = fetch_games(store)
+            changed += fetch_games(store)
         except Exception as e:  # keep reviewing even if chess.com is down
             print("Could not download games:", e)
         save(GAMES_FILE, store)
         if mode == "fetch":
-            plan(store, analysis, added)
+            plan(store, analysis, changed)
             return
 
     if mode == "review":
@@ -784,6 +807,10 @@ def main():
             part = load(path, {})
             analysis.update(part)
             n += len(part)
+        drop_twins(store)
+        save(GAMES_FILE, store)
+        ids = {g["id"] for g in store["games"]}
+        analysis = {gid: a for gid, a in analysis.items() if gid in ids}
         save(ANALYSIS_FILE, analysis)
         write_parts(store, analysis)
         games = store["games"]
