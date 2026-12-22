@@ -1,5 +1,5 @@
 // Moving pieces: dragging with a mouse and with a finger (the page must not scroll), promotions, and playing on
-// against Stockfish.
+// against Stockfish, premoves included.
 "use strict";
 const { serve, open, tab, play, test, run } = require("./lib.js");
 let site;
@@ -77,6 +77,57 @@ for (const device of ["laptop", "iphone"]) test(device + ": Play it out with the
   await page.evaluate(() => document.querySelector('#insight [data-act="prestart"]').click()); t.same(await X(page, X => [X.play.clk.left / 1000, X.hist.length]), [g.left, 0], "Start again gives the time back");
   await page.evaluate(() => document.querySelector('#insight [data-act="pclock"][data-on="0"]').click()); t.same(await X(page, X => [X.play.clk, X.ply]), [null, g.s], "Off starts from the last winning position"); t.ok(await page.locator("#bNext").isVisible(), "and the move buttons are back");
   await tab(page, "insights"); await tab(page, phone ? "game" : "review"); t.same(await page.evaluate(() => [document.body.classList.contains("playclk"), window.__lp.store.get("playClock")]), [false, false], "leaving ends it, and the choice is remembered");
+  t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
+});
+
+for (const device of ["laptop", "iphone"]) test(device + ": premoves in Play it out", async t => {
+  const page = await open(site, device === "iphone" ? "#playout" : "#insights", { device }); await until(page, () => document.getElementById("engine").dataset.state === "ready", null, 40000);
+  await page.locator("#insSlip [data-iplay]").first().click(); await until(page, () => window.__lp.X.on);
+  await require("./lib.js").still(page); await page.waitForTimeout(400);
+  // Our own positions, and a Stockfish that answers with the move we give it, when we say so.
+  const setup = (fen, left = 5000) => page.evaluate(([fen, left]) => {
+    const { X } = window.__lp, P = X.play, el = document.getElementById("board"); X.token++;
+    window.__rx.engine.analyse = () => new Promise(r => { window.reply = u => r({ best: u }); });
+    Object.assign(X, { start: fen, fen, hist: [], idx: 0 }); Object.assign(P, { side: fen.split(" ")[1], over: null, thinking: false, pre: [], saved: true, clk: { from: 5, left, inc: 0, run: 0 } }); window.__rx.BOARD_API.board.clear();
+  }, [fen, left]);
+  const reply = async u => { await page.waitForTimeout(450); await page.evaluate(u => window.reply(u), u); await page.waitForTimeout(60); };
+  const red = () => page.evaluate(() => [...document.querySelectorAll("#board .sq.prem")].map(s => s.dataset.sq).sort()), sans = () => X(page, X => X.hist.map(h => h.san)), left = () => X(page, X => X.play.clk.left);
+  const tap = async sq => { const p = await at(page, "board", sq); await page.mouse.click(p.x, p.y); await page.waitForTimeout(30); };
+  const KQ = "8/8/4k3/8/8/8/8/KQ6 w - - 0 1";
+
+  await setup(KQ); await play(page, "board", "b1b5"); await play(page, "board", "a1b2"); t.same(await red(), ["a1", "b2"], "the premove shows in red");
+  t.same([await sans(), await X(page, X => X.play.thinking)], [["Qb5"], true], "and waits for Stockfish"); t.ok(/Premove set/.test(await page.evaluate(() => document.body.textContent)), "the strip says so");
+  await reply("e6f6"); t.same([await sans(), await red(), await left()], [["Qb5", "Kf6", "Kb2"], [], 4900], "it's played as soon as Stockfish moves, for 0.1 s");
+  await tap("b2"); await reply("f6e6"); t.same(await X(page, X => X.hist.length), 4, "a piece picked up while Stockfish thinks isn't moved"); await tap("b3"); t.same((await sans()).pop(), "Kb3", "and can go on once it has moved");
+
+  await setup(KQ); await play(page, "board", "b1b5"); await play(page, "board", "b5d5"); await tap("h1"); t.same(await red(), [], "a tap on the board cancels it"); await reply("e6f6"); t.same(await sans(), ["Qb5", "Kf6"], "nothing is played then");
+  await setup("4k3/8/8/8/8/8/3r4/R3K3 w - - 0 1"); await play(page, "board", "a1a7"); await play(page, "board", "e1d2"); t.same(await red(), ["d2", "e1"], "a premove that takes"); await reply("d2d8"); t.same([await sans(), await red()], [["Ra7", "Rd8"], []], "one that isn't legal any more is dropped"); t.ok(await X(page, X => X.play.clk.run > 0), "and the clock runs");
+  await setup("4k3/8/2p5/3p4/8/2N1P3/8/4K3 w - - 0 1"); await play(page, "board", "c3d5"); await tap("e3"); t.same(await X(page, () => document.querySelectorAll("#board .sq.tgt").length), 1, "a pawn shows only where it could go"); await tap("e4"); await reply("c6d5"); t.same(await sans(), ["Nxd5", "cxd5", "e4"], "a pawn");
+  await setup("3rk3/8/8/3p4/8/2N5/8/3QK3 w - - 0 1"); await play(page, "board", "c3d5"); await play(page, "board", "d1d5"); t.same(await red(), ["d1", "d5"], "onto your own piece, to take back"); await reply("d8d5"); t.same(await sans(), ["Nxd5", "Rxd5", "Qxd5"], "it takes back");
+  await setup("8/P7/8/4k3/8/8/8/K7 w - - 0 1"); await play(page, "board", "a1b1"); await play(page, "board", "a7a8"); t.same(await page.locator("#board .promo").count(), 0, "no question about the piece"); await reply("e5e4"); t.ok(/^a8=Q/.test((await sans()).pop()), "a pawn becomes a queen");
+  await setup("k7/8/8/8/8/2q5/8/7K b - - 0 1"); await play(page, "board", "c3d3"); await play(page, "board", "a8b7"); await reply("h1g1"); t.same(await sans(), ["Qd3", "Kg1", "Kb7"], "as Black too");
+
+  await setup(KQ); await play(page, "board", "b1b5"); const a = await at(page, "board", "a1"), b = await at(page, "board", "a2");
+  if (device === "iphone") {
+    const cdp = await page.context().newCDPSession(page), ev = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [p] : [] }), y0 = await page.evaluate(() => scrollY);
+    await ev("touchStart", a); for (let k = 1; k <= 6; k++) { await ev("touchMove", { x: a.x, y: a.y + (b.y - a.y) * k / 6 }); await page.waitForTimeout(12); } await ev("touchEnd"); await page.waitForTimeout(60); t.same(await page.evaluate(() => scrollY), y0, "the page stayed where it was");
+  } else { await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 6 }); await page.mouse.up(); }
+  t.same(await red(), ["a1", "a2"], "dragging sets one too"); await reply("e6f6"); t.same(await sans(), ["Qb5", "Kf6", "Ka2"], "and it's played");
+  // Several in a row: the board shows them as played, and one goes each time Stockfish has moved.
+  const on = sq => page.evaluate(sq => { const p = document.querySelector('#board [data-sq="' + sq + '"] .pc:not(.fading)'); return p ? p.className.replace(/pc|moving/g, "").trim() : ""; }, sq);
+  await setup(KQ); await play(page, "board", "b1b5"); for (const m of ["a1b2", "b2c3", "b5h5"]) await play(page, "board", m);
+  t.same([await red(), await on("c3"), await on("h5"), await on("a1")], [["a1", "b2", "b5", "c3", "h5"], "wk", "wq", ""], "three premoves, each from where the last one ended"); t.ok(/3 premoves set/.test(await page.evaluate(() => document.body.textContent)), "the strip counts them");
+  await reply("e6f6"); t.same([await sans(), await red(), await on("h5")], [["Qb5", "Kf6", "Kb2"], ["b2", "b5", "c3", "h5"], "wq"], "the first is played, the others wait"); await reply("f6e6"); await play(page, "board", "c3d4"); await reply("e6f6");
+  t.same([await sans(), await red()], [["Qb5", "Kf6", "Kb2", "Ke6", "Kc3", "Kf6", "Qh5"], ["c3", "d4"]], "one more can join the line"); await reply("f6g7"); t.same([(await sans()).pop(), await red(), await left()], ["Kd4", [], 4600], "all four are played, 0.1 s each");
+  await setup("4k3/8/8/8/8/8/3r4/R3K3 w - - 0 1"); for (const m of ["a1a7", "e1d2", "d2d3"]) await play(page, "board", m); await tap("d3"); await reply("d2h2"); t.same([await sans(), await red(), await on("e1"), await X(page, X => X.play.pre.length)], [["Ra7", "Rh2"], [], "wk", 0], "when one isn't legal any more, the rest go too and the board is right again");
+  t.same(await page.locator("#board .sq.sel").count(), 0, "with nothing picked up"); await play(page, "board", "a7b7"); t.same((await sans()).pop(), "Rb7", "and it's your move");
+  await setup(KQ); for (const m of ["b1b5", "a1b2", "b2c3"]) await play(page, "board", m); await tap("c3"); await tap("h1"); t.same((await red()).length, 3, "a tap with a piece picked up only puts it down"); await tap("h1"); t.same([await red(), await on("a1")], [[], "wk"], "the next one cancels them all");
+  await setup("4k3/8/8/8/8/8/P7/R3K2R w KQ - 0 1"); for (const m of ["a2a3", "a3a4", "e1g1", "f1f7"]) await play(page, "board", m); t.same([await on("g1"), await on("f7"), await on("h1")], ["wk", "wr", ""], "castling in a premove moves the rook too");
+  await reply("e8d7"); await reply("d7d6"); await reply("d6d5"); t.same(await sans(), ["a3", "Kd7", "a4", "Kd6", "O-O", "Kd5", "Rf7"], "and it's played");
+  await setup("7k/P7/8/8/8/8/8/K7 w - - 0 1"); for (const m of ["a1b1", "a7a8", "a8f3"]) await play(page, "board", m); t.same(await on("f3"), "wq", "a pawn that will be a queen moves like one"); await reply("h8g7"); await reply("g7g6"); t.same(await sans(), ["Kb1", "Kg7", "a8=Q", "Kg6", "Qf3"], "and does");
+
+  await setup(KQ, 80); await play(page, "board", "b1b5"); await play(page, "board", "a1b2"); await reply("e6f6"); t.same(await X(page, X => [X.play.over.how, X.hist.length]), ["time", 2], "with under 0.1 s left the time runs out");
+  await setup(KQ); await play(page, "board", "b1b5"); await play(page, "board", "a1b2"); await page.evaluate(() => document.querySelector('#insight [data-act="prestart"]').click()); t.same([await red(), await X(page, X => X.play.pre)], [[], []], "Start again clears it");
   t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
 });
 

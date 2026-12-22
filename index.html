@@ -287,6 +287,7 @@ a { color: var(--link); text-decoration: none; }
   font-weight: 700; font-size: 2.4cqw; letter-spacing: 0; color: #fff; z-index: 3; box-shadow: 0 0 0 .45cqw #fff;
 }
 .sq.edge-r .badge { right: 1%; } .sq.edge-t .badge { top: 1%; }
+.sq.prem::before { content: ""; position: absolute; inset: 0; background: rgba(255, 69, 58, .5); }   /* premoves, waiting for Stockfish */
 .sq.sel::before { content: ""; position: absolute; inset: 0; background: var(--sq-sel); }
 .sq.hint::before { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 .7cqw var(--focus); }
 .sq.tgt::after { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: var(--sq-dot); pointer-events: none; z-index: 2; }
@@ -3823,13 +3824,13 @@ function renderBoard(fen, last, arrows, badge, o) {
     const f = files.indexOf(sq[0]), r = +sq[1] - 1;
     let cls = "sq " + ((f + r) % 2 ? "l" : "d");
     if (last && (sq === last.from || sq === last.to)) cls += " hl";
-    if (o.sel === sq) cls += " sel"; if (o.hint === sq) cls += " hint";
+    if (o.sel === sq) cls += " sel"; if (o.pre && o.pre.some(m => sq === m.from || sq === m.to)) cls += " prem"; if (o.hint === sq) cls += " hint";
     if (targets.has(sq)) cls += p ? " tgt cap" : " tgt";
     if (vf === 7) cls += " edge-r"; if (vr === 0) cls += " edge-t";
     if (over === sq) cls += " over";
     return cls;
   };
-  board.dataset.turn = fen.split(" ")[1] || "";
+  board.dataset.turn = o.turn || fen.split(" ")[1] || "";
   if (same) {
     // Only the highlights changed: leave the pieces alone.
     for (const d of board.children) {
@@ -3921,6 +3922,7 @@ function boardTap(el, sq) {
 // on its square (dragged there), so it doesn't slide again.
 function boardMove(el, from, to, dropped) {
   const api = BOARD_API[el], fen = api.fen();
+  if (api.premove && api.premove()) { if (dropped) bv(el).noAnim = to; api.move(from, to, ""); return; }   // it waits for Stockfish's move; a pawn becomes a queen
   const play = promo => { if (dropped) bv(el).noAnim = to; api.move(from, to, promo); };
   if (movesFrom(fen, from).some(m => m.to === to && m.flags.indexOf("p") >= 0)) askPromotion(el, to, fen.split(" ")[1], p => { if (p) play(p); else api.clear(); });
   else play("");
@@ -3954,8 +3956,8 @@ function wireBoard(el) {
     if (DRAG.on || PROMO.open || (e.pointerType === "mouse" && e.button !== 0)) return;
     const s = e.target.closest(".sq[data-sq]"), api = BOARD_API[el]; if (!s || !api || !api.can()) return;
     const fen = api.fen(), sq = s.dataset.sq; let c; try { c = new Chess(fen); } catch (x) { return; }
-    const pc = c.get(sq); if (!pc || pc.color !== c.turn() || c.game_over()) return;
-    if (api.sel() && api.sel() !== sq && api.targets().includes(sq)) return;   // can't happen (own piece), but a tap there moves
+    const pm = api.premove && api.premove(), pc = c.get(sq); if (!pc || pc.color !== (pm || c.turn()) || (!pm && c.game_over())) return;
+    if (api.sel() && api.sel() !== sq && api.targets().includes(sq)) return;   // your own piece: only a premove that takes back there. The tap that follows sets it
     if (api.pre) api.pre();
     DRAG.on = { el, from: sq, piece: pc.color + pc.type, x0: e.clientX, y0: e.clientY, id: e.pointerId, touch: e.pointerType !== "mouse", started: false, ghost: null, over: null };
     bv(el).lock++;
@@ -3995,7 +3997,7 @@ function endDrag(e, cancel) {
   const to = cancel ? null : squareAt(d.el, e.clientX, e.clientY);
   unlockBoard(d.el);
   if (to === d.from) return;                        // put back where it was: still picked up
-  if (to && api.can() && api.sel() === d.from && movesFrom(api.fen(), d.from).some(m => m.to === to)) { boardMove(d.el, d.from, to, true); return; }
+  if (to && api.can() && api.sel() === d.from && (api.premove && api.premove() ? api.targets().includes(to) : movesFrom(api.fen(), d.from).some(m => m.to === to))) { boardMove(d.el, d.from, to, true); return; }
   api.clear();
 }
 window.addEventListener("pointerup", e => endDrag(e, false));
@@ -4024,7 +4026,7 @@ function xEnter(mode, ply) {
   engine.stopLive(); B.sel = null; B.targets = [];
   Object.assign(X, { on: true, mode, ply, fig: null, start: g.fens[ply], hist: [], idx: 0, fen: g.fens[ply], res: null, resFen: "", token: X.token + 1,
     retry: mode === "retry" ? { i: ply, tries: 0, done: false, shown: false, checking: false, msg: null, hint: null, arrow: null } : null,
-    play: mode === "play" ? { side: g.me || g.fens[ply].split(" ")[1], elo: store.get("playElo", 2000), clk: playClk(g, ply), over: null, thinking: false, saved: false } : null });
+    play: mode === "play" ? { side: g.me || g.fens[ply].split(" ")[1], elo: store.get("playElo", 2000), clk: playClk(g, ply), over: null, thinking: false, saved: false, pre: [] } : null });
   { const e0 = (evalsFor(g) || [])[ply], a = S.analyses[g.id]; if (e0) xPut(g.fens[ply], Object.assign({}, e0, { depth: (a && a.depth) || BROWSER_DEPTH, own: true })); }
   if (mode === "explore") xAnalyse();
   renderAnalysis(); renderMovesCurrent();
@@ -4136,7 +4138,7 @@ function renderExplore(liveOnly) {
   const fig = X.fig && X.fig.idx === X.idx ? X.fig : null;
   if (fig) { arrows.length = 0; arrows.push(...fig.arrows); }
   const cur = X.mode === "explore" && X.idx ? xGrade(X.idx) : null;
-  renderBoard(X.fen, last, arrows, cur && !fig ? { sq: X.hist[X.idx - 1].to, cls: cur.cls } : null, { sel: B.sel, targets: B.targets, hint: X.retry ? X.retry.hint : null });
+  renderBoard(preFen(), last, arrows, cur && !fig ? { sq: X.hist[X.idx - 1].to, cls: cur.cls } : null, { sel: B.sel, targets: B.targets, hint: X.retry ? X.retry.hint : null, pre: X.play && X.play.pre, turn: preSide() });
   $("evalbar").classList.toggle("off", X.mode === "play");
   paintEvalBar("", X.mode === "play" ? null : exploreEval(), S.flip);
   if (X.mode === "retry") { $("xpanel").hidden = true; $("insight").hidden = false; if (!liveOnly) renderRetry(); return; }
@@ -4328,6 +4330,57 @@ function playCanMove() {
   const P = X.play; if (!P || P.thinking || P.over || X.idx !== X.hist.length) return false;
   return X.fen.split(" ")[1] === P.side;
 }
+// Premoves (2026-12-22, his idea): pick your next moves while Stockfish thinks. They wait in P.pre, the board shows
+// them as already played, and one is played each time Stockfish has moved. If one isn't legal by then, they're all
+// dropped. Each takes 0.1 s off the clock, like chess.com. A tap on an empty square takes them all back.
+const PRE_MS = 100;
+function preSide() { const P = X.on && X.mode === "play" && X.play; return P && P.thinking && !P.over && X.fen.split(" ")[1] !== P.side ? P.side : ""; }
+// The position with your premoves already on the board.
+function preFen() {
+  const q = X.play && X.play.pre; if (!q || !q.length) return X.fen;
+  const a = boardArr(X.fen.split(" ")[0]);
+  for (const { from, to } of q) {
+    let p = a[sqIdx(from)]; a[sqIdx(from)] = "";
+    if (/p/i.test(p) && /[18]/.test(to)) p = p === "P" ? "Q" : "q";
+    if (/k/i.test(p) && from[0] === "e" && /[cg]/.test(to[0]) && from[1] === to[1]) { const h = (to[0] === "g" ? "h" : "a") + to[1], d = (to[0] === "g" ? "f" : "d") + to[1]; a[sqIdx(d)] = a[sqIdx(h)]; a[sqIdx(h)] = ""; }
+    a[sqIdx(to)] = p;
+  }
+  const rows = []; for (let k = 8; k >= 1; k--) rows.push([..."abcdefgh"].map(f => a[sqIdx(f + k)] || "1").join("").replace(/1+/g, m => m.length));
+  return rows.join("/") + " " + X.fen.split(" ").slice(1).join(" ");
+}
+// Where the piece on sq could go. The first premove: after one of Stockfish's moves, taking back on a square of your
+// own included. Later ones: anywhere it reaches past Stockfish's pieces, since those can still move or be taken.
+function preTargets(sq) {
+  const to = new Set();
+  if (!X.play.pre.length) {
+    const c = new Chess(X.fen);
+    for (const m of c.moves({ verbose: true })) { c.move(m); for (const n of c.moves({ square: sq, verbose: true })) to.add(n.to); c.undo(); }
+    return [...to];
+  }
+  const a = boardArr(preFen().split(" ")[0]), p = a[sqIdx(sq)], w = p === p.toUpperCase(), t = p.toLowerCase(), f = sq.charCodeAt(0) - 97, k = +sq[1];
+  const at = (x, y) => x < 0 || x > 7 || y < 1 || y > 8 ? null : "abcdefgh"[x] + y, own = s => { const o = a[sqIdx(s)]; return !!o && (o === o.toUpperCase()) === w; };
+  const ray = (dx, dy, n) => { for (let i = 1; i <= n; i++) { const s = at(f + dx * i, k + dy * i); if (!s || own(s)) return; to.add(s); } };
+  if (t === "p") { const d = w ? 1 : -1; ray(0, d, k === (w ? 2 : 7) ? 2 : 1); ray(-1, d, 1); ray(1, d, 1); }
+  else if (t === "n") for (const [x, y] of [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]]) ray(x, y, 1);
+  else for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) if ((x || y) && (t === "q" || t === "k" || (t === "r") === !(x && y))) ray(x, y, t === "k" ? 1 : 7);
+  if (t === "k" && sq === (w ? "e1" : "e8")) {   // castling, while you still can and nothing of yours is in between
+    const can = X.fen.split(" ")[2], moved = X.play.pre.some(m => /^[aeh][18]$/.test(m.from) && m.from[1] === sq[1]), free = l => [...l].every(c => !own(c + k));
+    if (!moved && can.includes(w ? "K" : "k") && free("fg")) to.add("g" + k); if (!moved && can.includes(w ? "Q" : "q") && free("bcd")) to.add("c" + k);
+  }
+  return [...to];
+}
+// Stockfish has moved: play the first premove. False when there wasn't one, or it isn't legal any more.
+function prePlay() {
+  const P = X.play, c = P.clk, had = P.pre.length, p = P.pre.shift(), sel = B.sel;
+  if (!p || !movesFrom(X.fen, p.from).some(m => m.to === p.to)) {
+    P.pre = []; B.targets = sel && !had ? movesFrom(X.fen, sel).map(m => m.to) : []; if (!B.targets.length) B.sel = null;   // a piece you'd picked up stays picked up
+    return false;
+  }
+  if (c && X.hist.some(h => h.color === P.side)) { c.left = Math.max(0, c.left - PRE_MS); if (!c.left) { playFlag(); return true; } c.left += c.inc; }
+  const m = xPlay(p.from, p.to, "q", true); setTimeout(() => sound.play(m.san), 110);   // after the sound of Stockfish's move
+  if (sel) { const o = boardArr(preFen().split(" ")[0])[sqIdx(sel)]; if (o && (o === o.toUpperCase() ? "w" : "b") === P.side) B.targets = preTargets(sel); else { B.sel = null; B.targets = []; } }
+  playReply(); return true;
+}
 function playEnded() {
   const P = X.play, c = new Chess(X.fen); P.over = null;
   if (c.in_checkmate()) P.over = { res: c.turn() === P.side ? "lost" : "won", how: "checkmate" };
@@ -4356,13 +4409,13 @@ function playReply() {
       if (tok !== X.token || !X.on || X.mode !== "play" || X.fen !== fen) return;
       P.thinking = false;
       const u = r && r.best;
-      if (u && u !== "(none)" && xPlay(u.slice(0, 2), u.slice(2, 4), u[4] || "q")) { if (playEnded()) return playFinish(); }
+      if (u && u !== "(none)" && xPlay(u.slice(0, 2), u.slice(2, 4), u[4] || "q")) { if (playEnded()) return playFinish(); if (prePlay()) return; }
       clkGo(); renderAnalysis();
     }, Math.max(0, 420 - (Date.now() - t0)));
   });
 }
 function playFinish() {
-  const P = X.play, g = S.sel; P.thinking = false;
+  const P = X.play, g = S.sel; P.thinking = false; P.pre = [];
   if (P.over && !P.saved) {
     P.saved = true;
     const rec = store.get("slip", {}), o = rec[g.id] || { t: 0, w: 0 };
@@ -4378,13 +4431,13 @@ function playUndo() {
   if (k > 0) k--;
   X.token++; X.auto.forEach(clearTimeout); X.auto = [];
   X.hist = X.hist.slice(0, k); X.idx = k; X.fen = k ? X.hist[k - 1].fen : X.start;
-  P.over = null; P.saved = false; P.thinking = false; B.sel = null; B.targets = [];
+  P.over = null; P.saved = false; P.thinking = false; P.pre = []; B.sel = null; B.targets = [];
   playReply();
 }
 function playRestart() {
   const P = X.play; if (!P) return;
   X.token++; X.auto.forEach(clearTimeout); X.auto = [];
-  X.hist = []; X.idx = 0; X.fen = X.start; P.over = null; P.saved = false; P.thinking = false; P.clk = playClk(S.sel, X.ply); B.sel = null; B.targets = [];
+  X.hist = []; X.idx = 0; X.fen = X.start; P.over = null; P.saved = false; P.thinking = false; P.pre = []; P.clk = playClk(S.sel, X.ply); B.sel = null; B.targets = [];
   playReply();
 }
 function renderPlay() {
@@ -4415,7 +4468,7 @@ function renderPlay() {
   const clock = t0 == null ? "" : '<div class="plevels" role="group" aria-label="Clock"><span>Clock</span>' + [[1, "Your time, " + clkText(t0 * 1000) + (t0 < 10 ? " s" : "")], [0, "Off"]].map(([v, l]) => '<button type="button" class="pchip" data-act="pclock" data-on="' + v + '" aria-pressed="' + (!!P.clk === !!v) + '">' + l + '</button>').join("") + '</div>';
   const btns = (mine ? '<button class="btn small" type="button" data-act="pundo">Undo</button>' : "") + (X.hist.length ? '<button class="btn small" type="button" data-act="prestart">Start again</button>' : "") + '<button class="btn small" type="button" data-act="back">Back to the game</button>';
   ins.innerHTML = '<span class="ico ' + cls + '">' + glyph + '</span><div class="txt"><div class="ttl">' + esc("Play it out · " + ttl) + '</div><div class="det">' + esc(det) + '</div></div>' + mv + levels + clock + '<div class="acts">' + btns + '</div>';
-  coach.set("review", { cls, glyph, title: "Play it out · " + ttl, brief: P.over && P.over.how === "time" ? "You had " + had + (P.clk.from < 10 ? " s" : "") + ". Tap to start again." : P.over ? det : P.thinking ? "You're playing " + sideName(P.side) + ". Stockfish (" + level + ") answers." : "You were " + (adv || "winning") + (had ? " with " + had + (P.clk.from < 10 ? " s" : "") + " left. Win it." : " here. Win it against Stockfish.") });
+  coach.set("review", { cls, glyph, title: "Play it out · " + ttl, brief: P.over && P.over.how === "time" ? "You had " + had + (P.clk.from < 10 ? " s" : "") + ". Tap to start again." : P.over ? det : P.pre.length ? (P.pre.length > 1 ? P.pre.length + " premoves" : "Premove") + " set. Tap an empty square to cancel." : P.thinking ? "You're playing " + sideName(P.side) + ". Stockfish (" + level + ") answers." : "You were " + (adv || "winning") + (had ? " with " + had + (P.clk.from < 10 ? " s" : "") + " left. Win it." : " here. Win it against Stockfish.") });
   clkPaint();
 }
 
@@ -4634,21 +4687,27 @@ BOARD_API.board = {
   can() {
     const g = S.sel; if (!g) return false;
     if (X.on && X.mode === "retry" && (X.retry.done || X.retry.checking || X.hist.length)) return false;
-    if (X.on && X.mode === "play" && !playCanMove()) return false;
+    if (X.on && X.mode === "play" && !playCanMove() && !preSide()) return false;
     return true;
   },
-  fen() { return X.on ? X.fen : S.sel.fens[S.ply]; },
-  pre() { if (X.on && X.auto.length) { X.auto.forEach(clearTimeout); X.auto = []; } },
+  fen() { return X.on ? preFen() : S.sel.fens[S.ply]; },
+  premove() { return preSide(); },   // your color while Stockfish thinks: moves are premoves then
+  pre() { if (X.on && X.mode !== "play" && X.auto.length) { X.auto.forEach(clearTimeout); X.auto = []; } },
   sel() { return B.sel; }, targets() { return B.targets; },
   select(sq) {
-    const c = new Chess(this.fen()), pc = c.get(sq);
-    if (pc && pc.color === c.turn() && !c.game_over()) { B.sel = sq; B.targets = c.moves({ square: sq, verbose: true }).map(m => m.to); }
+    const c = new Chess(this.fen()), pc = c.get(sq), pm = preSide();
+    if (pm) {   // your piece: pick it up. Anything else: put down the one you hold, or with none in hand take the premoves back
+      if (pc && pc.color === pm) { if (B.sel !== sq) { B.sel = sq; B.targets = preTargets(sq); } }
+      else if (B.sel) { B.sel = null; B.targets = []; } else X.play.pre = [];
+    }
+    else if (pc && pc.color === c.turn() && !c.game_over()) { B.sel = sq; B.targets = c.moves({ square: sq, verbose: true }).map(m => m.to); }
     else { B.sel = null; B.targets = []; }
     if (X.on) renderExplore(); else renderAnalysis();
   },
   clear() { B.sel = null; B.targets = []; if (X.on) renderExplore(); else renderAnalysis(); },
   move(from, to, promo) {
     const g = S.sel; B.sel = null; B.targets = [];
+    if (preSide()) { X.play.pre.push({ from, to }); renderExplore(); return; }
     if (!X.on) {
       const nx = g.moves[S.ply];
       if (nx && nx.from === from && nx.to === to && (nx.promotion || "") === (promo || nx.promotion || "")) { go(S.ply + 1); return; }
