@@ -20,6 +20,8 @@ for (const e of games) {
     if (/undefined|null|NaN|\[object/.test(t + o.brief)) no("a hole in the text", g, i, t);
     if (/the better game/.test(t) && after > .45) no("says they're better when they aren't", g, i, t);
     if (/your advantage is gone/.test(t) && (after < .4 || after > .6)) no("says it's even when it isn't", g, i, t);
+    const sc = /\(([+\u2212]?)(\d+\.\d)\)/.exec(t + " " + o.brief), cp = ev[i].cp;   // the better move's score, from White's side like the eval bar
+    if (sc && cp != null && (sc[1] !== (cp > 0 ? "+" : cp < 0 ? "\u2212" : "") || sc[2] !== Math.abs(cp / 100).toFixed(1))) no("the better move's score isn't the one on the eval bar", g, i, t);
     if (c.in_stalemate() && !/stalemate/i.test(t)) no("doesn't say it's stalemate", g, i, t);
     const h = /Your (\w+) on ([a-h][1-8]) was hanging/.exec(t);
     if (h) {   // it can be taken at once, and nothing takes back

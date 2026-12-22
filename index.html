@@ -3170,7 +3170,7 @@ function explainMove(g, i, r, ev, ref, best) {
   const bestUci = best && best.length ? best[0] : e0 && e0.best;
   const bestSan = bestUci ? uciToSan(g.fens[i], bestUci) : "", nb = +(g.fens[i].split(" ")[5] || 1);
   const bestLbl = bestSan ? nb + (mover === "w" ? ". " : "… ") + bestSan : "";
-  const bTag = "<b>" + esc(bestLbl) + "</b>", evB = xEvalWords(e0, mover);
+  const bTag = "<b>" + esc(bestLbl) + "</b>", evB = xEvalWords(e0, e0 && e0.mate != null ? mover : "w");   // from White's side, like the eval on the card, the bar and the graph
   const A = ref && ref.length && !["great", "brilliant", "best", "book", "forced"].includes(cls) ? explainLine(g.fens[i + 1], ref, { names: N, pre, figs, base: i + 1, e: e1 }) : null;
   const B = best && best.length ? explainLine(g.fens[i], best, { names: N, figs, base: i, e: e0 }) : null;
   // When the game move took the same piece as the better move, winning it isn't the difference.
