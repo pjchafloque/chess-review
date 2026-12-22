@@ -2,28 +2,33 @@
 
 Personal chess.com game review: https://pjchafloque.github.io/chess-review/
 
-- `index.html` is the whole site.
+- `index.html` is the whole site. `CLAUDE.md` has the rules for changing it, and `tests/` checks it
+  (`node tests/run.js`).
 - Credits and licenses for everything the site uses (Stockfish, chess.js, the chess pieces, the music,
   Lichess data and ideas) are in `CREDITS.md`; the page links to it.
-- `.github/workflows/update.yml` runs every 3 hours. It downloads new chess.com games for `chaflox`,
-  reviews them with Stockfish 19 at depth 18, two best lines per position (`scripts/update.py`), and
-  saves them in `data/`.
+- `.github/workflows/update.yml` is asked to run every half hour (GitHub starts scheduled runs late and
+  skips some). It downloads new chess.com games for `chaflox`; when there are any, it reviews them with
+  Stockfish 19 at depth 18, two best lines per position (`scripts/update.py`), one machine per game, and
+  saves them in `data/`. With nothing new it stops there.
+- `data/games.json` and `data/analysis.json` have every game and review. The page reads the same thing from
+  `data/parts/`, one file per month plus `index.json` with a hash for each: a device keeps the months it has
+  and downloads only the ones that changed. A game is recognized by its start time and players, since
+  chess.com changed its links in December 2026.
 - Moves are graded like chess.com's Game Review: expected points (chance of winning, from Lichess's
   published win% curve) decide Best / Excellent / Good / Inaccuracy / Mistake / Blunder, with extra
   rules for Brilliant, Great, Miss, Book and Forced. The rules are written out above `computeGrade`
   in `index.html`.
-- The Puzzles tab shows the positions from your games where exactly one move won and you missed it.
-  The updater finds them with Lichess's puzzle-generator rules (https://github.com/ornicar/lichess-puzzler):
-  your opponent has just made a mistake, the best move wins material or mates, and each of your moves
-  in the solution is the only good one. Unlike Lichess it keeps one-move puzzles, and missed mates are
-  shown as "Mate in N". A second set, Defend, has the positions where your opponent threatened
-  something and exactly one move held (plain recaptures don't count). The rules are written out above
-  `puzzle_start` in `scripts/update.py`.
-- The Puzzles tab's third set, Lichess, serves puzzles from the Lichess puzzle database
-  (https://database.lichess.org/#puzzles, CC0) in the rating range you pick, untimed (Practice, with a stopwatch)
-  or as 1, 3 or 5-minute runs that keep your best score for each clock and range.
-  `.github/workflows/lichess-puzzles.yml` samples about 1,000 well-tested puzzles per 100 rating points every
-  month (`scripts/lichess_puzzles.py`) into `data/lichess/`; the page loads only the bands you pick.
+- The Puzzles tab serves puzzles from the Lichess puzzle database (https://database.lichess.org/#puzzles,
+  CC0) at five levels, from Beginner to Impossible, rated on chess.com's scale: untimed (Practice, with a
+  stopwatch) or as 1 or 2-minute runs with a leaderboard for each clock and level. Try moves lets you play both
+  sides from any point of a puzzle, with Stockfish. `.github/workflows/lichess-puzzles.yml` samples about
+  1,000 well-tested puzzles per 100 rating points every month (`scripts/lichess_puzzles.py`) into
+  `data/lichess/`; the page loads only the bands of the level you pick.
+- Two more sets are made but hidden since December 5, 2026: Win and Defend, from your own games. Win has the
+  positions where exactly one move won and you missed it, by Lichess's puzzle-generator rules
+  (https://github.com/ornicar/lichess-puzzler), except that one-move puzzles stay and missed mates are shown
+  as "Mate in N". Defend has the positions where your opponent threatened something and exactly one move held.
+  The rules are above `puzzle_start` in `scripts/update.py`.
 - `engine/` holds Stockfish.js 19 Lite (single-threaded WebAssembly, GPLv3), which the page runs in the
   browser for Retry, exploring your own moves, and games the website hasn't reviewed yet.
 - Book moves come from `scripts/openings.tsv`: the Lichess opening list
@@ -53,7 +58,7 @@ Personal chess.com game review: https://pjchafloque.github.io/chess-review/
   goes to the last book move and the coach's Next key moment button takes it from there, like chess.com.
 - The page checks chess.com for new games itself whenever you open it or come back to it, adds them
   with a dot in the game list, opens the newest one if you haven't picked a game, and reviews it with
-  Stockfish in the browser until the 3-hourly update brings the deeper review and its puzzles.
+  Stockfish in the browser until the next update brings the deeper review.
 - Moving pieces: tap a piece and then a square, or press and drag. Pieces slide when you step through a
   game (not with Reduce Motion on), and a pawn reaching the last rank asks which piece it becomes.
 - Insights (your games of the last 30 days): wins you let slip (games where you were +6 or better and didn't win, each with Play it out:
