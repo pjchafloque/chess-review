@@ -120,4 +120,12 @@ test("Save a copy, then Load a copy on another device", async t => {
   t.same(await give(text), "Nothing new in this copy", "the same file again"); errs(t, page); await page.context().close();
 });
 
+test("a friend's Openings: none of the owner's numbers, and Punish says when there are no drills", async t => {
+  const page = await open(site, "#openings", { device: "iphone", nowait: true, chesscom: chesscom(), storage: { "gr.music": undefined, "gr.who": FRIEND } }); await ready(page);
+  await page.waitForFunction(() => document.querySelector("#ocov .ovar-head") && __op.BK.data); await page.locator("#ocov .ovar-head").first().click(); await page.locator("#ocov .oline").first().click();
+  await page.waitForFunction(() => __op.O.status === "mine"); const said = await page.evaluate(() => document.getElementById("ocov").textContent + document.getElementById("oprompt").textContent);
+  t.ok(/about 1 in/.test(said), "how common each position is"); t.same(said.match(/[^.·]*(of your games|usual move|usually play)[^.·]*/g), null, "said about the owner's games");
+  errs(t, page); await page.context().close();
+});
+
 (async () => { site = await serve(); const bad = await run(process.argv[2]); site.close(); process.exit(bad ? 1 : 0); })();

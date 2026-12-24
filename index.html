@@ -7235,7 +7235,10 @@ function loadBook() {
       } catch (e) { /* try the next place */ }
     }
     try { return (await big.get("rep")) || null; } catch (e) { return null; }
-  })().then(d => { BK.data = d; BK.busy = null; BK.tried = true; BK.sides = {}; return d; });
+  })().then(d => {
+    // The book is made from Pablo's games: how often he met a position and what he usually plays there aren't another player's.
+    if (d && !MINE) for (const sd of ["b", "w"]) for (const n of d[sd].nodes) { delete n.g; delete n.u; delete n.src; }
+    BK.data = d; BK.busy = null; BK.tried = true; BK.sides = {}; return d; });
   return BK.busy;
 }
 const normSan = s => (s || "").replace(/[+#!?]+$/g, "");
