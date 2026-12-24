@@ -8147,7 +8147,7 @@ function renderPunishCard(meta) {
       const keep = id && S.games.find(g => g.id === id);
       // Still on the game the page opened with: open the newest one instead (the website may have newer games).
       if (keep && (S.sel !== S.autoSel || S.ply !== 0 || X.on || keep === S.games[0])) { S.sel = keep; renderList(); if (inReview()) renderReview(); else S.reviewStale = true; }
-      else { select(S.games[0]); S.autoSel = S.sel; }
+      else { select(S.games[0]); S.autoSel = S.sel; if (id && !keep) renderList(); }   // the open game was a second copy that's gone: its row goes too
     }
     if (!S.full) S.setFull();
     if (n || !haveLocal) { savedNote(); redraw(); }
