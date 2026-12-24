@@ -8048,7 +8048,8 @@ function punishShow() {
 }
 function renderPunishCard(meta) {
   const d = O.pz, list = punishList(), k = d ? list.findIndex(x => x.id === d.id) : -1;
-  if (!d) { $("oprompt").innerHTML = '<div class="eyebrow">' + esc(meta.who + " · " + meta.title) + '</div><p class="ask">No drills yet.</p>'; coach.set("openings", { glyph: "!", title: "No drills yet.", brief: meta.who + " · " + meta.title }); return; }
+  const none = S.full ? "No drills yet." : "Loading your games…";
+  if (!d) { $("oprompt").innerHTML = '<div class="eyebrow">' + esc(meta.who + " · " + meta.title) + '</div><p class="ask">' + none + '</p>'; coach.set("openings", { glyph: "!", title: none, brief: meta.who + " · " + meta.title }); return; }
   const turnNum = plyNum(d.path.length - 1) + d.prev.san;
   let ask = "";
   if (O.status === "intro") ask = "Your opponent is about to move…";

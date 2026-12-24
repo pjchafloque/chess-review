@@ -139,6 +139,12 @@ test("phone: the list of games, filters, dark mode, the smallest iPhone", async 
   }
 });
 
+test("phone: Punish opened directly doesn't say there are no drills while the games load", async t => {
+  const page = await open(site, "#punish", { device: "iphone", before: p => p.addInitScript(() => { window.__said = []; setInterval(() => { const a = document.querySelector("#oprompt .ask"); if (a && !__said.includes(a.textContent)) __said.push(a.textContent); }, 10); }) });
+  await until(page, () => window.__op.O.pz && window.__op.O.status === "solving"); const said = await page.evaluate(() => __said);
+  t.ok(!said.includes("No drills yet.") && said.includes("Loading your games…"), "what it said: " + said.join(" / ")); t.ok(await page.locator("#oNext").isEnabled(), "Next drill"); await page.close();
+});
+
 test("Puzzles in a narrower window: nothing is wider than the page", async t => {
   const page = await open(site, "#puzzles", { device: "laptop" }); await until(page, () => window.__lp.L.pool);
   for (const w of [700, 768, 899, 900, 1024, 1120, 1122, 1280]) {
