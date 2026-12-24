@@ -388,7 +388,7 @@ a { color: var(--link); text-decoration: none; }
 .llevels button:disabled { opacity: .45; cursor: default; }
 .llevels button:active:not(:disabled) { transform: scale(.95); }
 @media (max-width: 384px) { .llevels { gap: 4px; } .llevels button { padding-inline: 1px; } }
-@media (max-width: 359px) { .llevels { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 359px), (min-width: 900px) and (max-width: 1120px) { .llevels { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .tbstage { position: relative; }
 .lgo { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(0, 0, 0, .32); border-radius: 8px; }
 .lgo .btn { min-width: 160px; padding: 14px 40px; font-size: 19px; font-weight: 600; box-shadow: 0 8px 26px rgba(0, 0, 0, .28); }

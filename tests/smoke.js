@@ -139,6 +139,15 @@ test("phone: the list of games, filters, dark mode, the smallest iPhone", async 
   }
 });
 
+test("Puzzles in a narrower window: nothing is wider than the page", async t => {
+  const page = await open(site, "#puzzles", { device: "laptop" }); await until(page, () => window.__lp.L.pool);
+  for (const w of [700, 768, 899, 900, 1024, 1120, 1122, 1280]) {
+    await page.setViewportSize({ width: w, height: 830 }); await page.waitForTimeout(80); const s = await sideways(page); t.ok(!s, w + ": " + s);
+    t.ok(await page.evaluate(() => { const r = document.getElementById("lpanel").getBoundingClientRect().right; return [...document.querySelectorAll(".llevels button")].every(b => b.getBoundingClientRect().right < r); }), w + ": the levels fit in their card");
+  }
+  await page.close();
+});
+
 test("phone: Puzzles, changing level on a slow or dropped connection", async t => {
   const page = await open(site, "#puzzles", { device: "iphone" }); await until(page, () => window.__lp.L.pool);
   let drop = false; await page.route("**/data/lichess/p*.json", async r => { const d = drop; await new Promise(ok => setTimeout(ok, 700)); return d ? r.abort() : r.continue(); });
