@@ -3,6 +3,7 @@
     node tests/run.js            # everything
     node tests/smoke.js          # every tab, on an iPhone and a laptop size
     node tests/sync.js           # sync between devices, against a pretend GitHub
+    node tests/friends.js        # other players: the welcome screen, their games and reviews, progress in a file
     node tests/loading.js        # first visit, return visit, new games, old saved data, and how long it freezes
     node tests/board.js          # dragging, promotions, Play it out
     node tests/words.js          # the coach's sentences against the board ("all" for every game; needs only Node)

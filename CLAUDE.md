@@ -26,6 +26,8 @@ minute or two; his phone can show the old page for about 10 minutes.
 - The security policy at the top of `index.html` blocks every other host. Add a new one there.
 - What a device stores: one IndexedDB record per game (`recKey`), and which months it has (`parts`). If `mergeSite`
   starts storing something new, raise `PART_FMT` so every month is read again.
+- The site has other users. Saved keys go through `store` or `NS`, never a bare `"gr."`, and anything that reads
+  `data/` made from Pablo's games needs a `MINE` check. `node tests/friends.js` checks that players don't mix.
 - `data/parts/` is written by `write_parts` in `scripts/update.py`. Don't edit it by hand. To rebuild it, run
   `MODE=merge python scripts/update.py` (needs python-chess).
 - A sync that can't read the saved copy must never save (`readRemote`). It would erase the other device's progress.

@@ -4,6 +4,14 @@ Personal chess.com game review: https://pjchafloque.github.io/chess-review/
 
 - `index.html` is the whole site. `CLAUDE.md` has the rules for changing it, and `tests/` checks it
   (`node tests/run.js`).
+- Other people can use the site with their own chess.com username, no password (since December 24, 2026). A device
+  that has never been here shows a welcome screen that asks for the name. Each username has its own saved data on the
+  device, so nobody's games or progress mix; the username box (Settings on phones) switches. Only the owner's games
+  come from `data/`. Another player's come from chess.com, newest first, up to 3,000, and Stockfish reviews them in
+  their browser: the newest 20, older ones when they're opened, and the last 30 days while Insights is open. The rules
+  are above `FRIEND_MAX` and under "players" in `index.html`.
+- Progress can be kept in a file (Save a copy, Load a copy) or synced through a private gist. Loading a file merges it
+  with what's on the device, the way Sync does.
 - Phones (under 700 px) have their own layout: three tabs (Games, Practice, Insights), and pages that open over
   the whole screen with a Back button. `PAGES` in `index.html` lists them and their addresses (`#game`, `#puzzles`,
   `#punish`...), and `showView` puts one on the screen. Bigger screens keep the four tabs.

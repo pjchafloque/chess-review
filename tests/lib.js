@@ -41,7 +41,7 @@ async function open(site, hash, opts = {}) {
       if (/(api\.github\.com|gist\.githubusercontent\.com)/.test(u) && opts.github) return opts.github(route);
       return route.abort();
     });
-    await ctx.addInitScript(s => { for (const k in s) if (localStorage.getItem(k) == null) localStorage.setItem(k, JSON.stringify(s[k])); }, Object.assign({ "gr.music": false }, opts.storage));
+    await ctx.addInitScript(s => { for (const k in s) if (s[k] !== undefined && localStorage.getItem(k) == null) localStorage.setItem(k, JSON.stringify(s[k])); }, Object.assign({ "gr.music": false }, opts.storage));
   }
   const page = await ctx.newPage();
   page.errors = [];

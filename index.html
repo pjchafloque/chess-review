@@ -1314,7 +1314,7 @@ html, button, .btn { touch-action: manipulation; }
   .toprow { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; margin: 0; background: var(--surface); border: 1px solid var(--card-line); border-radius: var(--radius); padding: 0 16px; }
   .toprow > *, .toprt > * { min-height: 52px; }
   .srowx, .who { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 12px; font-size: 17px; color: var(--ink); letter-spacing: -.022em; }
-  .who, .toprt { border-top: 1px solid var(--line); }
+  .who, .copyrow, .toprt { border-top: 1px solid var(--line); }
   .who input { width: 150px; }
   .toprt { display: flex; align-items: center; justify-content: space-between; }
   .toprt .syncbtn { min-height: 36px; }
@@ -1386,7 +1386,50 @@ html, button, .btn { touch-action: manipulation; }
   .splash.off { opacity: 0; pointer-events: none; }
 }
 @keyframes splashout { to { opacity: 0; visibility: hidden; } }
+
+/* The first visit (2026-12-24): which chess.com player is this? Drawn over the page until there's a name. */
+.welcome { display: none; }
+html.nobody, html.nobody body { overflow: hidden; }
+html.nobody .splash, html.nobody .loadbar { display: none; }
+html.nobody .welcome { display: flex; flex-direction: column; align-items: center; position: fixed; inset: 0; z-index: 1200; overflow-y: auto; padding: max(48px, 13vh) 24px 32px; background: var(--bg); color: var(--ink); text-align: center; }
+.welcome > * { flex: none; }
+.welcome .logo { width: 44px; }
+.welcome h1 { margin: 16px 0 6px; font-family: var(--f-display); font-size: 34px; font-weight: 600; line-height: 1.12; letter-spacing: .007em; }
+.welcome p { margin: 0; max-width: 340px; font-size: 17px; line-height: 1.4; letter-spacing: -.022em; color: var(--muted); }
+.welcome label { margin: 30px 0 8px; font-size: 14px; font-weight: 600; letter-spacing: -.016em; }
+.welcome input { width: 100%; max-width: 320px; height: 48px; padding: 0 20px; border: 1px solid var(--chip-line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 17px; text-align: center; }
+.welcome .werr { min-height: 20px; margin: 8px 0; font-size: 14px; color: var(--t-bad); }
+.welcome .btn { width: 100%; max-width: 320px; min-height: 48px; justify-content: center; font-size: 17px; }
+.welcome .wnote { margin-top: 18px; font-size: 14px; letter-spacing: -.016em; }
+.cbtns { display: flex; gap: 8px; }
+.copysec { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.copysec h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -.022em; }
+.copysec p { margin: 0; }
 </style>
+
+<!-- Who is using the site (2026-12-24), decided before anything is drawn. gr.who = the chess.com username typed on this
+     device. A device from before usernames has other "gr." keys and is the owner's. Nobody yet: the welcome screen. -->
+<script>
+window.PC_WHO = (function () {
+  try {
+    var w = JSON.parse(localStorage.getItem("gr.who") || "null"); if (typeof w === "string" && /^[\w-]{2,30}$/.test(w)) return w;
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf("gr.") === 0 && k !== "gr.who" && k.indexOf("gr.@") !== 0) return "Chaflox"; }
+  } catch (e) {}
+  return "";
+})();
+if (!window.PC_WHO) document.documentElement.classList.add("nobody");
+</script>
+<form class="welcome" id="welcome" novalidate>
+  <span class="logo" aria-hidden="true"></span>
+  <h1>PChess</h1>
+  <p>Review your chess.com games and practice from your own mistakes.</p>
+  <label for="wName">Your chess.com username</label>
+  <input id="wName" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="120">
+  <p class="werr" id="wErr" role="alert"></p>
+  <button class="btn primary" id="wGo" type="submit">Show my games</button>
+  <p class="wnote">There’s no password. Your reviews and progress are saved on this device only.</p>
+  <p class="wnote wios" id="wIos" hidden>On an iPhone, add PChess to your Home Screen first (Share, then Add to Home Screen) and type your name there. Safari can erase what a site saved if you don’t open it for a week.</p>
+</form>
 
 <div class="splash" id="splash" aria-hidden="true"><span class="logo"></span><b>PChess</b><span class="sline"><i class="boot" id="sline"></i></span></div>
 
@@ -1421,7 +1464,8 @@ html, button, .btn { touch-action: manipulation; }
     </div>
     <div class="toprow">
     <div class="srowx ponly"><label for="bMusic2">Background music</label><button class="switch" id="bMusic2" type="button" aria-pressed="false" aria-label="Background music"><i></i></button></div>
-    <label class="who" for="username">Reviewing games for <input id="username" value="Chaflox" spellcheck="false" autocomplete="off"></label>
+    <label class="who" for="username">Reviewing games for <input id="username" value="" spellcheck="false" autocapitalize="none" autocomplete="off"></label>
+    <div class="srowx ponly copyrow"><span>Progress</span><span class="cbtns"><button class="btn small" type="button" data-copy="save">Save a copy</button><button class="btn small" type="button" data-copy="load">Load a copy</button></span></div>
     <div class="toprt">
       <button class="btn small syncbtn" id="syncBtn" type="button" data-state="off">Sync: off</button>
       <div class="engine" id="engine" data-state="loading">
@@ -1454,6 +1498,17 @@ html, button, .btn { touch-action: manipulation; }
     <div id="syncOff" hidden>
       <div class="row"><button class="btn primary" id="syncNow" type="button">Sync now</button><button class="btn" id="syncDisc" type="button">Disconnect this device</button><button class="btn" type="button" data-close>Close</button></div>
     </div>
+    <div class="copysec">
+      <h3>Or keep a copy in a file</h3>
+      <p>No GitHub account needed. Save a copy here, then load it on your other device under the same username.</p>
+      <div class="row"><button class="btn small" type="button" data-copy="save">Save a copy</button><button class="btn small" type="button" data-copy="load">Load a copy</button></div>
+    </div>
+  </dialog>
+  <input type="file" id="copyFile" accept=".json,application/json" hidden>
+  <dialog id="sayDlg" class="syncdlg" aria-labelledby="say-h">
+    <h2 id="say-h"></h2>
+    <p id="sayTxt"></p>
+    <div class="row"><button class="btn primary" type="button" id="sayOk">Done</button></div>
   </dialog>
 
   <!-- Phones: the games list's filters, as a sheet from the Filter button (2026-11-27). -->
@@ -1712,10 +1767,20 @@ const kIcon = (cls, extra) => '<span class="ki ' + cls + (extra ? " " + extra : 
 const BOOK = [["A40","Queen's Pawn Game","1. d4"],["A40","Queen's Pawn Game: Anglo-Slav Opening","1. d4 c6 2. c4 d6"],["A40","Queen's Pawn Game: Modern Defense","1. d4 g6"],["A41","Queen's Pawn Game","1. d4 d6"],["A41","Queen's Pawn Game: Rossolimo Variation","1. d4 d6 2. Nf3 g6"],["A43","Queen's Pawn Game: Liedmann Gambit","1. d4 c5 2. c4 cxd4 3. e3"],["A45","Queen's Pawn Game: Chigorin Variation","1. d4 Nf6 2. Nc3 d5"],["A45","Queen's Pawn Game: Veresov, Richter Attack","1. d4 Nf6 2. f3 d5 3. Nc3"],["A46","Queen's Pawn Game: Torre Attack, Breyer Variation","1. d4 Nf6 2. Nf3 e6 3. Bg5 d5 4. e3 c5 5. c3 Qb6"],["A46","Queen's Pawn Game: Veresov Attack, Classical Defense","1. d4 Nf6 2. Nf3 e6 3. Nc3 d5 4. Bg5"],["A48","London System","1. d4 Nf6 2. Nf3 g6 3. Bf4"],["A48","London System","1. d4 Nf6 2. Nf3 g6 3. Bf4 Bg7 4. e3"],["A48","London System","1. d4 Nf6 2. Nf3 g6 3. Bf4 Bg7 4. e3 d6"],["A48","London System, with Bd3","1. d4 Nf6 2. Nf3 g6 3. Bf4 Bg7 4. e3 d6 5. Bd3"],["A48","London System, with Be2","1. d4 Nf6 2. Nf3 g6 3. Bf4 Bg7 4. e3 d6 5. Be2"],["A48","London System, with Be2","1. d4 Nf6 2. Nf3 g6 3. Bf4 Bg7 4. e3 d6 5. Be2 O-O"],["A48","London System, with Be2","1. d4 Nf6 2. Nf3 g6 3. Bf4 Bg7 4. e3 d6 5. h3 c5 6. Be2"],["A48","Queen's Pawn Game: Barry Attack","1. d4 Nf6 2. Nf3 g6 3. Nc3 d5 4. Bf4"],["A48","Queen's Pawn Game: Barry Attack","1. d4 Nf6 2. Nf3 g6 3. Nc3 d5 4. Bf4 Bg7"],["A48","Queen's Pawn Game: Barry Attack, Grünfeld Variation","1. d4 Nf6 2. Nf3 g6 3. Nc3 d5 4. Bf4 Bg7 5. e3 O-O 6. Be2"],["A48","Queen's Pawn Game: Barry Attack, Tarzan Attack","1. d4 Nf6 2. Nf3 g6 3. Nc3 d5 4. Bf4 Bg7 5. Qd2"],["A48","Queen's Pawn Game: Torre Attack, Grünfeld Variation, Main Line","1. d4 Nf6 2. Nf3 g6 3. Bg5 Bg7 4. Nbd2 d5 5. e3 O-O"],["A80","Queen's Pawn Game: Veresov Attack, Dutch System","1. d4 f5 2. Nc3 d5"],["B10","Caro-Kann Defense","1. e4 c6"],["B10","Caro-Kann Defense","1. e4 c6 2. Nc3"],["B10","Caro-Kann Defense","1. e4 c6 2. Nc3 d5"],["B10","Caro-Kann Defense: Accelerated Panov Attack","1. e4 c6 2. c4"],["B10","Caro-Kann Defense: Accelerated Panov Attack","1. e4 c6 2. c4 d5"],["B10","Caro-Kann Defense: Accelerated Panov Attack, Modern Variation","1. e4 c6 2. c4 d5 3. exd5 cxd5 4. cxd5 Nf6"],["B10","Caro-Kann Defense: Accelerated Panov Attack, Open Variation","1. e4 c6 2. c4 e5"],["B10","Caro-Kann Defense: Accelerated Panov Attack, Pseudo-Scandinavian","1. e4 c6 2. c4 d5 3. exd5 cxd5 4. cxd5 Qxd5"],["B10","Caro-Kann Defense: Accelerated Panov Attack, Van Weersel Attack","1. e4 c6 2. c4 d5 3. cxd5 cxd5 4. Qb3"],["B10","Caro-Kann Defense: Apocalypse Attack","1. e4 c6 2. Nf3 d5 3. exd5 cxd5 4. Ne5"],["B10","Caro-Kann Defense: Breyer Variation","1. e4 c6 2. d3"],["B10","Caro-Kann Defense: Breyer Variation, Stein Attack","1. e4 c6 2. d3 d5 3. Nd2 g6 4. Ngf3 Bg7 5. g3 e5 6. Bg2 Ne7 7. O-O O-O 8. b4"],["B10","Caro-Kann Defense: Dinic Gambit","1. e4 c6 2. Nf3 d5 3. d3 dxe4 4. Ng5"],["B10","Caro-Kann Defense: Endgame Offer","1. e4 c6 2. Nf3 d5 3. d3"],["B10","Caro-Kann Defense: Endgame Variation","1. e4 c6 2. Nf3 d5 3. d3 dxe4 4. dxe4 Qxd1+ 5. Kxd1"],["B10","Caro-Kann Defense: Euwe Attack","1. e4 c6 2. b3"],["B10","Caro-Kann Defense: Goldman Variation","1. e4 c6 2. Nc3 d5 3. Qf3"],["B10","Caro-Kann Defense: Hector Gambit","1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Ng5"],["B10","Caro-Kann Defense: Hillbilly Attack","1. e4 c6 2. Bc4"],["B10","Caro-Kann Defense: Hillbilly Attack, Schaeffer Gambit","1. e4 c6 2. Bc4 d5 3. Bb3 dxe4 4. Qh5"],["B10","Caro-Kann Defense: Labahn Attack","1. e4 c6 2. b4"],["B10","Caro-Kann Defense: Labahn Attack, Double Gambit","1. e4 c6 2. b4 d5 3. b5"],["B10","Caro-Kann Defense: Labahn Attack, Polish Variation","1. e4 c6 2. b4 e5 3. Bb2"],["B10","Caro-Kann Defense: Scorpion-Horus Gambit","1. e4 c6 2. Nc3 d5 3. d3 dxe4 4. Bg5"],["B10","Caro-Kann Defense: Spike Variation","1. e4 c6 2. g4"],["B10","Caro-Kann Defense: Spike Variation, Scorpion-Grob Gambit","1. e4 c6 2. g4 d5 3. Nc3 dxe4 4. d3"],["B10","Caro-Kann Defense: St. Patrick's Attack","1. e4 c6 2. Nc3 d5 3. h3"],["B10","Caro-Kann Defense: Toikkanen Gambit","1. e4 c6 2. c4 d5 3. e5"],["B10","Caro-Kann Defense: Two Knights Attack","1. e4 c6 2. Nc3 d5 3. Nf3"],["B11","Caro-Kann Defense: Two Knights Attack, Mindeno Variation","1. e4 c6 2. Nc3 d5 3. Nf3 Bg4"],["B11","Caro-Kann Defense: Two Knights Attack, Mindeno Variation, Exchange Line","1. e4 c6 2. Nc3 d5 3. Nf3 Bg4 4. h3 Bxf3"],["B11","Caro-Kann Defense: Two Knights Attack, Mindeno Variation, Retreat Line","1. e4 c6 2. Nc3 d5 3. Nf3 Bg4 4. h3 Bh5"],["B12","Caro-Kann Defense","1. e4 c6 2. d4"],["B12","Caro-Kann Defense","1. e4 c6 2. d4 d5"],["B12","Caro-Kann Defense: Advance Variation","1. e4 c6 2. d4 d5 3. e5"],["B12","Caro-Kann Defense: Advance Variation, Bayonet Attack","1. e4 c6 2. d4 d5 3. e5 Bf5 4. g4"],["B12","Caro-Kann Defense: Advance Variation, Botvinnik-Carls Defense","1. e4 c6 2. d4 d5 3. e5 c5"],["B12","Caro-Kann Defense: Advance Variation, Bronstein Variation","1. e4 c6 2. d4 d5 3. e5 Bf5 4. Ne2"],["B12","Caro-Kann Defense: Advance Variation, Prins Attack","1. e4 c6 2. d4 d5 3. e5 Bf5 4. b4"],["B12","Caro-Kann Defense: Advance Variation, Short Variation","1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3"],["B12","Caro-Kann Defense: Advance Variation, Tal Variation","1. e4 c6 2. d4 d5 3. e5 Bf5 4. h4"],["B12","Caro-Kann Defense: Advance Variation, Van der Wiel Attack","1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nc3"],["B12","Caro-Kann Defense: Advance Variation, Van der Wiel Attack","1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nc3 e6 5. g4 Bg6 6. Nge2 c5 7. h4"],["B12","Caro-Kann Defense: Advance Variation, Van der Wiel Attack, Dreyev Defense","1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nc3 Qb6"],["B12","Caro-Kann Defense: Advance, Short Variation","1. e4 c6 2. d4 d5 3. e5 Bf5 4. c3 e6 5. Be2"],["B12","Caro-Kann Defense: De Bruycker Defense","1. e4 c6 2. d4 Na6"],["B12","Caro-Kann Defense: De Bruycker Defense","1. e4 c6 2. d4 Na6 3. Nc3 Nc7"],["B12","Caro-Kann Defense: Edinburgh Variation","1. e4 c6 2. d4 d5 3. Nd2 Qb6"],["B12","Caro-Kann Defense: Maróczy Variation","1. e4 c6 2. d4 d5 3. f3"],["B12","Caro-Kann Defense: Maróczy Variation, Maróczy Gambit","1. e4 c6 2. d4 d5 3. f3 dxe4 4. fxe4 e5 5. Nf3 exd4 6. Bc4"],["B12","Caro-Kann Defense: Masi Variation","1. e4 c6 2. d4 Nf6"],["B12","Caro-Kann Defense: Massachusetts Defense","1. e4 c6 2. d4 f5"],["B12","Caro-Kann Defense: Mieses Attack, Landau Gambit","1. e4 c6 2. d4 d5 3. Bd3 Nf6 4. e5 Nfd7 5. e6"],["B12","Caro-Kann Defense: Mieses Gambit","1. e4 c6 2. d4 d5 3. Be3"],["B12","Caro-Kann Defense: Modern Variation","1. e4 c6 2. d4 d5 3. Nd2"],["B12","Caro-Kann Defense: Ulysses Gambit","1. e4 c6 2. d4 d5 3. Nf3 dxe4 4. Ng5"],["B13","Caro-Kann Defense: Exchange Variation","1. e4 c6 2. d4 d5 3. exd5"],["B13","Caro-Kann Defense: Exchange Variation","1. e4 c6 2. d4 d5 3. exd5 cxd5"],["B13","Caro-Kann Defense: Exchange Variation","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. Bf4"],["B13","Caro-Kann Defense: Exchange Variation","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. Nf3 Nc6"],["B13","Caro-Kann Defense: Exchange Variation, Bulla Attack","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. g4"],["B13","Caro-Kann Defense: Exchange Variation, Rubinstein Variation","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. Bd3 Nc6 5. c3 Nf6 6. Bf4"],["B13","Caro-Kann Defense: Panov Attack","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4"],["B13","Caro-Kann Defense: Panov Attack","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3"],["B13","Caro-Kann Defense: Panov Attack, Gunderam Attack","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. c5"],["B13","Caro-Kann Defense: Panov Attack, Modern Defense","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 Nc6"],["B13","Caro-Kann Defense: Panov Attack, Modern Defense, Carlsbad Line","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 Nc6 6. Bg5 e6"],["B13","Caro-Kann Defense: Panov Attack, Modern Defense, Czerniak Line","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 Nc6 6. Bg5 Qa5"],["B13","Caro-Kann Defense: Panov Attack, Modern Defense, Mieses Line","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 Nc6 6. Nf3 Bg4"],["B13","Caro-Kann Defense: Panov Attack, Modern Defense, Reifir-Spielmann Line","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 Nc6 6. Bg5 Qb6"],["B13","Caro-Kann Defense: Panov-Botvinnik, Herzog Defense","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 Nc6 6. Bg5 dxc4 7. d5 Na5"],["B14","Caro-Kann Defense: Panov Attack","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 e6"],["B14","Caro-Kann Defense: Panov Attack","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nc6 5. Nc3 Nf6 6. Nf3 e6 7. cxd5 exd5 8. Bb5 Bg4"],["B14","Caro-Kann Defense: Panov Attack","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nc6 5. Nc3 Nf6 6. Nf3 e6 7. cxd5 exd5 8. Bb5 Bd6 9. Bg5 O-O 10. O-O"],["B14","Caro-Kann Defense: Panov Attack","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 Nc6 6. Nf3 e6 7. c5"],["B14","Caro-Kann Defense: Panov Attack, Fianchetto Defense","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 g6"],["B14","Caro-Kann Defense: Panov Attack, Fianchetto Defense, Fianchetto Gambit","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 g6 6. cxd5 Bg7"],["B14","Caro-Kann Defense: Panov Attack, Main Line","1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 e6 6. Nf3 Bb4"],["B15","Caro-Kann Defense","1. e4 c6 2. d4 d5 3. Nc3"],["B15","Caro-Kann Defense","1. e4 c6 2. d4 d5 3. Nc3 dxe4"],["B15","Caro-Kann Defense: Alekhine Gambit","1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Bd3"],["B15","Caro-Kann Defense: Alien Gambit","1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Ng5 h6 6. Nxf7"],["B15","Caro-Kann Defense: Campomanes Attack","1. e4 c6 2. d4 d5 3. Nc3 Nf6"],["B15","Caro-Kann Defense: Forgacs Variation","1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Nxf6+ exf6 6. Bc4"],["B15","Caro-Kann Defense: Gurgenidze Counterattack","1. e4 c6 2. d4 d5 3. Nc3 b5"],["B15","Caro-Kann Defense: Gurgenidze System","1. e4 c6 2. d4 d5 3. Nc3 g6"],["B15","Caro-Kann Defense: Main Line","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4"],["B15","Caro-Kann Defense: Rasa-Studier Gambit","1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. f3"],["B15","Caro-Kann Defense: Tartakower Variation","1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Nxf6+ exf6"],["B15","Caro-Kann Defense: Tartakower Variation, Perlis Line","1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Nxf6+ exf6 6. c3 Bd6 7. Bd3 O-O 8. Qc2 h6"],["B15","Caro-Kann Defense: von Hennig Gambit","1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Bc4"],["B16","Caro-Kann Defense: Bronstein-Larsen Variation","1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Nxf6+ gxf6"],["B16","Caro-Kann Defense: Finnish Variation","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 h6"],["B17","Caro-Kann Defense: Karpov Variation","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nd7"],["B17","Caro-Kann Defense: Karpov Variation, Modern Main Line","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nd7 5. Ng5 Ngf6 6. Bd3 e6 7. N1f3 Bd6 8. Qe2 h6 9. Ne4 Nxe4 10. Qxe4"],["B17","Caro-Kann Defense: Karpov Variation, Modern Variation","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nd7 5. Ng5"],["B17","Caro-Kann Defense: Karpov Variation, Modern Variation, Ivanchuk Defense","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nd7 5. Ng5 Ndf6"],["B17","Caro-Kann Defense: Karpov Variation, Modern Variation, Kasparov Attack","1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nd7 5. Nf3 Ngf6 6. Ng3"],["B17","Caro-Kann Defense: Karpov Variation, Smyslov Variation","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nd7 5. Bc4 Ngf6 6. Ng5 e6 7. Qe2 Nb6"],["B17","Caro-Kann Defense: Karpov Variation, Smyslov Variation, Main Line","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nd7 5. Bc4 Ngf6 6. Ng5 e6 7. Qe2 Nb6 8. Bb3"],["B17","Caro-Kann Defense: Karpov Variation, Tiviakov-Fischer Attack","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nd7 5. Bc4 Ngf6 6. Nxf6+ Nxf6"],["B18","Caro-Kann Defense: Classical Variation","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Bf5"],["B18","Caro-Kann Defense: Classical Variation, Flohr Variation","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. Nh3"],["B18","Caro-Kann Defense: Classical Variation, Main Line","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4"],["B18","Caro-Kann Defense: Classical Variation, Maróczy Attack","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. f4"],["B18","Caro-Kann Defense: Martian Gambit","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Bf5 5. Ng5 Bg6 6. N1f3 h6 7. Ne6"],["B19","Caro-Kann Defense: Classical Variation","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4 h6 7. Nf3 Nd7"],["B19","Caro-Kann Defense: Classical Variation, Lobron System","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4 h6 7. Nf3 Nd7 8. h5 Bh7 9. Bd3 Bxd3 10. Qxd3 e6 11. Bd2 Ngf6 12. O-O-O Be7"],["B19","Caro-Kann Defense: Classical Variation, Seirawan Variation","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4 h6 7. Nf3 Nd7 8. h5 Bh7 9. Bd3 Bxd3 10. Qxd3 Ngf6 11. Bd2 e6 12. O-O-O Bd6"],["B19","Caro-Kann Defense: Classical Variation, Spassky Variation","1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4 h6 7. Nf3 Nd7 8. h5"],["D00","Amazon Attack","1. d4 d5 2. Qd3"],["D00","Blackmar-Diemer Gambit","1. d4 d5 2. e4"],["D00","Blackmar-Diemer Gambit","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6"],["D00","Blackmar-Diemer Gambit Accepted","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3"],["D00","Blackmar-Diemer Gambit Accepted: Bogoljubow Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 g6"],["D00","Blackmar-Diemer Gambit Accepted: Bogoljubow Defense, Kloss Attack","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 g6 6. Bc4 Bg7 7. O-O O-O 8. Kh1"],["D00","Blackmar-Diemer Gambit Accepted: Bogoljubow Defense, Mad Dog Attack","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 g6 6. Bc4 Bg7 7. h4"],["D00","Blackmar-Diemer Gambit Accepted: Bogoljubow Defense, Nimzowitsch Attack","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 g6 6. Bc4 Bg7 7. Ne5"],["D00","Blackmar-Diemer Gambit Accepted: Bogoljubow Defense, Studier Attack","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 g6 6. Bc4 Bg7 7. O-O O-O 8. Qe1"],["D00","Blackmar-Diemer Gambit Accepted: Euwe Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 e6"],["D00","Blackmar-Diemer Gambit Accepted: Euwe Defense, Duthilleul Gambit","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 e6 6. Bd3"],["D00","Blackmar-Diemer Gambit Accepted: Euwe Defense, Zilbermints Gambit","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 e6 6. Bg5 Be7 7. Bd3 Nc6 8. O-O Nxd4 9. Kh1"],["D00","Blackmar-Diemer Gambit Accepted: Gunderam Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Bf5"],["D00","Blackmar-Diemer Gambit Accepted: Gunderam Defense, Stader Variation","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Bf5 6. Ne5 e6 7. g4 Be4"],["D00","Blackmar-Diemer Gambit Accepted: Holwell Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Qd6"],["D00","Blackmar-Diemer Gambit Accepted: Kaulich Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 c5"],["D00","Blackmar-Diemer Gambit Accepted: Pietrowsky Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Nc6"],["D00","Blackmar-Diemer Gambit Accepted: Ritter Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 b6"],["D00","Blackmar-Diemer Gambit Accepted: Ryder Gambit","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3"],["D00","Blackmar-Diemer Gambit Accepted: Schlutter Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Nbd7"],["D00","Blackmar-Diemer Gambit Accepted: Teichmann Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Bg4"],["D00","Blackmar-Diemer Gambit Accepted: Teichmann Defense, Ciesielski Variation","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Bg4 6. h3 Bxf3 7. Qxf3 c6 8. Qf2"],["D00","Blackmar-Diemer Gambit Accepted: Teichmann Defense, Classical Variation","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Bg4 6. h3 Bxf3 7. Qxf3 c6 8. Be3"],["D00","Blackmar-Diemer Gambit Accepted: Teichmann Defense, Seidel-Hall Attack","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Bg4 6. h3 Bxf3 7. Qxf3 c6 8. g4"],["D00","Blackmar-Diemer Gambit Accepted: Ziegler Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 c6"],["D00","Blackmar-Diemer Gambit Declined: Brombacher Countergambit","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 c5"],["D00","Blackmar-Diemer Gambit Declined: Elbert Countergambit","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 e5"],["D00","Blackmar-Diemer Gambit Declined: Gedult Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 a6"],["D00","Blackmar-Diemer Gambit Declined: Lamb Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 Nc6"],["D00","Blackmar-Diemer Gambit Declined: Langeheinicke Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 e3"],["D00","Blackmar-Diemer Gambit Declined: O'Kelly Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 c6"],["D00","Blackmar-Diemer Gambit Declined: Vienna Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 Bf5"],["D00","Blackmar-Diemer Gambit Declined: Weinsbach Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 e6"],["D00","Blackmar-Diemer Gambit Declined: Weinsbach Defense, Pfrang Gambit","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 e6 5. fxe4"],["D00","Blackmar-Diemer Gambit: Blackmar Gambit","1. d4 d5 2. e4 dxe4 3. f3"],["D00","Blackmar-Diemer Gambit: Diemer-Rosenberg Attack","1. d4 d5 2. e4 dxe4 3. Be3"],["D00","Blackmar-Diemer Gambit: Fritz Attack","1. d4 d5 2. e4 dxe4 3. Bc4"],["D00","Blackmar-Diemer Gambit: Lemberger Countergambit","1. d4 d5 2. e4 dxe4 3. Nc3 e5"],["D00","Blackmar-Diemer Gambit: Lemberger Countergambit, Endgame Variation","1. d4 d5 2. e4 dxe4 3. Nc3 e5 4. dxe5"],["D00","Blackmar-Diemer Gambit: Lemberger Countergambit, Lange Gambit","1. d4 d5 2. e4 dxe4 3. Nc3 e5 4. Nxe4"],["D00","Blackmar-Diemer Gambit: Lemberger Countergambit, Rasmussen Attack","1. d4 d5 2. e4 dxe4 3. Nc3 e5 4. Nge2"],["D00","Blackmar-Diemer Gambit: Lemberger Countergambit, Sneiders Attack","1. d4 d5 2. e4 dxe4 3. Nc3 e5 4. Qh5"],["D00","Blackmar-Diemer Gambit: Lemberger Countergambit, Soller Attack","1. d4 d5 2. e4 dxe4 3. Nc3 e5 4. Be3"],["D00","Blackmar-Diemer Gambit: Netherlands Variation","1. d4 d5 2. e4 dxe4 3. Nc3 f5"],["D00","Blackmar-Diemer Gambit: Rasa-Studier Gambit","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. Be3"],["D00","Blackmar-Diemer Gambit: Reversed Albin Countergambit","1. d4 d5 2. e4 dxe4 3. Nc3 c5"],["D00","Blackmar-Diemer Gambit: Zeller Defense","1. d4 d5 2. e4 dxe4 3. Nc3 Bf5"],["D00","Blackmar-Diemer Gambit: Zeller Defense, Soller Attack","1. d4 d5 2. e4 dxe4 3. Nc3 Bf5 4. f3 Nf6 5. Bc4"],["D00","Blackmar-Diemer Gambit: von Popiel Gambit","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. Bg5"],["D00","Blackmar-Diemer Gambit: von Popiel Gambit, Zilbermints Variation","1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. Bg5 Bf5 5. Bxf6 exf6 6. g4 Bg6 7. Qe2 Bb4 8. Qb5+"],["D00","Queen's Pawn Game","1. d4 d5"],["D00","Queen's Pawn Game","1. d4 d5 2. e3"],["D00","Queen's Pawn Game","1. d4 d5 2. e3 Nf6"],["D00","Queen's Pawn Game: Accelerated London System","1. d4 d5 2. Bf4"],["D00","Queen's Pawn Game: Accelerated London System, Steinitz Countergambit","1. d4 d5 2. Bf4 c5"],["D00","Queen's Pawn Game: Accelerated London System, Steinitz Countergambit Accepted","1. d4 d5 2. Bf4 c5 3. dxc5"],["D00","Queen's Pawn Game: Accelerated London System, Steinitz Countergambit, Morris Countergambit","1. d4 d5 2. Bf4 c5 3. e4"],["D00","Queen's Pawn Game: Accelerated London System, Steinitz Countergambit, Morris Countergambit Accepted","1. d4 d5 2. Bf4 c5 3. e4 dxe4"],["D00","Queen's Pawn Game: Chigorin Variation","1. d4 d5 2. Nc3"],["D00","Queen's Pawn Game: Chigorin Variation","1. d4 d5 2. Nc3 e6"],["D00","Queen's Pawn Game: Chigorin Variation, Alburt Defense","1. d4 d5 2. Nc3 Bf5"],["D00","Queen's Pawn Game: Chigorin Variation, Anti-Veresov","1. d4 d5 2. Nc3 Bg4"],["D00","Queen's Pawn Game: Chigorin Variation, Fianchetto Defense","1. d4 g6 2. Nf3 Bg7 3. Nc3 d5"],["D00","Queen's Pawn Game: Chigorin Variation, Irish Gambit","1. d4 d5 2. Nc3 c5"],["D00","Queen's Pawn Game: Chigorin Variation, Shaviliuk Gambit","1. d4 d5 2. Nc3 e5"],["D00","Queen's Pawn Game: Chigorin Variation, Shropshire Defense","1. d4 d5 2. Nc3 h5"],["D00","Queen's Pawn Game: Hübsch Gambit","1. d4 Nf6 2. Nc3 d5 3. e4"],["D00","Queen's Pawn Game: Levitsky Attack","1. d4 d5 2. Bg5"],["D00","Queen's Pawn Game: Levitsky Attack, Welling Variation","1. d4 d5 2. Bg5 Bg4"],["D00","Queen's Pawn Game: Mason Attack","1. d4 d5 2. f4"],["D00","Queen's Pawn Game: Stonewall Attack","1. d4 d5 2. e3 Nf6 3. Bd3"],["D00","Queen's Pawn Game: Zurich Gambit","1. d4 d5 2. g4"],["D01","Rapport-Jobava System","1. d4 d5 2. Nc3 Nf6 3. Bf4"],["D01","Rapport-Jobava System","1. d4 d5 2. Nc3 Nf6 3. Bf4 e6"],["D01","Rapport-Jobava System","1. d4 d5 2. Nc3 Nf6 3. Bf4 g6"],["D01","Rapport-Jobava System, with e6","1. d4 d5 2. Nc3 e6 3. Bf4"],["D02","London System: Poisoned Pawn Variation","1. d4 Nf6 2. Nf3 d5 3. Bf4 c5 4. e3 Qb6 5. Nc3"],["D02","Queen's Gambit Declined: Baltic Defense, Pseudo-Slav","1. d4 d5 2. Nf3 Bf5 3. c4 e6 4. Nc3 c6"],["D02","Queen's Pawn Game: Anti-Torre","1. Nf3 d5 2. d4 Bg4"],["D02","Queen's Pawn Game: Chandler Gambit","1. d4 d5 2. Nf3 c5 3. g3 cxd4 4. Bg2"],["D02","Queen's Pawn Game: Chigorin Variation","1. d4 d5 2. Nf3 Nc6"],["D02","Queen's Pawn Game: Krause Variation","1. d4 d5 2. Nf3 c5"],["D02","Queen's Pawn Game: Levitsky Attack, Euwe Variation, Modern Line","1. d4 d5 2. Nf3 c6 3. Bg5 h6 4. Bh4 Qb6"],["D02","Queen's Pawn Game: London System","1. d4 d5 2. Nf3 Nf6 3. Bf4"],["D02","Queen's Pawn Game: London System","1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3"],["D02","Queen's Pawn Game: London System","1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3 Nc6 5. Nbd2"],["D02","Queen's Pawn Game: London System","1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3 Nc6 5. Nbd2 e6 6. c3"],["D02","Queen's Pawn Game: London System, Pterodactyl Variation","1. d4 g6 2. Nf3 Bg7 3. Bf4 c5 4. c3 cxd4 5. cxd4 Qa5+"],["D02","Queen's Pawn Game: London System, with e6","1. d4 d5 2. Nf3 e6 3. Bf4"],["D02","Queen's Pawn Game: London System, with e6","1. d4 d5 2. Nf3 e6 3. Bf4 Nf6"],["D02","Queen's Pawn Game: Symmetrical Variation","1. d4 d5 2. Nf3 Nf6"],["D02","Queen's Pawn Game: Symmetrical Variation, Pseudo-Catalan","1. d4 d5 2. Nf3 Nf6 3. g3"],["D02","Queen's Pawn Game: Symmetrical Variation, Pseudo-Catalan","1. d4 d5 2. Nf3 Nf6 3. g3 c6 4. Bg2 Bg4"],["D02","Queen's Pawn Game: Symmetrical Variation, Pseudo-Catalan","1. Nf3 d5 2. g3 c6 3. Bg2 Nf6 4. O-O Bg4 5. d4 e6"],["D02","Queen's Pawn Game: Zilbermints Countergambit","1. d4 d5 2. Nf3 Nf6 3. c4 b5"],["D02","Queen's Pawn Game: Zukertort Variation","1. d4 d5 2. Nf3"],["D03","Queen's Pawn Game: Torre Attack","1. d4 d5 2. Nf3 Nf6 3. Bg5"],["D03","Queen's Pawn Game: Torre Attack","1. d4 d5 2. Nf3 Nf6 3. Bg5 e6 4. e3 c5 5. Nbd2"],["D03","Queen's Pawn Game: Torre Attack","1. d4 d5 2. Nf3 Nf6 3. Bg5 e6 4. e3 c5 5. Nbd2 Nc6 6. c3"],["D03","Queen's Pawn Game: Torre Attack","1. d4 d5 2. Nf3 Nf6 3. Bg5 e6 4. e3 c5 5. c3 Nbd7"],["D03","Queen's Pawn Game: Torre Attack","1. d4 d5 2. Nf3 Nf6 3. Bg5 e6 4. e3 c5 5. c3 Nbd7 6. Nbd2"],["D03","Queen's Pawn Game: Torre Attack","1. d4 d5 2. Nf3 Nf6 3. Bg5 e6 4. e3 c5 5. c3 Nbd7 6. Nbd2 Bd6"],["D03","Queen's Pawn Game: Torre Attack","1. d4 d5 2. Nf3 Nf6 3. Bg5 e6 4. e3 c5 5. c3 Nbd7 6. Nbd2 Be7"],["D03","Queen's Pawn Game: Torre Attack","1. d4 d5 2. Nf3 Nf6 3. Bg5 e6 4. e3 c5 5. c3 Nc6"],["D03","Queen's Pawn Game: Torre Attack","1. d4 d5 2. Nf3 Nf6 3. Bg5 e6 4. e3 c5 5. c3 Nc6 6. Bd3"],["D03","Queen's Pawn Game: Torre Attack","1. d4 d5 2. Nf3 Nf6 3. Bg5 e6 4. e3 Nbd7 5. Bd3"],["D03","Queen's Pawn Game: Torre Attack","1. d4 d5 2. Nf3 Nf6 3. Bg5 e6 4. Nbd2 Be7 5. c3 Nbd7 6. e3"],["D03","Queen's Pawn Game: Torre Attack, Gossip Variation","1. d4 d5 2. Nf3 Nf6 3. Bg5 Ne4"],["D03","Queen's Pawn Game: Torre Attack, Grünfeld Variation","1. d4 d5 2. Nf3 Nf6 3. Bg5 g6"],["D03","Queen's Pawn Game: Torre Attack, Grünfeld Variation","1. d4 d5 2. Nf3 Nf6 3. Bg5 g6 4. e3"],["D04","Queen's Pawn Game: Colle System","1. d4 d5 2. Nf3 Nf6 3. e3"],["D04","Queen's Pawn Game: Colle System, Anti-Colle","1. d4 d5 2. Nf3 Nf6 3. e3 Bf5"],["D04","Queen's Pawn Game: Colle System, Grünfeld Formation","1. d4 d5 2. Nf3 Nf6 3. e3 g6 4. Bd3 Bg7"],["D05","Queen's Pawn Game: Colle System","1. d4 d5 2. Nf3 Nf6 3. e3 e6"],["D05","Queen's Pawn Game: Colle System","1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. Bd3"],["D05","Queen's Pawn Game: Colle System","1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. b3"],["D05","Queen's Pawn Game: Colle System","1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. b3 c5 5. Bb2 Nc6"],["D05","Queen's Pawn Game: Colle System","1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. b3 c5 5. Bb2 Nc6 6. Bd3"],["D05","Queen's Pawn Game: Colle System","1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. b3 c5 5. Bb2 Nc6 6. Nbd2"],["D05","Queen's Pawn Game: Colle System","1. d4 Nf6 2. Nf3 e6 3. e3 b6 4. Bd3 Bb7 5. O-O c5 6. b3 Be7 7. Bb2 O-O 8. Nbd2 d5"],["D05","Queen's Pawn Game: Colle System, Traditional Colle","1. d4 Nf6 2. Nf3 e6 3. e3 c5 4. Bd3 d5 5. c3"],["D05","Queen's Pawn Game: Zukertort Variation","1. d4 d5 2. Nf3 c5 3. e3 Nf6 4. Nbd2 e6 5. b3"],["D05","Rubinstein Opening: Semi-Slav Defense","1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. Bd3 Bd6 5. O-O O-O 6. b3 Nbd7 7. Bb2"],["D05","Rubinstein Opening: Semi-Slav Defense","1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. Bd3 Bd6 5. O-O O-O 6. b3 Nbd7 7. Bb2 c6"],["D05","Rubinstein Opening: Semi-Slav Defense","1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. Bd3 Bd6 5. O-O O-O 6. b3 Nbd7 7. Bb2 c6 8. Nbd2"],["D06","Queen's Gambit","1. d4 d5 2. c4"],["D06","Queen's Gambit Declined: Austrian Attack, Salvio Countergambit","1. d4 d5 2. c4 c5 3. dxc5 d4"],["D06","Queen's Gambit Declined: Austrian Defense","1. d4 d5 2. c4 c5"],["D06","Queen's Gambit Declined: Austrian Defense, Gusev Countergambit","1. d4 d5 2. c4 c5 3. cxd5 Nf6"],["D06","Queen's Gambit Declined: Austrian Defense, Haberditz Variation","1. d4 d5 2. c4 c5 3. cxd5 Nf6 4. e4 Nxe4 5. dxc5 Qa5+"],["D06","Queen's Gambit Declined: Baltic Defense","1. d4 d5 2. c4 Bf5"],["D06","Queen's Gambit Declined: Baltic Defense, Argentinian Gambit","1. d4 d5 2. c4 Bf5 3. cxd5 Bxb1 4. Qa4+ c6 5. dxc6 Nxc6"],["D06","Queen's Gambit Declined: Baltic Defense, Pseudo-Chigorin","1. d4 d5 2. c4 Bf5 3. Nc3 e6 4. Nf3 Nc6"],["D06","Queen's Gambit Declined: Baltic Defense, Queen Attack","1. d4 d5 2. c4 Bf5 3. Qb3"],["D06","Queen's Gambit Declined: Baltic Defense, Queen Attack Deferred","1. d4 d5 2. c4 Bf5 3. Nc3 e6 4. Qb3"],["D06","Queen's Gambit Declined: Marshall Defense","1. d4 d5 2. c4 Nf6"],["D06","Queen's Gambit Declined: Marshall Defense, Tan Gambit","1. d4 d5 2. c4 Nf6 3. cxd5 c6"],["D06","Queen's Gambit Declined: Zilbermints Gambit","1. d4 d5 2. c4 b5"],["D07","Queen's Gambit Declined: Chigorin Defense","1. d4 d5 2. c4 Nc6"],["D07","Queen's Gambit Declined: Chigorin Defense","1. d4 d5 2. c4 Nc6 3. Nc3"],["D07","Queen's Gambit Declined: Chigorin Defense","1. d4 d5 2. c4 Nc6 3. Nc3 dxc4"],["D07","Queen's Gambit Declined: Chigorin Defense","1. d4 d5 2. c4 Nc6 3. Nc3 e6 4. Nf3 Nf6"],["D07","Queen's Gambit Declined: Chigorin Defense","1. d4 d5 2. c4 Nc6 3. Nc3 e6 4. Nf3 Nf6 5. a3"],["D07","Queen's Gambit Declined: Chigorin Defense, Exchange Variation","1. d4 d5 2. c4 Nc6 3. cxd5 Qxd5"],["D07","Queen's Gambit Declined: Chigorin Defense, Exchange Variation, Costa's Line","1. d4 d5 2. c4 Nc6 3. cxd5 Qxd5 4. e3 e5 5. Nc3 Bb4 6. Bd2 Bxc3 7. Bxc3 exd4 8. Ne2"],["D07","Queen's Gambit Declined: Chigorin Defense, Janowski Variation","1. d4 d5 2. c4 Nc6 3. Nc3 dxc4 4. Nf3"],["D07","Queen's Gambit Declined: Chigorin Defense, Lazard Gambit","1. d4 d5 2. c4 Nc6 3. Nf3 e5"],["D07","Queen's Gambit Declined: Chigorin Defense, Main Line","1. d4 d5 2. c4 Nc6 3. Nf3 Bg4"],["D07","Queen's Gambit Declined: Chigorin Defense, Main Line, Alekhine Variation","1. d4 d5 2. c4 Nc6 3. Nf3 Bg4 4. Qa4"],["D07","Queen's Gambit Declined: Chigorin Defense, Modern Gambit","1. d4 d5 2. c4 Nc6 3. Nc3 dxc4 4. Nf3 Nf6"],["D07","Queen's Gambit Declined: Chigorin Defense, Tartakower Gambit","1. d4 d5 2. c4 Nc6 3. Nc3 e5"],["D08","Queen's Gambit Declined: Albin Countergambit","1. d4 d5 2. c4 e5"],["D08","Queen's Gambit Declined: Albin Countergambit, Balogh Variation","1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. Nbd2 Qe7"],["D08","Queen's Gambit Declined: Albin Countergambit, Janowski Variation","1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. Nbd2 f6"],["D08","Queen's Gambit Declined: Albin Countergambit, Krenosz Variation","1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. Nbd2 Bg4 6. h3 Bxf3 7. Nxf3 Bb4+ 8. Bd2 Qe7"],["D08","Queen's Gambit Declined: Albin Countergambit, Lasker Trap","1. d4 d5 2. c4 e5 3. dxe5 d4 4. e3 Bb4+ 5. Bd2 dxe3"],["D08","Queen's Gambit Declined: Albin Countergambit, Modern Line","1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. Nbd2"],["D08","Queen's Gambit Declined: Albin Countergambit, Normal Line","1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3"],["D08","Queen's Gambit Declined: Albin Countergambit, Spassky Variation","1. d4 d5 2. c4 e5 3. dxe5 d4 4. e4"],["D08","Queen's Gambit Declined: Albin Countergambit, Tartakower Defense","1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 c5"],["D09","Queen's Gambit Declined: Albin Countergambit, Fianchetto Variation","1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. g3"],["D09","Queen's Gambit Declined: Albin Countergambit, Fianchetto Variation, Be6 Line","1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. g3 Be6"],["D09","Queen's Gambit Declined: Albin Countergambit, Fianchetto Variation, Bf5 Line","1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. g3 Bf5"],["D09","Queen's Gambit Declined: Albin Countergambit, Fianchetto Variation, Bg4 Line","1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. g3 Bg4"],["D10","Slav Defense","1. d4 d5 2. c4 c6"],["D10","Slav Defense","1. d4 d5 2. c4 c6 3. Nc3"],["D10","Slav Defense","1. d4 d5 2. c4 c6 3. Nc3 dxc4"],["D10","Slav Defense: Diemer Gambit","1. d4 d5 2. c4 c6 3. e4"],["D10","Slav Defense: Exchange Variation","1. d4 d5 2. c4 c6 3. cxd5"],["D10","Slav Defense: Exchange Variation, Boor Attack","1. d4 d5 2. c4 c6 3. cxd5 cxd5 4. Nc3 Nf6 5. f3"],["D10","Slav Defense: Slav Gambit, Alekhine Attack","1. d4 d5 2. c4 c6 3. Nc3 dxc4 4. e4"],["D10","Slav Defense: Winawer Countergambit","1. d4 d5 2. c4 c6 3. Nc3 e5"],["D10","Slav Defense: Winawer Countergambit, Anti-Winawer Gambit","1. d4 d5 2. c4 c6 3. Nc3 e5 4. e4"],["D11","Slav Defense: Bonet Gambit","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Bg5"],["D11","Slav Defense: Breyer Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nbd2"],["D11","Slav Defense: Modern Line","1. d4 d5 2. c4 c6 3. Nf3"],["D11","Slav Defense: Modern Line","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. g3 dxc4 5. Bg2 g6"],["D11","Slav Defense: Modern Line","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. g3 Bg4 5. Bg2 e6 6. O-O"],["D11","Slav Defense: Modern Line","1. d4 d5 2. Nf3 Nf6 3. g3 c6 4. Bg2 Bg4 5. O-O Nbd7 6. c4"],["D11","Slav Defense: Quiet Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3"],["D11","Slav Defense: Quiet Variation, Pin Defense","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 Bg4"],["D12","Slav Defense: Quiet Variation, Amsterdam Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 Bf5 5. cxd5 cxd5 6. Nc3 e6 7. Ne5 Nfd7"],["D12","Slav Defense: Quiet Variation, Landau Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 Bf5 5. cxd5 cxd5 6. Qb3 Qc8 7. Bd2 e6 8. Na3"],["D12","Slav Defense: Quiet Variation, Schallopp Defense","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 Bf5"],["D12","Slav Defense: Quiet Variation, Schallopp Defense","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 Bf5 5. Nc3 e6"],["D13","Slav Defense: Exchange Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. cxd5 cxd5"],["D13","Slav Defense: Exchange Variation, Schallopp Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 Bf5 5. cxd5 cxd5 6. Nc3"],["D14","Slav Defense: Exchange Variation, Symmetrical Line","1. d4 d5 2. c4 c6 3. cxd5 cxd5 4. Nc3 Nf6 5. Nf3 Nc6 6. Bf4 Bf5"],["D14","Slav Defense: Exchange Variation, Trifunovic Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. cxd5 cxd5 5. Nc3 Nc6 6. Bf4 Bf5 7. e3 e6 8. Qb3 Bb4"],["D15","Slav Defense: Alekhine Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. e3"],["D15","Slav Defense: Chebanenko Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 a6"],["D15","Slav Defense: Chebanenko Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 a6 5. e3 Bf5"],["D15","Slav Defense: Chebanenko Variation, Advance System","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 a6 5. c5"],["D15","Slav Defense: Geller Gambit","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. e4"],["D15","Slav Defense: Geller Gambit","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. e4 b5 6. e5"],["D15","Slav Defense: Schlechter Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 g6"],["D15","Slav Defense: Süchting Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 Qb6"],["D15","Slav Defense: Three Knights Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3"],["D15","Slav Defense: Two Knights Attack","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4"],["D16","Slav Defense: Alapin Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4"],["D16","Slav Defense: Smyslov Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Na6"],["D16","Slav Defense: Soultanbeieff Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 e6"],["D16","Slav Defense: Steiner Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bg4"],["D17","Slav Defense: Czech Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5"],["D17","Slav Defense: Czech Variation, Bled Attack","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. Nh4"],["D17","Slav Defense: Czech Variation, Carlsbad Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. Ne5 Nbd7 7. Nxc4 Qc7 8. g3 e5"],["D17","Slav Defense: Czech Variation, Carlsbad Variation, Morozevich Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. Ne5 Nbd7 7. Nxc4 Qc7 8. g3 e5 9. dxe5 Nxe5 10. Bf4 Nfd7 11. Bg2 g5"],["D17","Slav Defense: Czech Variation, Krause Attack","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. Ne5"],["D17","Slav Defense: Czech Variation, Krause Attack, Fazekas Gambit","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. Ne5 Na6 7. e4"],["D17","Slav Defense: Czech Variation, Wiesbaden Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. Ne5 e6"],["D17","Slav Defense: Czech Variation, Wiesbaden Variation, Sharp Line","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. Ne5 e6 7. f3 Bb4 8. e4"],["D18","Slav Defense: Czech Variation, Classical System","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. e3"],["D18","Slav Defense: Czech Variation, Lasker Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. e3 Na6"],["D19","Slav Defense: Czech Variation, Classical System, Main Line","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. e3 e6 7. Bxc4 Bb4 8. O-O O-O 9. Qe2"],["D19","Slav Defense: Czech Variation, Dutch Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. e3 e6 7. Bxc4 Bb4 8. O-O"],["D19","Slav Defense: Czech Variation, Dutch Variation, Sämisch Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. e3 e6 7. Bxc4 Bb4 8. O-O O-O 9. Qe2 Ne4 10. g4"],["D20","Queen's Gambit Accepted","1. d4 d5 2. c4 dxc4"],["D20","Queen's Gambit Accepted: Accelerated Mannheim Variation","1. d4 d5 2. c4 dxc4 3. Qa4+"],["D20","Queen's Gambit Accepted: Central Variation, Alekhine System","1. d4 d5 2. c4 dxc4 3. e4 Nf6"],["D20","Queen's Gambit Accepted: Central Variation, Greco Variation","1. d4 d5 2. c4 dxc4 3. e4 b5"],["D20","Queen's Gambit Accepted: Central Variation, McDonnell Defense","1. d4 d5 2. c4 dxc4 3. e4 e5"],["D20","Queen's Gambit Accepted: Central Variation, McDonnell Defense, Somov Gambit","1. d4 d5 2. c4 dxc4 3. e4 e5 4. Bxc4"],["D20","Queen's Gambit Accepted: Central Variation, Modern Defense","1. d4 d5 2. c4 dxc4 3. e4 Nc6"],["D20","Queen's Gambit Accepted: Central Variation, Rubinstein Defense","1. d4 d5 2. c4 dxc4 3. e4 c5"],["D20","Queen's Gambit Accepted: Central Variation, Rubinstein Defense, Yefimov Gambit","1. d4 d5 2. c4 dxc4 3. e4 c5 4. d5 b5"],["D20","Queen's Gambit Accepted: Linares Variation","1. d4 d5 2. c4 dxc4 3. e4 c5 4. d5 Nf6 5. Nc3 b5"],["D20","Queen's Gambit Accepted: Old Variation","1. d4 d5 2. c4 dxc4 3. e3"],["D20","Queen's Gambit Accepted: Old Variation, Billinger Gambit","1. d4 d5 2. c4 dxc4 3. e3 e5 4. Bxc4 exd4 5. Qb3 Qe7 6. a3"],["D20","Queen's Gambit Accepted: Old Variation, Christensen Gambit","1. d4 d5 2. c4 dxc4 3. e3 e5 4. Bxc4 exd4 5. Qb3 Qe7 6. Nf3"],["D20","Queen's Gambit Accepted: Old Variation, Korchnoi Gambit","1. d4 d5 2. c4 dxc4 3. e3 e5 4. Bxc4 exd4 5. Qb3 Qe7 6. Kf1"],["D20","Queen's Gambit Accepted: Old Variation, Novikov Gambit","1. d4 d5 2. c4 dxc4 3. e3 e5 4. Bxc4 exd4 5. Qb3 Qe7 6. Nd2"],["D20","Queen's Gambit Accepted: Saduleto Variation","1. d4 d5 2. c4 dxc4 3. e4"],["D20","Queen's Gambit Accepted: Schwartz Defense","1. d4 d5 2. c4 dxc4 3. e4 f5"],["D21","Queen's Gambit Accepted: Alekhine Defense, Borisenko-Furman Variation","1. d4 d5 2. c4 dxc4 3. Nf3 a6 4. e4"],["D21","Queen's Gambit Accepted: Godes Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nd7"],["D21","Queen's Gambit Accepted: Gunsberg Defense","1. d4 d5 2. c4 dxc4 3. Nf3 c5"],["D21","Queen's Gambit Accepted: Normal Variation","1. d4 d5 2. c4 dxc4 3. Nf3"],["D21","Queen's Gambit Accepted: Rosenthal Variation","1. d4 d5 2. c4 dxc4 3. Nf3 e6"],["D21","Queen's Gambit Accepted: Slav Gambit","1. d4 d5 2. c4 dxc4 3. Nf3 b5"],["D22","Queen's Gambit Accepted: Alekhine Defense","1. d4 d5 2. c4 dxc4 3. Nf3 a6"],["D22","Queen's Gambit Accepted: Alekhine Defense, Alatortsev Variation","1. d4 d5 2. c4 dxc4 3. Nf3 a6 4. e3 Bg4 5. Bxc4 e6 6. d5"],["D22","Queen's Gambit Accepted: Alekhine Defense, Haberditz Variation","1. d4 d5 2. c4 dxc4 3. Nf3 a6 4. e3 b5"],["D23","Queen's Gambit Accepted","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6"],["D23","Queen's Gambit Accepted: Mannheim Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. Qa4+"],["D23","Queen's Gambit Accepted: Mannheim Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. Qa4+ c6 5. Qxc4"],["D23","Queen's Gambit Accepted: Mannheim Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. Qa4+ c6 5. Qxc4 e6 6. Qc2"],["D24","Queen's Gambit Accepted","1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. Nc3 dxc4 5. e4"],["D24","Queen's Gambit Accepted","1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. Nc3 dxc4 5. Bg5"],["D24","Queen's Gambit Accepted: Bogoljubow Defense","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. Nc3 a6 5. e4"],["D24","Queen's Gambit Accepted: Gunsberg Defense, Prianishenmo Gambit","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. Nc3 c5 5. d5 e6 6. e4 exd5 7. e5"],["D24","Queen's Gambit Accepted: Showalter Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. Nc3"],["D25","Queen's Gambit Accepted: Janowski-Larsen Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 Bg4"],["D25","Queen's Gambit Accepted: Normal Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3"],["D25","Queen's Gambit Accepted: Smyslov Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 g6"],["D25","Queen's Gambit Accepted: Winawer Defense","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 Be6"],["D26","Queen's Gambit Accepted: Classical Defense","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5"],["D26","Queen's Gambit Accepted: Classical Defense, Normal Line","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O"],["D26","Queen's Gambit Accepted: Classical Defense, Steinitz Variation, Development Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O Nc6"],["D26","Queen's Gambit Accepted: Classical Defense, Steinitz Variation, Exchange Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O cxd4"],["D26","Queen's Gambit Accepted: Classical, Furman Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. Qe2 a6 7. dxc5 Bxc5 8. O-O Nc6 9. e4 b5 10. e5"],["D26","Queen's Gambit Accepted: Normal Variation, .. a6 Sideline","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 a6 6. Nc3 b5"],["D26","Queen's Gambit Accepted: Normal Variation, .. a6 Sideline","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 a6 6. Nc3 b5 7. Bb3 Bb7 8. O-O"],["D26","Queen's Gambit Accepted: Normal Variation, Traditional System","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6"],["D26","Queen's Gambit Accepted: Normal Variation, Traditional System","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 Be7 6. O-O a6"],["D26","Queen's Gambit Accepted: Normal Variation, Traditional System","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 Be7 6. O-O O-O"],["D26","Queen's Gambit Accepted: Normal Variation, Traditional System","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 Be7 6. O-O O-O 7. Nc3"],["D27","Queen's Gambit Accepted: Classical Defense, Main Line","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6"],["D27","Queen's Gambit Accepted: Classical Defense, Main Line","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6 7. Nc3"],["D27","Queen's Gambit Accepted: Classical Defense, Main Line","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 a6 6. Nc3 b5 7. Bb3 Bb7 8. O-O c5"],["D27","Queen's Gambit Accepted: Classical Defense, Rubinstein Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6 7. a4"],["D27","Queen's Gambit Accepted: Classical Defense, Rubinstein Variation","1. d4 d5 2. c4 dxc4 3. Nf3 e6 4. e3 Nf6 5. Bxc4 Be7 6. O-O O-O 7. Nc3 a6 8. a4 c5"],["D27","Queen's Gambit Accepted: Classical Defense, Russian Gambit","1. d4 d5 2. c4 dxc4 3. e3 Nf6 4. Bxc4 e6 5. Nf3 c5 6. O-O a6 7. e4"],["D27","Queen's Gambit Accepted: Furman Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6 7. dxc5 Bxc5"],["D28","Queen's Gambit Accepted: Classical Defense, Alekhine System","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6 7. Qe2"],["D28","Queen's Gambit Accepted: Classical Defense, Alekhine System","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6 7. Qe2 b5"],["D28","Queen's Gambit Accepted: Classical, Flohr Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6 7. Qe2 b5 8. Bb3 Nc6 9. Rd1 c4 10. Bc2 Nb4 11. Nc3 Nxc2 12. Qxc2 Bb7 13. d5 Qc7"],["D29","Queen's Gambit Accepted: Classical Defense, Alekhine System, Main Line","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6 7. Qe2 b5 8. Bb3 Bb7"],["D29","Queen's Gambit Accepted: Classical Defense, Alekhine System, Main Line","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6 7. Qe2 b5 8. Bb3 Bb7 9. Nc3"],["D29","Queen's Gambit Accepted: Classical Defense, Alekhine System, Smyslov Variation","1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6 7. Qe2 b5 8. Bb3 Bb7 9. Rd1 Nbd7 10. Nc3 Bd6"],["D30","Queen's Gambit Declined","1. d4 d5 2. c4 e6"],["D30","Queen's Gambit Declined","1. d4 d5 2. c4 e6 3. Nf3 c6 4. Qc2 dxc4 5. Qxc4 Nf6 6. g3"],["D30","Queen's Gambit Declined: Semmering Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 e6 5. Nbd2 Nbd7 6. Bd3 c5"],["D30","Queen's Gambit Declined: Spielmann Variation","1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. e3 c6 5. Nbd2 g6"],["D30","Queen's Gambit Declined: Stonewall Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 e6 5. Nbd2 Ne4 6. Bd3 f5"],["D30","Queen's Gambit Declined: Tarrasch Defense, Pseudo-Tarrasch","1. d4 d5 2. c4 e6 3. Nf3 c5"],["D30","Queen's Gambit Declined: Tarrasch Defense, Pseudo-Tarrasch Bishop Attack","1. d4 d5 2. c4 e6 3. Nf3 c5 4. cxd5 exd5 5. Bg5"],["D30","Semi-Slav Defense: Quiet Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 e6 5. Nbd2"],["D30","Semi-Slav Defense: Quiet Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 e6 5. Nbd2 Nbd7"],["D31","Queen's Gambit Declined: Charousek Variation","1. d4 d5 2. c4 e6 3. Nc3 Be7"],["D31","Queen's Gambit Declined: Charousek Variation, Miladinovic Gambit","1. d4 d5 2. c4 e6 3. Nc3 Be7 4. e4 dxe4 5. f3"],["D31","Queen's Gambit Declined: Janowski Variation","1. d4 d5 2. c4 e6 3. Nc3 a6"],["D31","Queen's Gambit Declined: Queen's Knight Variation","1. d4 d5 2. c4 e6 3. Nc3"],["D31","Queen's Gambit Declined: Semi-Slav, Abrahams Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4 5. a4 Bb4 6. e3 b5 7. Bd2 a5"],["D31","Queen's Gambit Declined: Semi-Slav, Junge Variation","1. d4 d5 2. c4 e6 3. Nf3 c6 4. Nc3 dxc4 5. a4 Bb4 6. e3 b5 7. Bd2 Qb6"],["D31","Queen's Gambit Declined: Semi-Slav, Koomen Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4 5. e3 b5 6. a4 Bb4 7. Bd2 Qe7"],["D31","Semi-Slav Defense: Accelerated Move Order","1. d4 d5 2. c4 e6 3. Nc3 c6"],["D31","Semi-Slav Defense: Anti-Noteboom, Stonewall Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. e3 f5"],["D31","Semi-Slav Defense: Anti-Noteboom, Stonewall Variation, Portisch Gambit","1. d4 d5 2. c4 e6 3. Nc3 c6 4. e3 f5 5. g4"],["D31","Semi-Slav Defense: Gunderam Gambit","1. d4 d5 2. c4 e6 3. Nc3 c6 4. e4 dxe4 5. f3"],["D31","Semi-Slav Defense: Marshall Gambit","1. d4 d5 2. c4 e6 3. Nc3 c6 4. e4"],["D31","Semi-Slav Defense: Marshall Gambit, Forgotten Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. e4 dxe4 5. Nxe4 Bb4+ 6. Nc3"],["D31","Semi-Slav Defense: Marshall Gambit, Main Line","1. d4 d5 2. c4 e6 3. Nc3 c6 4. e4 dxe4 5. Nxe4 Bb4+ 6. Bd2"],["D31","Semi-Slav Defense: Marshall Gambit, Tolush Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. e4 dxe4 5. Nxe4 Bb4+ 6. Bd2 Qxd4 7. Bxb4 Qxe4+ 8. Be2 c5 9. Bxc5 Qxg2"],["D31","Semi-Slav Defense: Noteboom Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4"],["D31","Semi-Slav Defense: Noteboom Variation, Abrahams Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4 5. a4 Bb4 6. e3 Bxc3+ 7. bxc3 b5 8. axb5 cxb5"],["D31","Semi-Slav Defense: Noteboom Variation, Anti-Noteboom Gambit","1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4 5. g3"],["D31","Semi-Slav Defense: Noteboom Variation, Anti-Noteboom Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4 5. Bg5"],["D31","Semi-Slav Defense: Noteboom Variation, Anti-Noteboom Variation, Belyavsky Line","1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 dxc4 5. Bg5 f6"],["D32","Queen's Gambit Declined: Tarrasch Defense","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5"],["D32","Queen's Gambit Declined: Tarrasch Defense","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. Bg5 Be7"],["D32","Queen's Gambit Declined: Tarrasch Defense","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. Bg5 Be7 7. Bxe7 Ngxe7"],["D32","Tarrasch Defense","1. d4 d5 2. c4 e6 3. Nc3 c5"],["D32","Tarrasch Defense: Grünfeld Gambit","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. dxc5 d4 7. Na4 b5"],["D32","Tarrasch Defense: Marshall Gambit","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. e4"],["D32","Tarrasch Defense: Schara Gambit","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 cxd4"],["D32","Tarrasch Defense: Symmetrical Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. e3 Nf6 5. Nf3 Nc6"],["D32","Tarrasch Defense: Tarrasch Gambit","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. dxc5 d4 6. Na4 b5"],["D32","Tarrasch Defense: Two Knights Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3"],["D32","Tarrasch Defense: von Hennig Gambit","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 cxd4 5. Qxd4 Nc6 6. Qd1 exd5 7. Qxd5 Be6"],["D33","Tarrasch Defense: Dubov Tarrasch","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 cxd4 8. Nxd4 Bc5"],["D33","Tarrasch Defense: Prague Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6"],["D33","Tarrasch Defense: Rubinstein System","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3"],["D33","Tarrasch Defense: Swedish Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 c4"],["D33","Tarrasch Defense: Swedish Variation, Central Break","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 c4 7. e4"],["D33","Tarrasch Defense: Wagner Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Bg4"],["D34","Queen's Gambit Declined: Tarrasch Defense, Stoltz Variation","1. d4 d5 2. c4 e6 3. Nf3 c5 4. cxd5 exd5 5. g3 Nc6 6. Bg2 Nf6 7. O-O Be7 8. Nc3 O-O 9. Bg5 Be6 10. Rc1 b6"],["D34","Tarrasch Defense: Classical Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Be7 8. O-O O-O"],["D34","Tarrasch Defense: Classical Variation, Advance Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Be7 8. O-O O-O 9. Bg5 c4"],["D34","Tarrasch Defense: Classical Variation, Carlsbad Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Be7 8. O-O O-O 9. Bg5"],["D34","Tarrasch Defense: Classical Variation, Chandler Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Be7 8. O-O O-O 9. Bg5 cxd4 10. Nxd4 h6 11. Be3 Re8 12. Rc1 Be6"],["D34","Tarrasch Defense: Classical Variation, Classical Tarrasch Gambit","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Be7 8. O-O O-O 9. dxc5 d4"],["D34","Tarrasch Defense: Classical Variation, Endgame Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Be7 8. O-O O-O 9. Bg5 Be6"],["D34","Tarrasch Defense: Classical Variation, Main Line","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Be7 8. O-O O-O 9. Bg5 cxd4 10. Nxd4 h6 11. Be3 Re8"],["D34","Tarrasch Defense: Classical Variation, Petursson Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Be7 8. O-O O-O 9. Bg5 cxd4 10. Nxd4 Re8"],["D34","Tarrasch Defense: Classical Variation, Réti Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Be7 8. O-O O-O 9. dxc5 Bxc5 10. Na4"],["D34","Tarrasch Defense: Classical Variation, Spassky Variation","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Be7 8. O-O O-O 9. Bg5 cxd4 10. Nxd4 h6 11. Be3 Bg4"],["D34","Tarrasch Defense: Prague Variation, Main Line","1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Nf6 7. Bg2 Be7"],["D35","Queen's Gambit Declined: Exchange Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. e3 Be7 5. cxd5 exd5 6. Bd3 O-O 7. Nf3 c6"],["D35","Queen's Gambit Declined: Exchange Variation","1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. Nc3 Nc6 5. cxd5 exd5 6. Bg5 Be7 7. e3"],["D35","Queen's Gambit Declined: Harrwitz Attack","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bf4"],["D35","Queen's Gambit Declined: Normal Defense","1. d4 d5 2. c4 e6 3. Nc3 Nf6"],["D36","Queen's Gambit Declined: Exchange Variation, Reshevsky Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 exd5 5. Bg5 c6 6. e3 Be7 7. Bd3 Nbd7 8. Nge2 O-O 9. O-O Re8 10. Qc2"],["D36","Queen's Gambit Declined: Exchange Variation, Reshevsky Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 exd5 5. Bg5 c6 6. e3 Be7 7. Bd3 Nbd7 8. Nge2 O-O 9. O-O Re8 10. Qc2 Nf8"],["D37","Queen's Gambit Declined: Harrwitz Attack, Fianchetto Defense","1. d4 d5 2. c4 e6 3. Nc3 Be7 4. Nf3 Nf6 5. Bf4 O-O 6. e3 b6"],["D37","Queen's Gambit Declined: Harrwitz Attack, Orthodox Defense","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 Be7 5. Bf4 O-O 6. e3 c6"],["D37","Queen's Gambit Declined: Three Knights Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 Be7 5. e3 O-O"],["D40","Queen's Gambit Declined: Semi-Tarrasch Defense","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 c5 5. e3 Nc6 6. a3 cxd4 7. exd4 Bd6"],["D40","Queen's Gambit Declined: Semi-Tarrasch Defense, Levenfish Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 c5 5. e3 Nc6 6. Bd3 Bd6 7. O-O O-O 8. Qe2 Qe7 9. dxc5 Bxc5 10. e4"],["D40","Queen's Gambit Declined: Semi-Tarrasch Defense, Pillsbury Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 c5 5. Bg5"],["D40","Queen's Gambit Declined: Semi-Tarrasch Defense, Symmetrical Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 c5 5. e3 Nc6 6. Bd3 Bd6 7. O-O O-O"],["D40","Queen's Gambit Declined: Semi-Tarrasch Defense, with e3","1. d4 d5 2. c4 c5 3. Nf3 Nf6 4. Nc3 e6 5. e3 Nc6 6. Bd3"],["D41","Queen's Gambit Declined: Semi-Tarrasch Defense, Kmoch Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 c5 5. cxd5 Nxd5 6. e4 Nxc3 7. bxc3 cxd4 8. cxd4 Bb4+ 9. Bd2 Bxd2+ 10. Qxd2 O-O 11. Bb5"],["D41","Queen's Gambit Declined: Semi-Tarrasch Defense, San Sebastian Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 Nxd5 5. e4 Nxc3 6. bxc3 c5 7. Nf3 cxd4 8. cxd4 Bb4+ 9. Bd2 Qa5"],["D43","Semi-Slav Defense","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6"],["D43","Semi-Slav Defense: Anti-Moscow Gambit","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 h6 6. Bh4"],["D43","Semi-Slav Defense: Hastings Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 h6 6. Bxf6 Qxf6 7. Qb3"],["D43","Semi-Slav Defense: Moscow Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 h6 6. Bxf6 Qxf6"],["D44","Semi-Slav Defense Accepted","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 dxc4"],["D44","Semi-Slav Defense: Botvinnik Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 dxc4 6. e4"],["D44","Semi-Slav Defense: Botvinnik Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 dxc4 6. e4 b5 7. e5 h6 8. Bh4 g5 9. Nxg5"],["D44","Semi-Slav Defense: Botvinnik Variation, Ekstrom Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 dxc4 6. e4 b5 7. e5 h6 8. Bh4 g5 9. exf6 gxh4 10. Ne5"],["D44","Semi-Slav Defense: Botvinnik Variation, Lilienthal Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 dxc4 6. e4 b5 7. e5 h6 8. Bh4 g5 9. Nxg5 hxg5 10. Bxg5 Nbd7 11. g3"],["D45","Semi-Slav Defense: Accelerated Meran Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 a6"],["D45","Semi-Slav Defense: Main Line","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3"],["D45","Semi-Slav Defense: Normal Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7"],["D45","Semi-Slav Defense: Normal Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 Nf6 5. e3 Nbd7 6. b3 Bd6 7. Bb2 O-O 8. Be2"],["D45","Semi-Slav Defense: Rubinstein System","1. d4 d5 2. c4 e6 3. Nc3 c6 4. Nf3 Nf6 5. e3 Nbd7 6. Ne5"],["D45","Semi-Slav Defense: Stoltz Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Qc2"],["D45","Semi-Slav Defense: Stoltz Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Qc2 b6 7. b3"],["D45","Semi-Slav Defense: Stoltz Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Qc2 b6 7. b3 Bb7"],["D45","Semi-Slav Defense: Stoltz Variation","1. d4 d5 2. Nf3 Nf6 3. c4 c6 4. e3 e6 5. Nc3 Nbd7 6. Qc2 Bd6 7. b3"],["D45","Semi-Slav Defense: Stoltz Variation","1. d4 d5 2. Nf3 Nf6 3. c4 c6 4. e3 e6 5. Nc3 Nbd7 6. Qc2 Bd6 7. b3 O-O 8. Bb2"],["D45","Semi-Slav Defense: Stoltz Variation, Center Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. e3 Nbd7 6. Qc2 Bd6 7. e4"],["D45","Semi-Slav Defense: Stoltz Variation, Center Variation, Mikhalchishin Line","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. e3 Nbd7 6. Qc2 Bd6 7. e4 dxe4 8. Nxe4 Nxe4 9. Qxe4 e5 10. dxe5"],["D45","Semi-Slav Defense: Stoltz Variation, Shabalov Attack","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. e3 Nbd7 6. Qc2 Bd6 7. g4"],["D45","Semi-Slav Defense: Stonewall Defense","1. d4 d5 2. Nf3 Nf6 3. c4 c6 4. Nc3 e6 5. e3 Ne4 6. Bd3 f5"],["D46","Semi-Slav Defense: Bogoljubow Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 Be7"],["D46","Semi-Slav Defense: Chigorin Defense","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 Bd6"],["D46","Semi-Slav Defense: Chigorin Defense","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 Bd6 7. Qc2"],["D46","Semi-Slav Defense: Chigorin Defense","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. b3 Bd6 7. Bb2 O-O 8. Bd3"],["D46","Semi-Slav Defense: Chigorin Defense","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Qc2 b6 7. b3 Bb7 8. Bd3"],["D46","Semi-Slav Defense: Chigorin Defense","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Qc2 Bd6 7. b3 O-O 8. Bb2 Re8 9. Bd3"],["D46","Semi-Slav Defense: Chigorin Defense","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Qc2 Bd6 7. b3 O-O 8. Bb2 Qe7 9. Bd3"],["D46","Semi-Slav Defense: Chigorin Defense","1. d4 d5 2. c4 c6 3. Nf3 e6 4. e3 Nf6 5. Nc3 Bd6 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 Nbd7 9. O-O O-O 10. Qc2"],["D46","Semi-Slav Defense: Chigorin Defense","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 Bd6 9. O-O Bb7 10. a3 O-O 11. Qc2"],["D46","Semi-Slav Defense: Main Line","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3"],["D46","Semi-Slav Defense: Main Line","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Qc2 b6 7. b3 Bb7 8. Bd3 Be7 9. O-O O-O 10. Bb2"],["D46","Semi-Slav Defense: Romih Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 Bb4"],["D47","Semi-Slav Defense: Meran Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5"],["D47","Semi-Slav Defense: Meran Variation, Lundin Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. e3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 b4"],["D47","Semi-Slav Defense: Meran Variation, Wade Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 Bb7"],["D47","Semi-Slav Defense: Meran Variation, Wade Variation, Kaidanov Gambit","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 Bb7 9. e4 b4 10. Na4 c5 11. e5 Nd5 12. O-O cxd4 13. Nxd4"],["D47","Semi-Slav Defense: Meran Variation, Wade Variation, Larsen Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 Bb7 9. e4 b4 10. Na4 c5 11. e5 Nd5"],["D47","Semi-Slav Defense: Semi-Meran Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4"],["D48","Semi-Slav Defense: Meran Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6"],["D48","Semi-Slav Defense: Meran Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6 9. e4 c5"],["D48","Semi-Slav Defense: Meran Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. e3 Nf6 5. Nf3 a6 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 c5 9. O-O Bb7 10. Qe2"],["D48","Semi-Slav Defense: Meran Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. e3 Nf6 5. Nf3 a6 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 c5 9. O-O Bb7 10. Qe2 Nbd7"],["D48","Semi-Slav Defense: Meran Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. e3 Nf6 5. Nf3 a6 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 c5 9. a4"],["D48","Semi-Slav Defense: Meran Variation, Old Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6 9. e4 c5 10. e5"],["D48","Semi-Slav Defense: Meran Variation, Pirc Variation","1. d4 d5 2. c4 e6 3. Nc3 c6 4. e3 Nf6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6 9. e4 b4"],["D48","Semi-Slav Defense: Meran Variation, Reynolds' Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. e3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6 9. e4 c5 10. d5"],["D49","Semi-Slav Defense: Meran Variation, Blumenfeld Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6 9. e4 c5 10. e5 cxd4 11. Nxb5"],["D49","Semi-Slav Defense: Meran Variation, Rabinovich Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6 9. e4 c5 10. e5 cxd4 11. Nxb5 Ng4"],["D49","Semi-Slav Defense: Meran Variation, Rellstab Attack","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. Nf3 e6 5. e3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6 9. e4 c5 10. e5 cxd4 11. Nxb5 Nxe5 12. Nxe5 axb5 13. O-O Qd5 14. Qe2 Ba6 15. Bg5"],["D49","Semi-Slav Defense: Meran Variation, Sozin Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. e3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6 9. e4 c5 10. e5 cxd4 11. Nxb5 Nxe5"],["D49","Semi-Slav Defense: Meran Variation, Sozin Variation","1. d4 d5 2. Nf3 Nf6 3. c4 c6 4. Nc3 e6 5. e3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6 9. e4 c5 10. e5 cxd4 11. Nxb5 Nxe5 12. Nxe5 axb5 13. O-O"],["D49","Semi-Slav Defense: Meran Variation, Stahlberg Variation","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 e6 5. Nf3 Nbd7 6. Bd3 dxc4 7. Bxc4 b5 8. Bd3 a6 9. e4 c5 10. e5 cxd4 11. Nxb5 Nxe5 12. Nxe5 axb5 13. Qf3"],["D50","Queen's Gambit Declined: Been-Koomen Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 c5"],["D50","Queen's Gambit Declined: Modern Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5"],["D50","Queen's Gambit Declined: Pseudo-Tarrasch Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 c5 5. cxd5"],["D50","Queen's Gambit Declined: Pseudo-Tarrasch Variation, Canal Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 c5 5. cxd5 Qb6"],["D50","Queen's Gambit Declined: Pseudo-Tarrasch Variation, Primitive Pillsbury Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 c5 5. Nf3 cxd4 6. Qxd4"],["D50","Queen's Gambit Declined: Semi-Tarrasch Defense, Krause Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 c5 5. Nf3 cxd4 6. Nxd4 e5 7. Ndb5 a6 8. Qa4"],["D51","Queen's Gambit Declined: Alekhine Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. Nf3 c6 6. e4"],["D51","Queen's Gambit Declined: Capablanca Variation, Anti-Cambridge Springs Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. e3 c6 6. a3"],["D51","Queen's Gambit Declined: Manhattan Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. e3 Bb4"],["D51","Queen's Gambit Declined: Modern Variation, Knight Defense","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7"],["D51","Queen's Gambit Declined: Modern Variation, Knight Defense","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. e3"],["D51","Queen's Gambit Declined: Modern Variation, Knight Defense","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. e3 c6"],["D51","Queen's Gambit Declined: Rochlin Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. Nf3 c6 6. Rc1 Qa5 7. Bd2"],["D52","Queen's Gambit Declined","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 Nbd7 6. e3"],["D52","Queen's Gambit Declined: Cambridge Springs Defense","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 Nbd7 6. e3 Qa5"],["D52","Queen's Gambit Declined: Cambridge Springs Defense","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 Nbd7 6. e3 Qa5 7. cxd5"],["D52","Queen's Gambit Declined: Cambridge Springs Defense, Argentine Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. e3 c6 6. Nf3 Qa5 7. Nd2 Bb4 8. Qc2 O-O 9. Bh4"],["D52","Queen's Gambit Declined: Cambridge Springs Defense, Bogoljubow Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 Nbd7 6. e3 Qa5 7. Nd2 Bb4 8. Qc2"],["D52","Queen's Gambit Declined: Cambridge Springs Defense, Capablanca Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. e3 c6 6. Nf3 Qa5 7. Bxf6"],["D52","Queen's Gambit Declined: Cambridge Springs Defense, Rubinstein Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 Nbd7 6. e3 Qa5 7. Nd2 dxc4"],["D52","Queen's Gambit Declined: Cambridge Springs Defense, Yugoslav Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 Nbd7 6. e3 Qa5 7. cxd5 Nxd5"],["D53","Queen's Gambit Declined","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7"],["D53","Queen's Gambit Declined","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. Nf3"],["D53","Queen's Gambit Declined","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. Nf3 c6 6. e3 dxc4 7. Bxc4"],["D53","Queen's Gambit Declined","1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. Nc3 dxc4 5. Bg5 Be7"],["D53","Queen's Gambit Declined","1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. Nc3 dxc4 5. Bg5 Be7 6. e4"],["D53","Queen's Gambit Declined","1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. Nc3 Nc6 5. Bg5 Be7 6. e3 O-O"],["D53","Queen's Gambit Declined: Modern Variation, Heral Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. Bxf6"],["D53","Queen's Gambit Declined: Uhlmann Variation","1. d4 d5 2. c4 e6 3. Nc3 Be7 4. Nf3 Nf6 5. Bg5 h6 6. Bh4 O-O 7. Rc1 dxc4"],["D56","Queen's Gambit Declined","1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. Nc3 Nc6 5. Bg5 Be7 6. e3 O-O 7. Rc1 h6 8. Bh4"],["D56","Queen's Gambit Declined: Lasker Defense","1. d4 d5 2. c4 e6 3. Nc3 Be7 4. Nf3 Nf6 5. Bg5 h6 6. Bh4 O-O 7. e3 Ne4"],["D56","Queen's Gambit Declined: Lasker Defense","1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. Nc3 Nc6 5. Bg5 Be7 6. e3 O-O 7. Rc1 h6 8. Bh4 Ne4"],["D56","Queen's Gambit Declined: Lasker Defense, Russian Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bh4 Ne4 8. Bxe7 Qxe7 9. Qc2 Nf6 10. Bd3 dxc4 11. Bxc4 c5 12. O-O Nc6 13. Rfd1 Bd7"],["D57","Queen's Gambit Declined: Lasker Defense, Bernstein Variation, Mar del Plata Gambit","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bh4 Ne4 8. Bxe7 Qxe7 9. cxd5 Nxc3 10. bxc3 exd5 11. Qb3 Rd8 12. c4 Be6"],["D57","Queen's Gambit Declined: Lasker Defense, Main Line","1. d4 d5 2. c4 e6 3. Nc3 Be7 4. Nf3 Nf6 5. Bg5 h6 6. Bh4 O-O 7. e3 Ne4 8. Bxe7 Qxe7 9. cxd5 Nxc3 10. bxc3"],["D58","Queen's Gambit Declined: Tartakower Defense, Exchange Variation","1. d4 d5 2. c4 e6 3. Nc3 Be7 4. Nf3 Nf6 5. Bg5 h6 6. Bh4 O-O 7. e3 b6 8. cxd5 exd5"],["D59","Queen's Gambit Declined: Tartakower Defense","1. d4 d5 2. c4 e6 3. Nc3 Be7 4. Nf3 Nf6 5. Bg5 h6 6. Bh4 O-O 7. e3 b6 8. cxd5 Nxd5 9. Bxe7 Qxe7 10. Nxd5 exd5 11. Rc1 Be6"],["D59","Queen's Gambit Declined: Tartakower Defense, Makogonov Exchange Variation","1. d4 d5 2. c4 e6 3. Nc3 Be7 4. Nf3 Nf6 5. Bg5 h6 6. Bh4 O-O 7. e3 b6 8. cxd5 Nxd5"],["D60","Queen's Gambit Declined: Orthodox Defense, Rauzer Variation","1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. Nc3 Be7 5. Bg5 O-O 6. e3 Nbd7 7. Qb3"],["D61","Queen's Gambit Declined: Orthodox Defense, Rubinstein Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Qc2"],["D61","Queen's Gambit Declined: Orthodox Defense, Rubinstein Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Qc2 c5"],["D61","Queen's Gambit Declined: Orthodox Defense, Rubinstein Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Qc2 c6"],["D61","Queen's Gambit Declined: Orthodox Defense, Rubinstein Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Qc2 c6 8. a3"],["D61","Queen's Gambit Declined: Orthodox Defense, Rubinstein Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Qc2 a6 8. cxd5 exd5 9. Bd3 Re8"],["D61","Queen's Gambit Declined: Orthodox Defense, Rubinstein Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Qc2 c6 8. Rd1 a6"],["D63","Queen's Gambit Declined: Orthodox Defense, Main Line","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 Nbd7 6. Nf3 O-O 7. Rc1 h6 8. Bh4 c5"],["D65","Queen's Gambit Declined: Orthodox Defense, Rubinstein Attack","1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. Nc3 Be7 5. Bg5 O-O 6. e3 Nbd7 7. Rc1 c6 8. Qc2 a6 9. cxd5"],["D65","Queen's Gambit Declined: Orthodox Defense, Rubinstein Attack","1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. Nc3 Be7 5. Bg5 O-O 6. e3 Nbd7 7. Rc1 c6 8. Qc2 a6 9. cxd5 exd5 10. Bd3"],["D66","Queen's Gambit Declined: Orthodox Defense, Bd3 Line","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3"],["D66","Queen's Gambit Declined: Orthodox Defense, Bd3 Line","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 h6 9. Bh4"],["D66","Queen's Gambit Declined: Orthodox Defense, Fianchetto Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 c6 5. Nf3 Be7 6. e3 Nbd7 7. Rc1 O-O 8. Bd3 dxc4 9. Bxc4 b5"],["D67","Queen's Gambit Declined: Orthodox Defense, Alekhine Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 10. Bxe7 Qxe7 11. Ne4"],["D67","Queen's Gambit Declined: Orthodox Defense, Bd3 Line","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 10. Bxe7 Qxe7"],["D67","Queen's Gambit Declined: Orthodox Defense, Capablanca System","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5"],["D67","Queen's Gambit Declined: Orthodox Defense, Janowski Variation","1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. Nc3 Be7 5. Bg5 O-O 6. e3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 10. h4"],["D67","Queen's Gambit Declined: Orthodox Defense, Main Line","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 10. Bxe7 Qxe7 11. O-O"],["D68","Queen's Gambit Declined: Orthodox Defense, Classical Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 10. Bxe7 Qxe7 11. O-O Nxc3 12. Rxc3 e5"],["D68","Queen's Gambit Declined: Orthodox Defense, Classical Variation","1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. Nc3 Be7 5. Bg5 O-O 6. e3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 10. Bxe7 Qxe7 11. O-O Nxc3 12. Rxc3 e5 13. Qb1"],["D69","Queen's Gambit Declined: Orthodox Defense, Classical Variation","1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 10. Bxe7 Qxe7 11. O-O Nxc3 12. Rxc3 e5 13. dxe5 Nxe5 14. Nxe5 Qxe5"],["D94","Grünfeld Defense: Flohr Defense","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 g6 5. Nf3 Bg7 6. Bd3 O-O 7. O-O Bf5"],["D94","Grünfeld Defense: Smyslov Defense","1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. e3 g6 5. Nf3 Bg7 6. Bd3 O-O 7. O-O Bg4"],["E09","Catalan Opening: Closed Variation, Rabinovich Variation","1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Qc2 e6 5. Nbd2 Be7 6. g3 Nbd7 7. Bg2 O-O 8. O-O b5"]];
 const SITE_DATA = ["https://raw.githubusercontent.com/pjchafloque/chess-review/main/data/", "data/"];
 
+/* ---------- players (2026-12-24) ----------
+   The site is Pablo's, and other people can use it with their own chess.com username, no password. Everything a
+   device keeps is separate for each username: Pablo's under "gr.<key>" and the database "chess-review", as always;
+   anyone else's under "gr.@<name>.<key>" and "chess-review:@<name>". Changing the username loads the page again.
+   Only Pablo's games come from this site's data/ (the jobs review nobody else's). Another player's come from
+   chess.com and are reviewed here, by Stockfish in their browser. */
+const OWNER = "Chaflox", WHO = window.PC_WHO || "", WHO_ID = WHO.toLowerCase();
+const MINE = WHO_ID === OWNER.toLowerCase();
+const NS = MINE ? "gr." : "gr.@" + WHO_ID + ".";
+
 /* ---------- storage (best effort) ---------- */
 const store = {
-  get(k, d) { try { const v = localStorage.getItem("gr." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem("gr." + k, JSON.stringify(v)); } catch (e) {} sync.touch(k); }
+  get(k, d) { try { const v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) {} sync.touch(k); }
 };
 
 /* ---------- sync progress across devices (a private GitHub gist) ----------
@@ -1724,16 +1789,16 @@ const store = {
    meta[k] = { at: last local change, ep: last reset }. A newer reset wins outright; otherwise solved
    puzzles are unioned, openings keep the copy with more lines played, and settings take the newest. */
 const SYNC_KEYS = ["oseen", "oprog", "ocov", "olearn", "oclean", "opun", "ohold", "ocards", "onew", "ogame", "oset", "tprog", "tcur", "oside", "tMistakes", "tSkip", "tShort", "tFormat", "tOrder", "tset", "tcurD", "slip", "playElo", "playClock", "lrange", "lmode", "lhist", "lruns", "bhide", "bhist", "kprog"];
-const SYNC_FILE = "pchess-progress.json", SYNC_DESC = "PChess progress (sync)";
+const SYNC_FILE = MINE ? "pchess-progress.json" : "pchess-progress-" + WHO_ID + ".json", SYNC_DESC = "PChess progress (sync)";
 const sync = {
   timer: null, busy: false, again: false, state: "off", when: 0, err: "", onPulled: null,
   raw(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   put(k, v) { try { if (v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
-  get token() { return this.raw("gr.syncToken", ""); },
-  get meta() { return this.raw("gr.syncMeta", {}); },
+  get token() { return this.raw(NS + "syncToken", ""); },
+  get meta() { return this.raw(NS + "syncMeta", {}); },
   touch(k, reset) {
     if (!SYNC_KEYS.includes(k)) return;
-    const m = this.meta, now = Date.now(); m[k] = { at: now, ep: reset ? now : (m[k] && m[k].ep) || 0 }; this.put("gr.syncMeta", m);
+    const m = this.meta, now = Date.now(); m[k] = { at: now, ep: reset ? now : (m[k] && m[k].ep) || 0 }; this.put(NS + "syncMeta", m);
     if (this.token) this.later();
   },
   reset(k) { this.touch(k, true); },
@@ -1773,7 +1838,7 @@ const sync = {
   async api(path, opts) {
     const r = await fetch("https://api.github.com" + path, Object.assign({ cache: "no-store" }, opts, { headers: { Authorization: "Bearer " + this.token, Accept: "application/vnd.github+json", "Content-Type": "application/json" } }));
     if (r.status === 401) throw new Error("GitHub didn't accept the token. Make a new one with the gist box ticked.");
-    if (r.status === 404 && path.startsWith("/gists/")) { this.put("gr.syncGist", undefined); throw new Error("retry"); }
+    if (r.status === 404 && path.startsWith("/gists/")) { this.put(NS + "syncGist", undefined); throw new Error("retry"); }
     if (!r.ok) {
       let msg = ""; try { msg = (await r.json()).message || ""; } catch (e) {}
       const left = r.headers.get("x-ratelimit-remaining"), reset = +r.headers.get("x-ratelimit-reset"), wait = +r.headers.get("retry-after");
@@ -1791,18 +1856,18 @@ const sync = {
     return r.json();
   },
   async whoami() { // which GitHub account the token belongs to, shown in the dialog
-    try { const u = await this.api("/user"); this.put("gr.syncUser", u.login); } catch (e) {}
+    try { const u = await this.api("/user"); this.put(NS + "syncUser", u.login); } catch (e) {}
   },
   async findGist() {
-    let id = this.raw("gr.syncGist", "");
+    let id = this.raw(NS + "syncGist", "");
     if (id) return { id, files: null };
     for (let page = 1; page <= 5; page++) {
       const list = await this.api("/gists?per_page=100&page=" + page);
-      const g = list.find(g => g.files && g.files[SYNC_FILE]); if (g) { this.put("gr.syncGist", g.id); return { id: g.id, files: null }; }
+      const g = list.find(g => g.files && g.files[SYNC_FILE]); if (g) { this.put(NS + "syncGist", g.id); return { id: g.id, files: null }; }
       if (list.length < 100) break;
     }
     const g = await this.api("/gists", { method: "POST", body: JSON.stringify({ description: SYNC_DESC, public: false, files: { [SYNC_FILE]: { content: JSON.stringify(this.snapshot()) } } }) });
-    this.put("gr.syncGist", g.id); return { id: g.id, files: g.files, fresh: true };
+    this.put(NS + "syncGist", g.id); return { id: g.id, files: g.files, fresh: true };
   },
   // The saved copy in the gist. If it can't be read (a file over 1 MB comes from a second address, which can
   // fail), this throws and the sync stops: treating it as empty would save this device's copy over it and wipe
@@ -1822,6 +1887,19 @@ const sync = {
     if (!d || typeof d.keys !== "object" || !d.keys || Array.isArray(d.keys)) throw broken();
     return d;
   },
+  // Merges a saved copy (the gist's, or a file from "Save a copy") into this device's progress.
+  take(remote) {
+    const local = this.snapshot(), merged = { v: 1, keys: Object.assign({}, remote.keys) }, changed = [];   // keys this version doesn't know stay in the file
+    let push = false;
+    for (const k of SYNC_KEYS) {
+      const a = local.keys[k], b = remote.keys && remote.keys[k], w = this.mergeKey(k, a, b); if (!w) continue;
+      merged.keys[k] = w;
+      if (JSON.stringify(w.v) !== JSON.stringify(a && a.v)) { try { if (w.v === undefined || w.v === null) localStorage.removeItem(NS + k); else localStorage.setItem(NS + k, JSON.stringify(w.v)); } catch (e) {} changed.push(k); }
+      if (JSON.stringify(w) !== JSON.stringify(b)) push = true;
+    }
+    const m = this.meta; for (const [k, w] of Object.entries(merged.keys)) m[k] = { at: w.at, ep: w.ep }; this.put(NS + "syncMeta", m);
+    return { merged, changed, push };
+  },
   async run() {
     if (!this.token) return;
     if (this.cooldown && Date.now() < this.cooldown) { this.label(); return; }
@@ -1834,22 +1912,14 @@ const sync = {
           const found = await this.findGist(); if (found.fresh) break;
           const g = await this.api("/gists/" + found.id);
           const remote = await this.readRemote(g);   // throws when it can't be read, so nothing is saved over it
-          const local = this.snapshot(), merged = { v: 1, keys: Object.assign({}, remote.keys) }, changed = [];   // keys this version doesn't know stay in the file
-          let push = false;
-          for (const k of SYNC_KEYS) {
-            const a = local.keys[k], b = remote.keys && remote.keys[k], w = this.mergeKey(k, a, b); if (!w) continue;
-            merged.keys[k] = w;
-            if (JSON.stringify(w.v) !== JSON.stringify(a && a.v)) { try { if (w.v === undefined || w.v === null) localStorage.removeItem("gr." + k); else localStorage.setItem("gr." + k, JSON.stringify(w.v)); } catch (e) {} changed.push(k); }
-            if (JSON.stringify(w) !== JSON.stringify(b)) push = true;
-          }
-          const m = this.meta; for (const [k, w] of Object.entries(merged.keys)) m[k] = { at: w.at, ep: w.ep }; this.put("gr.syncMeta", m);
+          const { merged, changed, push } = this.take(remote);
           if (push) await this.api("/gists/" + found.id, { method: "PATCH", body: JSON.stringify({ files: { [SYNC_FILE]: { content: JSON.stringify(merged) } } }) });
           if (changed.length && this.onPulled) this.onPulled(changed);
           break;
         } catch (e) { if (e.message !== "retry" || attempt) throw e; }
       }
       this.state = "ok"; this.when = Date.now(); this.err = ""; this.backoff = 0; this.cooldown = 0;
-    } catch (e) { this.state = "error"; this.err = e.message === "retry" ? "Couldn't find the sync gist." : (e.message || "Couldn't reach GitHub."); if (!this.raw("gr.syncUser", "")) this.whoami().then(() => this.label()); }
+    } catch (e) { this.state = "error"; this.err = e.message === "retry" ? "Couldn't find the sync gist." : (e.message || "Couldn't reach GitHub."); if (!this.raw(NS + "syncUser", "")) this.whoami().then(() => this.label()); }
     this.busy = false; this.label();
     if (this.again) { this.again = false; this.run(); }
   },
@@ -1858,7 +1928,7 @@ const sync = {
     const t = { off: "Sync: off", busy: "Syncing…", ok: "Synced", error: "Sync problem" }[this.token ? this.state : "off"];
     b.textContent = t; b.dataset.state = this.token ? this.state : "off";
     const st = document.getElementById("syncStatus");
-    const who = this.raw("gr.syncUser", ""), as = who ? " (GitHub account @" + who + ")" : "";
+    const who = this.raw(NS + "syncUser", ""), as = who ? " (GitHub account @" + who + ")" : "";
     if (st) st.textContent = (!this.token ? "Not connected on this device." : this.state === "error" ? (this.cooldown > Date.now() ? "GitHub asked us to slow down, so syncing is paused for " + (this.cooldown - Date.now() < 90000 ? Math.ceil((this.cooldown - Date.now()) / 1000) + " seconds" : Math.ceil((this.cooldown - Date.now()) / 60000) + " minutes") + ". Your progress is safe on this device and syncs after that." : this.err) : this.state === "busy" ? "Syncing…" : this.when ? "Last synced at " + new Date(this.when).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "." : "Connected.") + (this.token ? as : "");
     const on = !!this.token; document.getElementById("syncOn").hidden = on; document.getElementById("syncOff").hidden = !on;
   }
@@ -1995,6 +2065,7 @@ const music = {
 // The first tap or key press anywhere starts the music (if it's on).
 {
   const kick = e => {
+    if (!WHO) return;     // the welcome screen: the page loads again right after it
     if (e.target && e.target.closest && e.target.closest("#bMusic, #bMusic2")) return;
     for (const t of ["pointerup", "touchend", "keydown"]) document.removeEventListener(t, kick, true);
     if (music.on && !music.started && !document.hidden) music.play();
@@ -2020,7 +2091,7 @@ const big = {
   open() {
     return new Promise(res => {
       try {
-        const r = indexedDB.open("chess-review", 1);
+        const r = indexedDB.open(MINE ? "chess-review" : "chess-review:@" + WHO_ID, 1);
         r.onupgradeneeded = () => r.result.createObjectStore("kv");
         r.onsuccess = () => { this.db = r.result; res(true); };
         r.onerror = () => res(false); r.onblocked = () => res(false);
@@ -2061,7 +2132,7 @@ const big = {
 };
 
 const S = {
-  user: store.get("user", "Chaflox"),
+  user: WHO || OWNER,
   raw: null,        // array of {id, pgn, example?}
   analyses: {},     // id -> {depth, evals}
   games: [],
@@ -2313,8 +2384,7 @@ const loader = {
   }
 };
 /* ---------- import ---------- */
-function importText(text) {
-  const chunks = splitPgn(text);
+function addGames(chunks) {
   let added = 0, dup = 0, bad = 0;
   if (chunks.length && S.raw.some(e => e.example)) S.raw = S.raw.filter(e => !e.example);
   const ids = new Set(S.raw.map(e => e.id)), fresh = [], known = new Set(S.raw.map(e => sameGame(e.pgn)));
@@ -2326,6 +2396,10 @@ function importText(text) {
     known.add(k);
     ids.add(id); S.raw.push({ id, pgn }); fresh.push(id); added++;
   }
+  return { fresh, added, dup, bad };
+}
+function importText(text) {
+  const chunks = splitPgn(text), { fresh, added, dup, bad } = addGames(chunks);
   big.saveGames(fresh);
   rebuildGames();
   const parts = [];
@@ -3279,21 +3353,24 @@ async function pump() {
   if (!g || isCurrent(g)) return pump();
   const depth = engine.v >= 2 ? BROWSER_DEPTH : 12;
   S.job = { id, evals: new Array(g.fens.length), done: 0, total: g.fens.length, depth, upgrade: isDone(g) };
+  const lines = [];
   renderProgress();
   for (let i = 0; i < g.fens.length; i++) {
     if (!S.job || S.job.cancel) break;
     const fen = g.fens[i]; const c = new Chess(fen); let e;
     if (c.in_checkmate()) e = { num: c.turn() === "w" ? -10 : 10, mated: true, best: null };
     else if (c.in_stalemate() || c.insufficient_material()) e = { num: 0, cp: 0, best: null, draw: true };
-    else e = toEval(fen, await engine.analyse(fen, depth, { multipv: engine.v >= 2 ? 2 : 1, lane: "bg" }));
+    else { const r = await engine.analyse(fen, depth, { multipv: engine.v >= 2 ? 2 : 1, lane: "bg" }); e = toEval(fen, r); lines[i] = r && r.pv || []; }
     if (!S.job || S.job.cancel) break;
     S.job.evals[i] = e; S.job.done = i + 1;
     if (S.sel && S.sel.id === id && inReview()) { renderProgress(); if (!S.job.upgrade) renderAnalysis(); }
   }
+  if (!MINE) await theoryLoad();
   const job = S.job; S.job = null;
   if (job && !job.cancel && !isCurrent(g)) {
     const old = S.analyses[id];
     S.analyses[id] = { v: engine.v, depth, evals: job.evals, pv: old && old.pv || null, ref: old && old.ref || null, pq: old && old.pq || null, pz: 0, book: old && old.v === engine.v ? old.book : null, bookNames: old && old.v === engine.v ? old.bookNames : null };
+    if (!MINE) finishReview(g, lines);
     big.saveGames([id]); S.dv = (S.dv || 0) + 1;
   }
   renderList(); if (S.sel && S.sel.id === id) { if (inReview()) { renderProgress(); renderAnalysis(); renderMoves(); } else S.reviewStale = true; }
@@ -4526,6 +4603,7 @@ async function getJson(url, fresh) {
   return r.json();
 }
 async function updateFromChessCom(quiet, auto) {
+  if (!MINE) return friendUpdate(auto);
   const btn = $("update"), note = $("updateNote");
   const u = S.user.trim().toLowerCase();
   if (!u) { note.textContent = "Type your chess.com username at the top first."; return; }
@@ -4567,11 +4645,173 @@ async function updateFromChessCom(quiet, auto) {
 $("update").addEventListener("click", () => updateFromChessCom(false));
 
 
+/* ---------- another player's games (2026-12-24) ----------
+   Straight from chess.com, one month at a time (it asks for no parallel requests), newest first. The months already
+   here are in the database under "cc"; the current month is asked for on every visit. The download stops at
+   FRIEND_MAX games, so a very long history doesn't weigh the page down. Stockfish then reviews the newest
+   FRIEND_REVIEW games, or any of the last 30 days; an older game is reviewed when it's opened, and the rest of the
+   last 30 days while Insights is on the screen. finishReview adds what the website's own reviews have: the lines
+   after each costly move, the opening's moves and names, and the tactics (tm, the same as data/tactics.json). */
+const FRIEND_MAX = 3000, FRIEND_REVIEW = 20, FR = { busy: false };
+const archivesOf = async name => ((await getJson("https://api.chess.com/pub/player/" + encodeURIComponent(name.toLowerCase()) + "/games/archives", true)).archives || [])
+  .map(url => ({ url, m: typeof url === "string" && url.startsWith("https://api.chess.com/") ? (url.match(/(\d{4}\/\d{2})$/) || [])[1] : "" })).filter(x => x.m).sort((a, b) => b.m.localeCompare(a.m));
+async function friendMonths(onPart) {
+  const months = await archivesOf(S.user), done = Object.assign({}, big.db && await big.get("cc"));
+  const had = S.games.filter(g => !g.example).reduce((m, g) => g.sortKey > m ? g.sortKey : m, "").replace(/^(\d{4})(\d{2}).*/, "$1/$2");
+  const over = new Date(Date.now() - 864e5).toISOString().slice(0, 7).replace("-", "/");    // a month before this one is finished
+  const todo = months.filter(x => !done[x.m]); let total = 0;
+  for (let i = 0; i < todo.length; i++) {
+    const { url, m } = todo[i];
+    if (S.raw.length >= FRIEND_MAX && (!had || m < had)) break;
+    const pgns = ((await getJson(url, true)).games || []).filter(g => g.pgn && (!g.rules || g.rules === "chess")).map(g => g.pgn);
+    const { fresh } = addGames(splitPgn(pgns.join("\n\n"))); total += fresh.length;
+    if (m < over) done[m] = 1;
+    await big.saveGames(fresh, { cc: done });
+    if (onPart) await onPart(fresh, i + 1, todo.length);
+  }
+  return total;
+}
+const friendWhy = e => e.code === 404 ? "chess.com has no player called “" + S.user + "”. Check the username." : e.code ? "chess.com answered with error " + e.code + ". Try again in a minute." : "Couldn’t reach chess.com. Check your connection and try again.";
+async function friendUpdate(auto) {
+  if (FR.busy) return;
+  const btn = $("update"), note = $("updateNote"), was = note.textContent;
+  FR.busy = btn.disabled = true; note.textContent = "Checking chess.com for new games…";
+  try {
+    await S.ready;
+    const n = await friendMonths();
+    if (n) { rebuildGames(); if (!S.sel || !S.games.includes(S.sel)) select(S.games[0]); renderList(); if (!auto) friendQueue(); }
+    note.textContent = (n ? n + " new game" + (n === 1 ? "" : "s") + " added. " : "Up to date. ") + S.games.filter(g => !g.example).length + " games saved in this browser.";
+    store.set("lastUpdate", Date.now());
+  } catch (e) { note.textContent = auto ? was : friendWhy(e); }
+  finally { FR.busy = btn.disabled = false; }
+}
+function friendQueue() {
+  if (MINE || !S.full) return;
+  const since = insSince();
+  S.games.filter((g, i) => !g.example && g.me && (i < FRIEND_REVIEW || g.sortKey >= since) && !isDone(g)).slice(0, FRIEND_REVIEW).forEach(g => enqueue(g));
+}
+// Every position of the opening list (scripts/openings.tsv), so a game is in book here for as long as in the website's
+// reviews (book_info in scripts/update.py). About 12,000 lines, read once a visit, a few at a time.
+const THEORY = { map: null, load: null };
+const theoryKey = st => qbFen(st).split(" ").slice(0, 3).join(" ");
+function theoryLoad() {
+  return THEORY.load || (THEORY.load = (async () => {
+    try {
+      const r = await fetch("scripts/openings.tsv"); if (!r.ok) throw new Error("http " + r.status);
+      const rows = (await r.text()).split("\n").slice(1), map = new Map(); let t0 = Date.now();
+      for (const row of rows) {
+        const [, name, pgn] = row.split("\t"); if (!pgn) continue;
+        const st = qbStart(); let k = "";
+        for (const t of pgn.trim().split(/\s+/)) { if (/^\d/.test(t)) continue; if (!qbMove(st, t)) { k = ""; break; } k = theoryKey(st); if (!map.has(k)) map.set(k, ""); }
+        if (k) map.set(k, name);
+        if (Date.now() - t0 > 12) { await new Promise(r => setTimeout(r, 0)); t0 = Date.now(); }
+      }
+      THEORY.map = map;
+    } catch (e) { THEORY.load = null; }     // the page's own short list does until the next game
+  })());
+}
+function finishReview(g, lines) {
+  const a = S.analyses[g.id], ev = a.evals, pv = {}, ref = {};
+  if (THEORY.map && !g.headers.FEN) {
+    const st = qbStart(), names = {}; let n = 0, last = "";
+    for (const t of g.tokens) { if (!qbMove(st, t)) break; const nm = THEORY.map.get(theoryKey(st)); if (nm == null) break; n++; if (nm && nm !== last) names[n] = last = nm; }
+    a.book = n; a.bookNames = names;
+  }
+  for (let i = 0; i < g.nply; i++) {
+    const m = g.moves[i]; if (!g.me || moverAt(g, i) !== g.me || !m || epFor(ev[i], g.me) - epFor(ev[i + 1], g.me) < GRADE_INACC || !ev[i].best || ev[i].best === m.from + m.to + (m.promotion || "")) continue;
+    if (lines[i] && lines[i].length) pv[i] = lines[i].slice(0, 12);
+    if (lines[i + 1] && lines[i + 1].length) ref[i] = lines[i + 1].slice(0, 10);
+  }
+  a.pv = pv; a.ref = ref;
+  if (g.me) INS.tac.games[g.id] = a.tm = tagGame(g);
+}
+
+/* ---------- the username ---------- */
+// Checks the name with chess.com and loads the page again as that player. Resolves with what's wrong, or "".
+async function becomePlayer(typed) {
+  const name = typed.trim().replace(/^.*\/member\//i, "").replace(/^@|[\/?#].*$/g, "");
+  if (!name) return "Type your chess.com username.";
+  if (!/^[\w-]{2,30}$/.test(name)) return "chess.com usernames only have letters, numbers, - and _.";
+  if (name.toLowerCase() !== OWNER.toLowerCase()) {
+    try { if (!(await archivesOf(name)).length) return "“" + name + "” has no games on chess.com yet."; }
+    catch (e) { return e.code === 404 ? "chess.com has no player called “" + name + "”. Check the spelling." : e.code ? "chess.com answered with error " + e.code + ". Try again in a minute." : "Couldn’t reach chess.com. Check your connection and try again."; }
+  }
+  try { localStorage.setItem("gr.who", JSON.stringify(name)); if (JSON.parse(localStorage.getItem("gr.who")) !== name) throw 0; }
+  catch (e) { return "This browser won’t let the site save anything. If you’re in a private window, open PChess in a normal one."; }
+  location.reload(); return "";
+}
+function welcome() {
+  for (const el of document.body.children) if (el.id !== "welcome") el.inert = true;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  $("wIos").hidden = !ios || navigator.standalone === true;
+  if (!matchMedia("(pointer: coarse)").matches) $("wName").focus();
+  $("welcome").addEventListener("submit", async e => {
+    e.preventDefault(); if ($("wGo").disabled) return;
+    $("wGo").disabled = true; $("wGo").textContent = "Finding your games…"; $("wErr").textContent = "";
+    const bad = await becomePlayer($("wName").value); if (!bad) return;
+    $("wErr").textContent = bad; $("wGo").disabled = false; $("wGo").textContent = "Show my games";
+  });
+}
 $("username").value = S.user;
-$("username").addEventListener("change", e => {
-  S.user = e.target.value.trim() || "Chaflox"; store.set("user", S.user);
-  const id = S.sel && S.sel.id; rebuildGames(); renderList(); select(S.games.find(g => g.id === id) || S.games[0]);
+$("username").addEventListener("change", async e => {
+  const el = e.target, name = el.value.trim();
+  if (!name || name.toLowerCase() === WHO_ID) { el.value = S.user; return; }
+  el.disabled = true; const bad = await becomePlayer(name); if (!bad) return;
+  el.disabled = false; el.value = S.user; say("The username didn’t change", bad);
 });
+
+/* ---------- a copy of your progress in a file (2026-12-24) ----------
+   The same thing Sync keeps on GitHub, for people without an account there. Loading merges (sync.take), so nothing on
+   this device is lost. The file could come from anywhere, so it's read with care: only the keys the site knows, in the
+   shape it expects, and no text that could be HTML. */
+function say(title, text, then) {
+  $("say-h").textContent = title; $("sayTxt").textContent = text;
+  $("sayDlg").onclose = then || null; $("sayDlg").showModal();
+}
+$("sayOk").onclick = () => $("sayDlg").close();
+const copy = {
+  LISTS: ["lruns", "lhist", "bhist"], MAPS: ["opun", "ocards", "onew", "ogame", "oset", "tprog", "slip", "kprog"], ROWS: ["ocards", "kprog"],
+  async save() {
+    const day = new Date().toLocaleDateString("en-CA"), name = "PChess-" + WHO_ID + "-" + day + ".json";
+    const text = JSON.stringify({ app: "PChess", user: WHO_ID, saved: Date.now(), v: 1, keys: sync.snapshot().keys });
+    const f = new File([text], name, { type: "application/json" });
+    // iPhone: the share sheet, where Save to Files is. Elsewhere, a download.
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  },
+  clean(x, depth) {
+    if (x === null || typeof x === "boolean" || Number.isFinite(x)) return true;
+    if (typeof x === "string") return x.length < 400 && !/[<>"'&]/.test(x);
+    return depth < 6 && typeof x === "object" && Object.entries(x).every(([k, v]) => this.clean(k, 9) && this.clean(v, depth + 1));
+  },
+  read(text) {
+    let d; try { d = JSON.parse(text); } catch (e) { d = null; }
+    const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
+    if (!obj(d) || d.app !== "PChess" || !obj(d.keys)) throw new Error("That isn’t a PChess copy. Pick the file that Save a copy made. Its name starts with “PChess-”.");
+    if (d.user !== WHO_ID) throw new Error("That copy belongs to “" + String(d.user).slice(0, 30) + "”, and this is “" + S.user + "”. Change the username first, then load it.");
+    const keys = {}, now = Date.now(), when = x => Number.isFinite(x) && x > 0 ? Math.min(x, now) : 0;
+    for (const k of SYNC_KEYS) {
+      const e = d.keys[k]; if (e === undefined) continue;
+      const ok = obj(e) && (e.v == null || (this.clean(e.v, 0) && (!this.LISTS.includes(k) || (Array.isArray(e.v) && e.v.every(x => x && typeof x === "object"))) && (!this.MAPS.includes(k) || obj(e.v)) && (!this.ROWS.includes(k) || Object.values(e.v).every(Array.isArray))));
+      if (!ok) throw new Error("That copy is damaged, so nothing was changed. Save a new one on the other device and try again.");
+      if (e.v != null) keys[k] = { v: e.v, at: when(e.at), ep: when(e.ep) };
+    }
+    return { keys, saved: when(d.saved) };
+  },
+  async load(file) {
+    let d; try { if (file.size > 8e6) throw new Error("That file is too big to be a PChess copy."); d = this.read(await file.text()); }
+    catch (e) { return say("Couldn’t load the copy", e.message || "The file couldn’t be read."); }
+    const { changed } = sync.take(d); if (sync.token && changed.length) sync.later();
+    const from = d.saved ? " from " + new Date(d.saved).toLocaleDateString("en-US", { month: "long", day: "numeric" }) : "";
+    if (!changed.length) return say("Nothing new in this copy", "Everything in the copy" + from + " is already on this device.");
+    say("Your progress is here", "The copy" + from + " was added to what was already on this device.", () => location.reload());
+  }
+};
+document.addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (!b) return; if (b.dataset.copy === "save") copy.save(); else $("copyFile").click(); });
+$("copyFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) copy.load(f); });
 
 
 $("results").addEventListener("click", e => {
@@ -6605,9 +6845,10 @@ const AUTO = { busy: false, last: 0 };
 async function autoUpdate() {
   if (AUTO.busy || navigator.onLine === false || !S.user || Date.now() - AUTO.last < 90e3) return;
   AUTO.busy = true; AUTO.last = Date.now();
-  const before = new Set(S.raw.map(e => e.id));
+  const before = new Set(S.raw.map(e => e.id)), newest = S.games.reduce((m, g) => !g.example && g.sortKey > m ? g.sortKey : m, "");
   try { await updateFromChessCom(true, true); } catch (e) { /* quiet */ } finally { AUTO.busy = false; }
-  const added = S.raw.filter(e => !e.example && !before.has(e.id)).map(e => e.id);
+  let added = S.raw.filter(e => !e.example && !before.has(e.id)).map(e => e.id);
+  if (!MINE) { const late = new Set(S.games.filter(g => g.sortKey > newest).map(g => g.id)); added = added.filter(id => late.has(id)); }   // not older months still coming in
   if (added.length) newGames(added);
 }
 function newGames(ids) {
@@ -6616,7 +6857,7 @@ function newGames(ids) {
   if (!gs.length) return;
   const newest = gs[0], untouched = !S.sel || S.sel.example || (S.sel === S.autoSel && S.ply === 0 && !X.on);
   if (untouched) { select(newest); S.autoSel = newest; }
-  gs.slice().reverse().forEach(g => enqueue(g));
+  gs.slice(0, MINE ? gs.length : FRIEND_REVIEW).reverse().forEach(g => enqueue(g));
   const opp = g => g.me === "w" ? g.black : g.white;
   const one = gs.length === 1 ? "New game: " + ({ W: "you beat ", L: "you lost to ", D: "a draw with " }[newest.res] || "vs ") + opp(newest) : gs.length + " new games from chess.com";
   toast(one + (untouched ? ". Reviewing it now." : "."), untouched ? "" : "Open", () => { location.hash = gameHash(); select(newest); S.autoSel = null; });
@@ -6639,6 +6880,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
    (scripts/tactics.js); games newer than that file are worked out here. */
 const INS = { key: "", data: null, fmt: store.get("insFmt", "all"), side: store.get("insSide", "w"), all: {}, fam: null, tac: null, tacLoad: null, tacExtra: {}, tacBusy: false, tacOpen: null };
 const INS_DAYS = 30;
+if (!MINE) INS.tac = { v: 0, games: {} };     // another player's tactics are kept with each review (finishReview)
 // First day Insights counts, as YYYYMMDD (games carry UTC dates).
 const insSince = () => new Date(Date.now() - INS_DAYS * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
 const BLUNDER_BUCKETS = [[1, 12], [13, 20], [21, 30], [31, 40], [41, 999]];
@@ -6707,6 +6949,7 @@ function renderInsights() {
     for (const [id, t] of [["insSlip", "Wins you let slip"], ["insBlunders", "Where your blunders happen"], ["insOpenings", "How you score with each opening"], ["insTactics", "Tactics you miss most"]]) $(id).innerHTML = '<h2 id="' + id + '-h">' + t + '</h2><p class="ilead">Loading…</p>';
     return;
   }
+  if (!S.job && !S.queue.length) friendQueue();
   const since = insSince(), d = insData();
   // Format filter: one row above everything it scopes.
   const cnt = { all: 0, bullet: 0, blitz: 0, rapid: 0, daily: 0 };
@@ -6726,6 +6969,7 @@ function renderInsights() {
 function renderSlipCard(d) {
   const n = d.slips.length, rec = store.get("slip", {});
   let h = '<h2 id="insSlip-h">Wins you let slip</h2>';
+  if (!n && !MINE && d.reviewed < d.n) { $("insSlip").innerHTML = h + '<p class="ilead">None so far. ' + fmtNum(d.reviewed) + ' of your ' + fmtNum(d.n) + ' games are reviewed, and Stockfish keeps going while this page is open.</p>'; return; }
   if (!n) { $("insSlip").innerHTML = h + '<p class="ilead">No lost or drawn games where you were +6 or better. You convert your winning positions.</p>'; return; }
   const won = d.slips.filter(x => rec[x.g.id] && rec[x.g.id].w).length;
   h += '<div class="istat"><span class="hero">' + fmtNum(n) + '</span><span class="isub">game' + (n === 1 ? "" : "s") + ' where you were +6 or better and didn’t win</span></div>';
@@ -6801,6 +7045,17 @@ function loadTactics() {
   })().then(t => { if (view === "insights") renderTacticCard(INS.data); return t; });
   return INS.tacLoad;
 }
+function tagGame(g) {
+  const ev = S.analyses[g.id].evals, m = [];
+  try {
+    for (let i = 0; i < g.nply; i++) {
+      if (moverAt(g, i) !== g.me || !ev[i] || !ev[i + 1] || epFor(ev[i], g.me) - epFor(ev[i + 1], g.me) < GRADE_INACC) continue;
+      const pv = pvFor(g, i, "best"), ref = pvFor(g, i, "ref"); if (!pv && !ref) continue;
+      const [mi, al] = moveTactics(explainMove(g, i, gradeAt(g, ev, i), ev, ref, pv)); m.push([i, mi || 0, al || 0]);
+    }
+  } catch (e) { /* skip the game */ }
+  return { m };
+}
 // Games the updater hasn't tagged yet (reviewed here, or since its last run): tagged here, a few at a time.
 function tagMissing(list) {
   if (INS.tacBusy || !list.length) return;
@@ -6808,15 +7063,7 @@ function tagMissing(list) {
   const step = () => {
     const t0 = Date.now();
     while (list.length && Date.now() - t0 < 40) {
-      const g = list.shift(), a = S.analyses[g.id], ev = a.evals, m = [];
-      try {
-        for (let i = 0; i < g.nply; i++) {
-          if (moverAt(g, i) !== g.me || !ev[i] || !ev[i + 1] || epFor(ev[i], g.me) - epFor(ev[i + 1], g.me) < GRADE_INACC) continue;
-          const pv = pvFor(g, i, "best"), ref = pvFor(g, i, "ref"); if (!pv && !ref) continue;
-          const [mi, al] = moveTactics(explainMove(g, i, gradeAt(g, ev, i), ev, ref, pv)); m.push([i, mi || 0, al || 0]);
-        }
-      } catch (e) { /* skip the game */ }
-      INS.tacExtra[g.id] = { m };
+      const g = list.shift(); INS.tacExtra[g.id] = tagGame(g);
     }
     if (list.length) setTimeout(step, 30); else { INS.tacBusy = false; if (view === "insights") renderTacticCard(INS.data); }
   };
@@ -7503,7 +7750,7 @@ function renderSettings(bk) {
     '<label for="oPerDay">New moves a day <select id="oPerDay">' + [5, 10, 15, 20].map(v => '<option value="' + v + '"' + (v === set.perDay ? " selected" : "") + '>' + v + '</option>').join("") + '</select></label>' +
     '<label for="oBatch">Moves per session <select id="oBatch">' + [10, 15, 20].map(v => '<option value="' + v + '"' + (v === set.batch ? " selected" : "") + '>' + v + '</option>').join("") + '</select></label>' +
     '<div class="omuted">Your book keeps every position you reach at least once in that many games of this opening, counting what ' +
-    (games ? games.toLocaleString() + ' ' : '') + 'Lichess rapid games between players rated ' + (sm.minElo || 1300) + '–' + (sm.maxElo || 1800) + (sm.month ? ' (' + esc(sm.month) + ')' : '') + ' and your own opponents played. Your moves are the ones you usually play when Stockfish agrees they’re sound. Built ' + esc(d.built || "") + '.</div>';
+    (games ? games.toLocaleString() + ' ' : '') + 'Lichess rapid games between players rated ' + (sm.minElo || 1300) + '–' + (sm.maxElo || 1800) + (sm.month ? ' (' + esc(sm.month) + ')' : '') + (MINE ? ' and your own opponents played. Your moves are the ones you usually play when Stockfish agrees they’re sound.' : ' played. The book was made for Pablo, who built this site: the Caro-Kann as Black and 1.d4 as White.') + ' Built ' + esc(d.built || "") + '.</div>';
 }
 
 /* ---------- wiring ---------- */
@@ -7827,6 +8074,7 @@ function renderPunishCard(meta) {
 
 
 (async function boot() {
+  if (!WHO) return welcome();
   loader.start();
   buildBook();
   syncFormatButtons();
@@ -7834,7 +8082,7 @@ function renderPunishCard(meta) {
   // Let the page paint between the heavy steps instead of running them as one long freeze.
   const frame = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 100); });
   const NEWEST = 120, SLICE = 150;      // games read before the page is drawn, and in each step after it
-  const add = recs => { for (const r of recs) { S.raw.push({ id: r.id, pgn: r.pgn }); if (r.a) S.analyses[r.id] = r.a; } };
+  const add = recs => { for (const r of recs) { S.raw.push({ id: r.id, pgn: r.pgn }); if (r.a) { S.analyses[r.id] = r.a; if (!MINE && r.a.tm) INS.tac.games[r.id] = r.a.tm; } } };
   S.raw = []; S.analyses = {};
   let keys = [], old = null;
   if (ok && await big.get("fmt") === 2) {
@@ -7870,9 +8118,17 @@ function renderPunishCard(meta) {
       try { localStorage.removeItem("gr.games"); localStorage.removeItem("gr.analyses"); } catch (e) {}
     } else if (!haveLocal) await big.saveGames([], { fmt: 2 });
 
-    // Pull the games and reviews the website already has.
-    let first = !haveLocal;
-    const n = await loadSiteData(async (ids, i, of) => {
+    // Pull the games and reviews the website already has. Another player's games: from chess.com, and on a return
+    // visit autoUpdate below asks for what's new.
+    let first = !haveLocal, failed = null;
+    const months = async onPart => {
+      if (MINE) return loadSiteData(onPart);
+      if (haveLocal) return 0;
+      FR.busy = true;
+      try { return await friendMonths(async (ids, i, of) => { await onPart(ids, i, of); rebuildGames(); if (view === "review") renderList(); if (i === 2 && !S.full) { S.setFull(); redraw(); friendQueue(); } }); }
+      catch (e) { failed = e; return S.raw.filter(e => !e.example).length; } finally { FR.busy = false; }
+    };
+    const n = await months(async (ids, i, of) => {
       if (first && ids.length) { first = false; rebuildGames(); select(S.games[0]); S.autoSel = S.sel; frame().then(() => splash.done()); }     // a new device: show the newest game as soon as it's here
       if (!haveLocal) { clearInterval(loader.creepT); loader.to(.6 + .4 * i / of); }
       await frame();
@@ -7889,7 +8145,9 @@ function renderPunishCard(meta) {
     }
     if (!S.full) S.setFull();
     if (n || !haveLocal) { savedNote(); redraw(); }
-    loader.done(); autoUpdate();
+    loader.done();
+    if (failed && !n) say("Your games didn’t load", friendWhy(failed)); else autoUpdate();
+    friendQueue();
   })();
 
   // Sync wiring
@@ -7903,11 +8161,11 @@ function renderPunishCard(meta) {
   $("syncDlg").addEventListener("click", e => { if (e.target.closest("[data-close]")) $("syncDlg").close(); });
   $("syncSave").onclick = () => {
     const t = $("syncToken").value.trim(); if (!t) return;
-    sync.put("gr.syncToken", t); sync.put("gr.syncGist", undefined); sync.put("gr.syncUser", undefined); $("syncToken").value = "";
+    sync.put(NS + "syncToken", t); sync.put(NS + "syncGist", undefined); sync.put(NS + "syncUser", undefined); $("syncToken").value = "";
     sync.whoami().then(() => sync.run());
   };
   $("syncNow").onclick = () => sync.run();
-  $("syncDisc").onclick = () => { sync.put("gr.syncToken", undefined); sync.put("gr.syncGist", undefined); sync.put("gr.syncUser", undefined); sync.state = "off"; sync.label(); };
+  $("syncDisc").onclick = () => { sync.put(NS + "syncToken", undefined); sync.put(NS + "syncGist", undefined); sync.put(NS + "syncUser", undefined); sync.state = "off"; sync.label(); };
   sync.label();
   sync.run();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync.run(); });
@@ -7915,9 +8173,10 @@ function renderPunishCard(meta) {
 
   engine.init().then(() => {
     $("engine").dataset.state = "ready"; $("engineText").textContent = engine.name + " ready";
-    $("engine").title = "Stockfish 19 Lite, running in this browser. The website's own reviews use full Stockfish 19 at depth 18.";
+    $("engine").title = "Stockfish 19 Lite, running in this browser." + (MINE ? " The website's own reviews use full Stockfish 19 at depth 18." : "");
     if (view === "openings") updateOpeningEval();     // ask before the review queue so the bar fills quickly
     if (S.sel) enqueue(S.sel, true);
+    friendQueue();
     pump();                                       // games queued while Stockfish was loading
     renderProgress();
   }).catch(() => {
