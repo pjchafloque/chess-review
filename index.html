@@ -7549,7 +7549,7 @@ function renderOpenings() {
     renderPunishCard(meta);
     $("oHint").hidden = false; $("oHint").textContent = "Hint"; $("oHint").disabled = O.status !== "solving";
     $("oShow").disabled = !(O.status === "solving" || O.status === "wrong");
-    $("oNext").textContent = "Next drill"; $("oNext").disabled = false;
+    $("oNext").textContent = "Next drill"; $("oNext").disabled = !O.pz;
   } else {
     renderPracticeCard(meta, bk);
     $("oHint").textContent = "Show move"; $("oHint").hidden = !SS.active; $("oHint").disabled = !(O.status === "mine" && O.cur && O.cur.kind !== "learn");
@@ -7954,7 +7954,7 @@ function punishList() { O.pzc = O.pzc || {}; return O.pzc[O.side] || (O.pzc[O.si
 function punishCounts() { const L = punishList(), done = opun.get(); return { all: L.length, missed: L.filter(d => d.missed && done[d.id] !== "solved").length, left: L.filter(d => done[d.id] !== "solved").length }; }
 function punishStart(id) {
   const list = punishList();
-  if (!list.length) { O.mode = "practice"; store.set("omode", "practice"); O.pz = null; return showStart(); }
+  if (!list.length) { if (!PHONE.matches) { O.mode = "practice"; store.set("omode", "practice"); } O.pz = null; return showStart(); }   // on phones Punish is its own page: it says there are none
   const done = opun.get(), cur = O.pz ? O.pz.id : null;
   const d = (id && list.find(x => x.id === id)) || list.find(x => done[x.id] !== "solved" && x.id !== cur) || list.find(x => x.id !== cur) || list[0];
   O.token++; O.mode = "punish"; store.set("omode", "punish"); O.cur = null; SS.active = false; O.pz = d; O.figView = null; O.figs = [];

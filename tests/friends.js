@@ -125,6 +125,8 @@ test("a friend's Openings: none of the owner's numbers, and Punish says when the
   await page.waitForFunction(() => document.querySelector("#ocov .ovar-head") && __op.BK.data); await page.locator("#ocov .ovar-head").first().click(); await page.locator("#ocov .oline").first().click();
   await page.waitForFunction(() => __op.O.status === "mine"); const said = await page.evaluate(() => document.getElementById("ocov").textContent + document.getElementById("oprompt").textContent);
   t.ok(/about 1 in/.test(said), "how common each position is"); t.same(said.match(/[^.·]*(of your games|usual move|usually play)[^.·]*/g), null, "said about the owner's games");
+  await tab(page, "practice"); await page.evaluate(() => { for (const g of __lp.S.games) delete __lp.S.analyses[g.id]; __op.O.pzc = {}; }); await tab(page, "punish");
+  t.same(await page.evaluate(() => [__op.O.mode, document.querySelector("#oprompt .ask").textContent, document.getElementById("oNext").textContent, document.getElementById("oNext").disabled]), ["punish", "No drills yet.", "Next drill", true], "Punish with nothing reviewed");
   errs(t, page); await page.context().close();
 });
 
