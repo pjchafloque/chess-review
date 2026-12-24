@@ -33,7 +33,7 @@ b	e4 c6 Nf3 d5 exd5 cxd5 d4 Nc6 Nc3 Nf6 Bb5 Bg4	Pin the f3 knight. With your kni
 b	e4 c6 Nf3 d5 e5 Bg4	Get the bishop out before e6 shuts it in, and pin the f3 knight, which will defend d4.
 b	e4 c6 Nf3 d5 e5 Bg4 d4 e6	Now e6 is fine because your bishop is already outside the pawn chain. c5 comes next to hit d4.
 b	e4 c6 Nf3 d5 e5 Bg4 d4 e6 Be2 c5	Hit d4, the base of White's pawn chain. Nc6 adds more pressure.
-b	e4 c6 Nf3 d5 Nc3 dxe4	Take on e4. After 4.Nxe4 your bishop comes out to g4 with gain of time.
+b	e4 c6 Nf3 d5 Nc3 dxe4	Take on e4. After 4.Nxe4 your bishop comes to f5 with tempo on the knight.
 b	e4 c6 Nf3 d5 Nc3 dxe4 Nxe4 Bg4	Pin the f3 knight and get your bishop out before e6.
 b	e4 c6 Nc3 d5 exd5 cxd5	Take back with the pawn so you keep a pawn in the center.
 w	d4 d5 c4	The Queen's Gambit: c4 attacks d5 and offers a pawn to pull Black's center pawn away from the middle.
