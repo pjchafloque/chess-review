@@ -2387,14 +2387,14 @@ const loader = {
 function addGames(chunks) {
   let added = 0, dup = 0, bad = 0;
   if (chunks.length && S.raw.some(e => e.example)) S.raw = S.raw.filter(e => !e.example);
-  const ids = new Set(S.raw.map(e => e.id)), fresh = [], known = new Set(S.raw.map(e => sameGame(e.pgn)));
+  const ids = new Set(S.raw.map(e => e.id)), fresh = [], known = new Set(S.raw.map(e => e.k !== undefined ? e.k : (e.k = sameGame(e.pgn))));
   for (const pgn of chunks) {
     let g; try { g = lexGame(pgn); } catch (e) { bad++; continue; }
     if (!g.tokens.length) { bad++; continue; }
     const id = g.headers.Link ? "l" + hash(g.headers.Link) : "p" + hash(pgn);
     const k = sameGame(pgn); if (ids.has(id) || (k && known.has(k))) { dup++; continue; }
     known.add(k);
-    ids.add(id); S.raw.push({ id, pgn }); fresh.push(id); added++;
+    ids.add(id); S.raw.push({ id, pgn, k }); fresh.push(id); added++;
   }
   return { fresh, added, dup, bad };
 }
@@ -8125,7 +8125,13 @@ function renderPunishCard(meta) {
       if (MINE) return loadSiteData(onPart);
       if (haveLocal) return 0;
       FR.busy = true;
-      try { return await friendMonths(async (ids, i, of) => { await onPart(ids, i, of); rebuildGames(); if (view === "review") renderList(); if (i === 2 && !S.full) { S.setFull(); redraw(); friendQueue(); } }); }
+      // Drawing the list takes longer the more games there are, so it's redrawn at the start and then once in a while.
+      let next = 0;
+      try { return await friendMonths(async (ids, i, of) => {
+        await onPart(ids, i, of); const t0 = Date.now(); if (i > 2 && t0 < next) return;
+        rebuildGames(); if (view === "review") renderList(); if (i === 2 && !S.full) { S.setFull(); redraw(); friendQueue(); }
+        next = Date.now() + Math.max(3000, 20 * (Date.now() - t0));
+      }); }
       catch (e) { failed = e; return S.raw.filter(e => !e.example).length; } finally { FR.busy = false; }
     };
     const n = await months(async (ids, i, of) => {

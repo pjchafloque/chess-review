@@ -85,6 +85,16 @@ test("a friend's Sync has its own file, even on the owner's GitHub account", asy
   await page.waitForFunction(() => document.getElementById("syncBtn").dataset.state === "ok"); t.same(posts, ["POST pchess-progress-" + ID + ".json"], "what's saved"); errs(t, page); await page.context().close();
 });
 
+test("a long history downloads without freezing the page", async t => {
+  const long = {}, src = all.slice(0, 40); let k = 0;
+  for (let b = 0; b < 150; b++) long[ym(b).replace("-", "/")] = Array.from({ length: 15 }, (_, i) => ({ rules: "chess", pgn: src[k++ % src.length].pgn.replace(/chaflox/gi, FRIEND).replace(/\[(UTC)?Date "[^"]*"\]/g, (_, u) => "[" + (u || "") + 'Date "' + ym(b).replace("-", ".") + ".01\"]").replace(/\[UTCTime "[^"]*"\]/, '[UTCTime "00:00:' + String(i).padStart(2, "0") + '"]').replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/88' + b + "x" + i + '"]') }));
+  const page = await open(site, "", { device: "iphone", nowait: true, storage: { "gr.music": undefined, "gr.who": FRIEND },
+    chesscom: r => { const u = r.request().url(); r.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: JSON.stringify(/archives$/.test(u) ? { archives: Object.keys(long).map(m => "https://api.chess.com/pub/player/" + ID + "/games/" + m) } : { games: long[/(\d{4}\/\d{2})$/.exec(u)[1]] }) }); },
+    before: p => p.addInitScript(() => { window.__busy = 0; new PerformanceObserver(l => l.getEntries().forEach(e => __busy += e.duration)).observe({ type: "longtask", buffered: true }); }) });
+  await loaded(page, 2249); const busy = Math.round(await page.evaluate(() => __busy)); console.log("       frozen for " + busy + " ms in all, while 2,250 games came in");
+  t.ok(busy < 4000, "frozen for " + busy + " ms in all"); errs(t, page); await page.context().close();
+});
+
 test("chess.com is down", async t => {
   const page = await visit("iphone", { down: true }); await enter(page, FRIEND);
   await page.waitForFunction(() => /Couldn’t reach/.test(document.getElementById("wErr").textContent)); t.same(await keys(page), [], "nothing is saved"); t.same(await page.locator("#wGo").textContent(), "Show my games", "the button is ready to try again"); await page.context().close();
