@@ -139,6 +139,19 @@ test("phone: the list of games, filters, dark mode, the smallest iPhone", async 
   }
 });
 
+test("phone: Puzzles, changing level on a slow or dropped connection", async t => {
+  const page = await open(site, "#puzzles", { device: "iphone" }); await until(page, () => window.__lp.L.pool);
+  let drop = false; await page.route("**/data/lichess/p*.json", async r => { const d = drop; await new Promise(ok => setTimeout(ok, 700)); return d ? r.abort() : r.continue(); });
+  const got = () => page.evaluate(() => { const { L, lCc } = window.__lp; return [L.lo, document.getElementById("lGoBtn").textContent, (L.pool || []).length > 500 && L.pool.every(p => lCc(p.r) >= 1200 && lCc(p.r) < 1600)]; });
+  for (const what of ["before the other one has loaded", "after the other one failed"]) {   // Medium, another level, and Medium again
+    drop = /failed/.test(what); await page.click(drop ? '[data-llevel="4"]' : '[data-llevel="3"]');
+    if (drop) await until(page, () => window.__lp.L.status === "error");
+    await page.click('[data-llevel="2"]'); await page.waitForTimeout(1500);
+    t.same(await got(), [1200, "Start", true], "back to Medium " + what);
+  }
+  await page.close();
+});
+
 test("phone: Blind tactics", async t => {
   const page = await open(site, "#practice", { device: "iphone" }), at = p => until(page, p => document.body.dataset.page === p, p).then(() => still(page));
   const L = (fn, arg) => page.evaluate("(" + fn + ")(window.__lp.L, window.__lp.BT, " + JSON.stringify(arg) + ")"), fine = async where => { t.ok(!(await sideways(page)), where + ": wider than the screen"); t.same(page.errors, [], where + ": page errors"); };

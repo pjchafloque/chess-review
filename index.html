@@ -6404,7 +6404,7 @@ async function lichessRefresh() {
   if (L.blind && L.armed) bRange();
   const key = L.blind ? "blind " + BT.lo + "-" + BT.hi : L.lo + "-" + L.hi;
   if (L.poolKey !== key) {
-    const tok = ++L.loadTok; L.pool = null; L.status = "loading"; lRender();
+    const tok = ++L.loadTok; L.pool = null; L.poolKey = ""; L.status = "loading"; lRender();   // no key until it's in: going back to the level you left loads it again
     let pool;
     try { pool = await (L.blind ? bLoadPool() : lLoadPool(L.lo, L.hi)); }
     catch (e) { if (tok !== L.loadTok) return; L.err = e instanceof TypeError ? "The website didn’t answer. Check your connection and try again." : e.message; L.status = "error"; return lRender(); }
