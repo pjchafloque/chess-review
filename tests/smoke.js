@@ -149,6 +149,9 @@ test("phone: Puzzles, changing level on a slow or dropped connection", async t =
     await page.click('[data-llevel="2"]'); await page.waitForTimeout(1500);
     t.same(await got(), [1200, "Start", true], "back to Medium " + what);
   }
+  drop = false;   // "Mate in N" is the number of moves you really play (Lichess's mateIn5 means five or more).
+  t.same(await page.evaluate(async () => { const { lStart } = window.__lp, bad = [], d = await (await fetch("data/lichess/p2300.json")).json();
+    for (const x of d.p) if (/mateIn5/.test(x[4])) { const p = { id: x[0], fen: x[1], moves: x[2].split(" "), r: x[3], themes: x[4].split(" ") }; lStart(p); if (p.mateIn !== p.moves.length / 2) bad.push(p.id + " " + p.mateIn); } return bad; }), [], "the number of moves in Mate in N");
   await page.close();
 });
 

@@ -5851,7 +5851,7 @@ function lPrep(p) {
   if (p.me) return p;
   const c = new Chess(p.fen); p.me = c.turn() === "w" ? "b" : "w";
   const m = uciMove(c, p.moves[0]); p.prev = m ? { from: m.from, to: m.to, san: m.san } : null; p.fen1 = c.fen();
-  const mt = p.themes.find(t => /^mateIn\d$/.test(t)); p.mateIn = mt ? +mt.slice(6) : 0;
+  const mt = p.themes.find(t => /^mateIn\d$/.test(t)); p.mateIn = mt ? lMyMoves(p) : 0;   // counted: Lichess's mateIn5 means five or more
   return p;
 }
 const lMyMoves = p => p.moves.length >> 1;
@@ -5866,7 +5866,7 @@ const LTHEME = { hangingPiece: "hanging piece", discoveredAttack: "discovered at
   underPromotion: "underpromotion", enPassant: "en passant", intermezzo: "in-between move" };
 const LSKIP = new Set(["advantage", "crushing", "equality", "short", "long", "veryLong", "oneMove", "master", "masterVsMaster", "superGM", "mate"]);
 function lThemes(p) {
-  return p.themes.filter(t => !LSKIP.has(t)).map(t => /^mateIn\d$/.test(t) ? "mate in " + t.slice(6) : LTHEME[t] || t.replace(/([a-z])([A-Z0-9])/g, "$1 $2").toLowerCase()).map(upFirst).join(" · ");
+  return p.themes.filter(t => !LSKIP.has(t)).map(t => /^mateIn\d$/.test(t) ? "mate in " + t.slice(6) + (t === "mateIn5" ? " or more" : "") : LTHEME[t] || t.replace(/([a-z])([A-Z0-9])/g, "$1 $2").toLowerCase()).map(upFirst).join(" · ");
 }
 // The "Why" after a puzzle, in the same words as the rest of the site, plus Lichess's themes and a link.
 function lWhyHtml(p) {
