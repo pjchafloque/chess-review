@@ -145,6 +145,13 @@ test("phone: Punish opened directly doesn't say there are no drills while the ga
   t.ok(!said.includes("No drills yet.") && said.includes("Loading your games…"), "what it said: " + said.join(" / ")); t.ok(await page.locator("#oNext").isEnabled(), "Next drill"); await page.close();
 });
 
+test("phone: the line under the board keeps a space between two sentences", async t => {
+  const page = await open(site, "#openings", { device: "iphone" }); await until(page, () => window.__op.BK.data && document.querySelector("#ocov .ovar-head"));
+  const i = await page.evaluate(() => { const bk = __op.bookOf("b"); return bk.cards.find(i => bk.N[i].note && bk.N[i].u); });      // a move with an idea and a second paragraph
+  await page.evaluate(i => { const b = document.createElement("button"); b.dataset.card = i; document.getElementById("ocov").append(b); b.click(); }, i); await until(page, () => window.__op.O.status === "mine");
+  const said = await page.locator("#coachbar").textContent(); t.ok(/\. You usually play/.test(said), said); await page.close();
+});
+
 test("Puzzles in a narrower window: nothing is wider than the page", async t => {
   const page = await open(site, "#puzzles", { device: "laptop" }); await until(page, () => window.__lp.L.pool);
   for (const w of [700, 768, 899, 900, 1024, 1120, 1122, 1280]) {
