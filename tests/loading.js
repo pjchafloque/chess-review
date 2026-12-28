@@ -115,6 +115,18 @@ test("a month that couldn't be saved is asked for again on the next visit", asyn
   t.same(await note(page), ALL + " games, " + ALL + " reviewed.", "all the games are back"); t.same((await peek(page)).games, ALL, "and saved"); await page.close(); await ctx.close();
 });
 
+test("storage that opens late doesn't hide the games or wipe their reviews", async t => {
+  let page = await open(site, ""); const ctx = page.context(); await page.waitForTimeout(500); await page.close();
+  const month = JSON.stringify({ games: read("parts/" + LAST + ".json").games.map(g => ({ pgn: g.pgn, rules: "chess" })) }), headers = { "access-control-allow-origin": "*" };
+  page = await open(site, "", { context: ctx, nowait: true, before: async p => {
+    await p.route(/api\.chess\.com/, r => r.fulfill({ status: 200, contentType: "application/json", headers, body: /archives$/.test(r.request().url()) ? JSON.stringify({ archives: ["https://api.chess.com/pub/player/chaflox/games/" + LAST.replace("-", "/")] }) : month }));
+    await p.route("**/data/parts/index.json", r => setTimeout(() => r.fallback(), 700));
+    await p.addInitScript(() => { const o = IDBFactory.prototype.open; IDBFactory.prototype.open = function (...a) { const r = o.apply(this, a), late = {}; r.onsuccess = () => setTimeout(() => { late.result = r.result; late.onsuccess(); }, 3300); return late; }; });
+  } });
+  await loaded(page); await page.waitForTimeout(1500); t.same(await page.locator("#games .game").count(), ALL, "games on that visit"); await page.close();
+  page = await open(site, "", { context: ctx }); t.same(await note(page), ALL + " games, " + ALL + " reviewed.", "the visit after"); await page.close(); await ctx.close();
+});
+
 test("a game's date is the day it was played where you are", async t => {
   // chess.com's dates are UTC: a game started at 03:12 UTC on the 26th was played at 10:12 pm on the 25th in Lima.
   const g = read("games.json").games, late = g.findIndex(x => +x.key.slice(8, 10) < 5 && +x.key.slice(6, 8) > 1), k = g[late].key, two = n => String(n).padStart(2, "0");

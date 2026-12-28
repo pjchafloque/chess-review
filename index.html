@@ -2088,12 +2088,13 @@ const recKey = e => {
 };
 const big = {
   db: null,
-  open() {
+  open() {   // storage that takes over 3 s isn't used on this visit: half a visit with it and half without mixed up what's saved
     return new Promise(res => {
+      let late = false; setTimeout(() => { late = true; res(false); }, 3000);
       try {
         const r = indexedDB.open(MINE ? "chess-review" : "chess-review:@" + WHO_ID, 1);
         r.onupgradeneeded = () => r.result.createObjectStore("kv");
-        r.onsuccess = () => { this.db = r.result; res(true); };
+        r.onsuccess = () => { if (late) return r.result.close(); this.db = r.result; res(true); };
         r.onerror = () => res(false); r.onblocked = () => res(false);
       } catch (e) { res(false); }
     });
@@ -8091,7 +8092,7 @@ function renderPunishCard(meta) {
   loader.start();
   buildBook();
   syncFormatButtons();
-  const ok = await Promise.race([big.open(), new Promise(r => setTimeout(() => r(false), 3000))]);
+  const ok = await big.open();
   // Let the page paint between the heavy steps instead of running them as one long freeze.
   const frame = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 100); });
   const NEWEST = 120, SLICE = 150;      // games read before the page is drawn, and in each step after it
