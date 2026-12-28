@@ -87,14 +87,18 @@ def game_id(pgn: str) -> str:
 
 
 def same_game(pgn: str):
-    """What tells a game apart however chess.com writes its link: when it started and who played."""
-    v = [re.search(rf'^\[{t} "([^"]+)"\]', pgn, re.M) for t in ("UTCDate", "UTCTime", "White", "Black")]
-    return "|".join(m.group(1) for m in v).lower() if all(v) else None
+    """What tells a game apart however chess.com writes its link: when it started and ended, and both ratings.
+    Not the names: two opponents had changed theirs in between. The names only stand in when the end isn't there."""
+    for tags in (("UTCDate", "UTCTime", "EndDate", "EndTime", "WhiteElo", "BlackElo"), ("UTCDate", "UTCTime", "White", "Black")):
+        v = [re.search(rf'^\[{t} "([^"]+)"\]', pgn, re.M) for t in tags]
+        if all(v):
+            return "|".join(m.group(1) for m in v).lower()
+    return None
 
 
 def drop_twins(store) -> int:
     """In December 2026 chess.com changed its game links from numbers to long codes. The id comes from the
-    link, so 129 games came in a second time as new ones. Keeps the copy that was here first."""
+    link, so 131 games came in a second time as new ones. Keeps the copy that was here first."""
     seen, keep = set(), []
     for g in store["games"]:
         k = same_game(g["pgn"])

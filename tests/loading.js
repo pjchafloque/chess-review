@@ -48,11 +48,15 @@ test("a new device, then a return visit, then one new game", async t => {
 test("a game saved here under its old link and again under its new one shows once", async t => {
   for (const k in site.overrides) delete site.overrides[k];
   const p = read("parts/" + LAST + ".json"), twin = p.games.slice(0, 3).map((g, i) => ({ id: "l0twin" + i, pgn: g.pgn.replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/9' + i + '"]') }));
+  twin[2].pgn = twin[2].pgn.replace(/^\[(White|Black) "(?!chaflox)[^"]*"\]/im, '[$1 "ChangedTheirName"]');   // this opponent took a new name in between
   site.overrides["data/parts/" + LAST + ".json"] = JSON.stringify({ h: "both", games: twin.concat(p.games), an: Object.assign({}, p.an, Object.fromEntries(twin.map((g, i) => [g.id, p.an[p.games[i].id]]))) });
   site.overrides["data/parts/index.json"] = JSON.stringify({ v: 1, parts: Object.assign({}, INDEX.parts, { [LAST]: "both" }) });
   // This device got them twice (as before the fix) and played one out under the copy that goes away.
   let page = await open(site, "", { nowait: true, storage: { "gr.slip": { l0twin1: { t: 2, w: 1, d: 5 } } }, before: p => p.route("**/*", async r => { if (r.request().url() !== site.url + "?debug") return r.fallback(); const x = await r.fetch(); r.fulfill({ response: x, body: (await x.text()).replace("if (twins.length) dropTwins(twins);", "twins.length = 0;") }); }) });
   await loaded(page); t.same(await note(page), ALL + 3 + " games, " + (ALL + 3) + " reviewed.", "before"); const ctx = page.context(); await page.close();
+  // While the website still has both copies, neither goes (dropping each for the other would lose the game).
+  site.overrides["data/parts/index.json"] = JSON.stringify({ v: 1, parts: Object.assign({}, INDEX.parts, { [LAST]: "both2" }) });
+  site.log.length = 0; page = await open(site, "", { context: ctx }); for (let k = 0; k < 100 && !asked().includes(LAST); k++) await page.waitForTimeout(100); await loaded(page); await page.waitForTimeout(1000); t.same(await note(page), ALL + 3 + " games, " + (ALL + 3) + " reviewed.", "the website has both"); await page.close();
   for (const k in site.overrides) delete site.overrides[k];
   page = await open(site, "", { context: ctx, nowait: true }); await page.waitForFunction(n => document.getElementById("updateNote").textContent.startsWith(n + " games"), ALL, { timeout: 30000 });
   await full(page); t.same(await page.evaluate(() => JSON.parse(localStorage.getItem("gr.slip"))[document.querySelectorAll("#games .game")[1].dataset.id]), { t: 2, w: 1, d: 5 }, "what was played out moved to the copy that stays");
@@ -61,10 +65,10 @@ test("a game saved here under its old link and again under its new one shows onc
 
 test("a new game on chess.com shows up by itself, is reviewed here, and stays", async t => {
   for (const k in site.overrides) delete site.overrides[k];
-  const g = read("games.json").games, day = new Date().toISOString().slice(0, 10).replace(/-/g, "."), rename = (x, i) => x.pgn.replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/new-code-' + i + '"]');
+  const g = read("games.json").games, day = new Date().toISOString().slice(0, 10).replace(/-/g, "."), rename = (x, i) => x.pgn.replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/new-code-' + i + '"]').replace(i === 1 ? /^\[(White|Black) "(?!chaflox)[^"]*"\]/im : /^$/, '[$1 "ChangedTheirName"]');
   const short = g.find(x => (x.pgn.match(/\{\[%clk/g) || []).length < 30 && (x.pgn.match(/\{\[%clk/g) || []).length > 12);
   const fresh = short.pgn.replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/brand-new"]').replace(/\[(UTCDate|Date) "[^"]*"\]/g, '[$1 "' + day + '"]').replace(/\[(UTCTime|StartTime) "[^"]*"\]/g, '[$1 "23:59:59"]').replace(/\[(White|Black) "(?!chaflox)[^"]*"\]/i, '[$1 "BrandNewOpponent"]');
-  const month = g.filter(x => x.key.startsWith(LAST.replace("-", ""))).map((x, i) => ({ pgn: rename(x, i), rules: "chess" })).concat({ pgn: fresh, rules: "chess" });   // the old ones come back under new links
+  const month = g.filter(x => x.key.startsWith(LAST.replace("-", ""))).map((x, i) => ({ pgn: rename(x, i), rules: "chess" })).concat({ pgn: fresh, rules: "chess" });   // the old ones come back under new links, one with a new name for the opponent
   const chesscom = route => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/archives$/.test(route.request().url()) ? { archives: ["https://api.chess.com/pub/player/chaflox/games/" + LAST.replace("-", "/")] } : { games: month }) });
   let page = await open(site, "", { nowait: true, chesscom }); await page.waitForFunction(() => /BrandNewOpponent/.test(document.getElementById("head").textContent), null, { timeout: 60000 });
   t.ok(/BrandNewOpponent/.test(await page.locator("#toast").textContent()), "a message says so"); t.same(await page.locator("#games .game").count(), ALL + 1, "one game more, none of the renamed ones");

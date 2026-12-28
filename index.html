@@ -2157,11 +2157,13 @@ function splitPgn(text) {
   if (!text) return [];
   return text.split(/\n\s*\n(?=\s*\[)/).map(s => s.trim()).filter(Boolean);
 }
-// What tells a game apart however chess.com writes its link: when it started and who played. (In December 2026 the
-// links changed from numbers to long codes, and 129 games came in a second time as new ones.)
+// What tells a game apart however chess.com writes its link: when it started and ended, and both ratings. (In December
+// 2026 the links changed from numbers to long codes, and 131 games came in a second time as new ones.) Not the names: two
+// opponents had changed theirs in between. The names only stand in when the end isn't there.
 function sameGame(pgn) {
-  const v = ["UTCDate", "UTCTime", "White", "Black"].map(t => (new RegExp("^\\[" + t + ' "([^"]+)"\\]', "m").exec(pgn) || [])[1]);
-  return v.every(Boolean) ? v.join("|").toLowerCase() : null;
+  const tag = t => (new RegExp("^\\[" + t + ' "([^"]+)"\\]', "m").exec(pgn) || [])[1];
+  for (const v of [["UTCDate", "UTCTime", "EndDate", "EndTime", "WhiteElo", "BlackElo"].map(tag), ["UTCDate", "UTCTime", "White", "Black"].map(tag)]) if (v.every(Boolean)) return v.join("|").toLowerCase();
+  return null;
 }
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
@@ -7175,8 +7177,9 @@ function mergeSite(site) {
   const ids = new Set(S.raw.map(e => e.id)), mine = new Map();
   for (const e of S.raw) { const k = sameGame(e.pgn); if (k) mine.set(k, (mine.get(k) || []).concat(e)); }
   // The same game under another link: the website's copy stays, and what you did with yours moves over to it.
-  const twins = [];
-  for (const g of site.games) for (const e of mine.get(sameGame(g.pgn)) || []) if (e.id !== g.id) twins.push([e, g.id]);
+  // (While the website still has both, both stay: dropping each for the other would lose the game.)
+  const twins = [], here = new Set(site.games.map(g => g.id));
+  for (const g of site.games) for (const e of mine.get(sameGame(g.pgn)) || []) if (e.id !== g.id && !here.has(e.id)) twins.push([e, g.id]);
   if (twins.length) dropTwins(twins);
   for (const g of site.games) if (!ids.has(g.id)) { S.raw.push({ id: g.id, pgn: g.pgn }); ids.add(g.id); changed.add(g.id); }
   const same = (x, y) => JSON.stringify(x == null ? null : x) === JSON.stringify(y == null ? null : y);
