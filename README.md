@@ -75,6 +75,8 @@ Personal chess.com game review: https://pjchafloque.github.io/chess-review/
 - The page checks chess.com for new games itself whenever you open it or come back to it, adds them
   with a dot in the game list, opens the newest one if you haven't picked a game, and reviews it with
   Stockfish in the browser until the next update brings the deeper review.
+  chess.com can go on sending an old copy of the month after a game ends. The page compares it with the end time in
+  chess.com's stats, asks for the month's PGN file if a game is missing, and says so and retries if that's old too.
 - Moving pieces: tap a piece and then a square, or press and drag. Pieces slide when you step through a
   game (not with Reduce Motion on), and a pawn reaching the last rank asks which piece it becomes.
 - Insights (your games of the last 30 days): wins you let slip (games where you were +6 or better and didn't win, each with Play it out:

@@ -18,6 +18,8 @@ const chesscom = (extra = {}) => route => {
   if (name === "nogames") return json({ archives: [] });
   if (name !== ID) return json({ code: 0, message: "not found" }, 404);
   if (/archives$/.test(u)) return json({ archives: Object.keys(months).sort().map(m => "https://api.chess.com/pub/player/" + ID + "/games/" + m) });
+  if (/stats$/.test(u)) return json({ chess_rapid: extra.last ? { last: { date: extra.last } } : {} });
+  if (/pgn$/.test(u)) return route.fulfill({ status: 200, headers: CORS, contentType: "application/x-chess-pgn", body: extra.pgn || "" });
   const m = /(\d{4}\/\d{2})$/.exec(u)[1]; return json({ games: (months[m] || []).map(pgn => ({ pgn, rules: "chess" })) });
 };
 const nobody = { "gr.music": undefined };      // a device that has never been here has no saved keys at all
@@ -89,7 +91,7 @@ test("a long history downloads without freezing the page", async t => {
   const long = {}, src = all.slice(0, 40); let k = 0;
   for (let b = 0; b < 150; b++) long[ym(b).replace("-", "/")] = Array.from({ length: 15 }, (_, i) => ({ rules: "chess", pgn: src[k++ % src.length].pgn.replace(/chaflox/gi, FRIEND).replace(/\[(UTC)?Date "[^"]*"\]/g, (_, u) => "[" + (u || "") + 'Date "' + ym(b).replace("-", ".") + ".01\"]").replace(/\[UTCTime "[^"]*"\]/, '[UTCTime "00:00:' + String(i).padStart(2, "0") + '"]').replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/88' + b + "x" + i + '"]') }));
   const page = await open(site, "", { device: "iphone", nowait: true, storage: { "gr.music": undefined, "gr.who": FRIEND },
-    chesscom: r => { const u = r.request().url(); r.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: JSON.stringify(/archives$/.test(u) ? { archives: Object.keys(long).map(m => "https://api.chess.com/pub/player/" + ID + "/games/" + m) } : { games: long[/(\d{4}\/\d{2})$/.exec(u)[1]] }) }); },
+    chesscom: r => { const u = r.request().url(); r.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: JSON.stringify(/archives$/.test(u) ? { archives: Object.keys(long).map(m => "https://api.chess.com/pub/player/" + ID + "/games/" + m) } : { games: long[(/(\d{4}\/\d{2})$/.exec(u) || [])[1]] }) }); },
     before: p => p.addInitScript(() => { window.__busy = 0; new PerformanceObserver(l => l.getEntries().forEach(e => __busy += e.duration)).observe({ type: "longtask", buffered: true }); }) });
   await loaded(page, 2249); const busy = Math.round(await page.evaluate(() => __busy)); console.log("       frozen for " + busy + " ms in all, while 2,250 games came in");
   t.ok(busy < 4000, "frozen for " + busy + " ms in all"); errs(t, page); await page.context().close();

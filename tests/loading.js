@@ -78,6 +78,36 @@ test("a new game on chess.com shows up by itself, is reviewed here, and stays", 
   t.ok(/^\d+$/.test((await page.locator("#games .game .gacc").first().textContent()).trim()), "still there, with its accuracy, on the next visit"); await page.close(); await ctx.close();
 });
 
+test("the update button when chess.com sends an old copy of the month", async t => {
+  for (const k in site.overrides) delete site.overrides[k];
+  const g = read("games.json").games, now = new Date(Date.now() - 6e5), day = now.toISOString().slice(0, 10).replace(/-/g, "."), at = now.toISOString().slice(11, 19), url = "https://api.chess.com/pub/player/chaflox";
+  const short = g.find(x => (x.pgn.match(/\{\[%clk/g) || []).length < 30 && (x.pgn.match(/\{\[%clk/g) || []).length > 12);
+  const fresh = short.pgn.replace(/\[Link "[^"]*"\]/, '[Link "https://www.chess.com/game/live/just-played"]').replace(/\[(UTCDate|Date|EndDate) "[^"]*"\]/g, '[$1 "' + day + '"]').replace(/\[(UTCTime|StartTime|EndTime) "[^"]*"\]/g, '[$1 "' + at + '"]').replace(/\[(White|Black) "(?!chaflox)[^"]*"\]/i, '[$1 "JustPlayed"]');
+  const old = g.filter(x => x.key.startsWith(LAST.replace("-", ""))).map(x => x.pgn), headers = { "access-control-allow-origin": "*" }, asks = [];
+  for (const [device, listed] of [["iphone", true], ["laptop", false]]) {      // listed: the month is in chess.com's list; on the first of a month it may not be yet
+    let played = false, file = false, stats = true, down = false; asks.length = 0;
+    const chesscom = route => {
+      const u = route.request().url(), json = x => route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(x) }); asks.push(u.slice(url.length)); if (down) return route.abort();
+      if (/archives$/.test(u)) return json({ archives: listed ? [url + "/games/" + day.slice(0, 7).replace(".", "/")] : [] });
+      if (/stats$/.test(u)) return stats ? json({ chess_rapid: { last: { date: played ? Math.floor(now / 1000) : 1 } }, chess_blitz: {} }) : route.abort();
+      if (/pgn$/.test(u)) return route.fulfill({ status: 200, contentType: "application/x-chess-pgn", headers, body: old.concat(file ? fresh : []).join("\n\n\n") });
+      return json({ games: old.map(pgn => ({ pgn, rules: "chess" })) });       // never has the new game
+    };
+    const page = await open(site, "", { device, chesscom, before: p => p.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 60e3 ? 4000 : ms, ...a); }) });
+    const press = async () => { await page.evaluate(() => document.getElementById(document.body.dataset.page ? "gRefresh" : "update").click()); await page.waitForFunction(() => !document.getElementById("update").disabled && !/^(Checking chess|Downloading)/.test(document.getElementById("updateNote").textContent), null, { timeout: 20000 }); return note(page); };
+    await page.waitForFunction(() => /^Up to date/.test(document.getElementById("updateNote").textContent), null, { timeout: 20000 });
+    t.same(await press(), "Up to date. " + ALL + " games saved in this browser.", "nothing new"); t.ok(!asks.some(u => /pgn$/.test(u)), "the second copy isn't asked for without a reason");
+    stats = false; t.ok(/^Up to date/.test(await press()), "without the stats it works as before"); stats = true;
+    played = true; const said = await press();
+    t.ok(/^chess.com hasn’t sent your last game yet \(it ended at .+\)\. Checking again every minute\.$/.test(said), device + ", both copies old: " + said);
+    down = true; const k = asks.length; await page.waitForTimeout(9000); t.ok(asks.length >= k + 2, "no answer on a retry: it goes on asking"); down = false;
+    file = true; await page.waitForFunction(() => /JustPlayed/.test(document.getElementById("toast").textContent), null, { timeout: 20000 });
+    t.same(await note(page), "1 new game added. " + (ALL + 1) + " games saved in this browser.", "it came by itself");
+    t.ok(/JustPlayed/.test(await page.locator("#games .game").first().textContent()), "at the top of the list"); const n = asks.length; await page.waitForTimeout(5000); t.same(asks.length, n, "and it stops asking");
+    t.same(await press(), "Up to date. " + (ALL + 1) + " games saved in this browser.", "after that"); t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
+  }
+});
+
 test("games saved by the version before December 22 carry over", async t => {
   for (const k in site.overrides) delete site.overrides[k];
   let page = await open(site, "", { nowait: true }); await full(page); const ctx = page.context();

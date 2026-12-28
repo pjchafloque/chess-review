@@ -4614,6 +4614,39 @@ async function getJson(url, fresh) {
   if (!r.ok) { const e = new Error("http " + r.status); e.code = r.status; throw e; }
   return r.json();
 }
+// After a game ends, chess.com can go on sending the month as it was before it, whatever the browser asks for (seen on
+// December 28, 2026: a copy 25 minutes old, one game short). Its stats say when your last rated game ended, so the page
+// can tell that one is missing. Then it asks for the same month as a PGN file, which chess.com stores apart. If that one
+// is old too, LATE.missing is when the game ended, the note says so, and the page asks again every minute.
+const LATE = { missing: 0, tries: 0, t: 0 };
+const endOf = pgn => { const m = /^\[EndDate "(\d{4})\.(\d\d)\.(\d\d)"\]\s*\[EndTime "(\d\d):(\d\d):(\d\d)"\]/m.exec(pgn); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 : 0; };
+async function lateGames(name, months, pgns) {
+  const base = "https://api.chess.com/pub/player/" + encodeURIComponent(name.toLowerCase()), more = []; let last = 0;
+  LATE.missing = 0;
+  try { const s = await getJson(base + "/stats", true); last = Math.max(...["rapid", "blitz", "bullet"].map(k => { const x = s["chess_" + k]; return (x && x.last && x.last.date) || 0; })); } catch (e) { return more; }
+  const here = list => list.some(p => endOf(p) > last - 60);
+  if (last < Date.now() / 1000 - 2 * 86400 || here(pgns) || here(S.raw.map(e => e.pgn))) return more;
+  // The newest month it lists, then the month of the game: the list can be an old copy too, on the first of the month.
+  for (const url of new Set([months.slice().sort().pop(), base + "/games/" + new Date(last * 1000).toISOString().slice(0, 7).replace("-", "/")])) {
+    if (!url) continue;
+    try { const r = await fetch(url + "/pgn", { cache: "no-cache" }); if (r.ok) more.push(...splitPgn(await r.text())); } catch (e) { /* the note says it's missing */ }
+    if (here(more)) return more;
+  }
+  LATE.missing = last;
+  return more;
+}
+function lateRetry() {
+  const t = LATE.t = setTimeout(async () => { AUTO.last = 0; await autoUpdate(); if (LATE.t === t && LATE.missing && LATE.tries++ < 30) lateRetry(); }, 60e3);    // the last part: when that try got no answer
+}
+function updateDone(added, auto) {
+  if (!auto) LATE.tries = 0;
+  clearTimeout(LATE.t); const again = LATE.missing && LATE.tries++ < 30;
+  if (again) lateRetry();
+  $("updateNote").textContent = (added ? added + " new game" + (added === 1 ? "" : "s") + " added. " : LATE.missing ? "" : "Up to date. ") +
+    (LATE.missing ? "chess.com hasn’t sent your last game yet (it ended at " + new Date(LATE.missing * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "). " + (again ? "Checking again every minute." : "Try again later.")
+      : S.raw.filter(e => !e.example).length + " games saved in this browser.");
+  store.set("lastUpdate", Date.now());
+}
 async function updateFromChessCom(quiet, auto) {
   if (!MINE) return friendUpdate(auto);
   const btn = $("update"), note = $("updateNote");
@@ -4645,12 +4678,10 @@ async function updateFromChessCom(quiet, auto) {
       const data = await getJson(todo[i], true);
       for (const g of data.games || []) if (g.pgn && (!g.rules || g.rules === "chess")) pgns.push(g.pgn);
     }
+    pgns.push(...await lateGames(u, archives.filter(url => typeof url === "string" && url.startsWith("https://api.chess.com/")), pgns));
     const before = S.raw.filter(e => !e.example).length;
     if (pgns.length) importText(pgns.join("\n\n"));
-    const added = S.raw.filter(e => !e.example).length - before;
-    const total = S.raw.filter(e => !e.example).length;
-    note.textContent = (added ? added + " new game" + (added === 1 ? "" : "s") + " added. " : "Up to date. ") + total + " games saved in this browser.";
-    store.set("lastUpdate", Date.now());
+    updateDone(S.raw.filter(e => !e.example).length - before, auto);
   } catch (e) {
     note.textContent = "The update stopped partway (" + (e.message || "network error") + "). Try again; games already added stay.";
   } finally { btn.disabled = false; }
@@ -4672,16 +4703,19 @@ async function friendMonths(onPart) {
   const months = await archivesOf(S.user), done = Object.assign({}, big.db && await big.get("cc"));
   const had = S.games.filter(g => !g.example).reduce((m, g) => g.sortKey > m ? g.sortKey : m, "").replace(/^(\d{4})(\d{2}).*/, "$1/$2");
   const over = new Date(Date.now() - 864e5).toISOString().slice(0, 7).replace("-", "/");    // a month before this one is finished
-  const todo = months.filter(x => !done[x.m]); let total = 0;
+  const todo = months.filter(x => !done[x.m]), seen = []; let total = 0;
   for (let i = 0; i < todo.length; i++) {
     const { url, m } = todo[i];
     if (S.raw.length >= FRIEND_MAX && (!had || m < had)) break;
     const pgns = ((await getJson(url, true)).games || []).filter(g => g.pgn && (!g.rules || g.rules === "chess")).map(g => g.pgn);
+    if (!i) seen.push(...pgns);
     const { fresh } = addGames(splitPgn(pgns.join("\n\n"))); total += fresh.length;
     if (m < over) done[m] = 1;
     await big.saveGames(fresh, { cc: done });
     if (onPart) await onPart(fresh, i + 1, todo.length);
   }
+  const late = addGames(await lateGames(S.user, months.map(x => x.url), seen)).fresh;
+  if (late.length) { await big.saveGames(late); total += late.length; }
   return total;
 }
 const friendWhy = e => e.code === 404 ? "chess.com has no player called “" + S.user + "”. Check the username." : e.code ? "chess.com answered with error " + e.code + ". Try again in a minute." : "Couldn’t reach chess.com. Check your connection and try again.";
@@ -4693,8 +4727,7 @@ async function friendUpdate(auto) {
     await S.ready;
     const n = await friendMonths();
     if (n) { rebuildGames(); if (!S.sel || !S.games.includes(S.sel)) select(S.games[0]); renderList(); if (!auto) friendQueue(); }
-    note.textContent = (n ? n + " new game" + (n === 1 ? "" : "s") + " added. " : "Up to date. ") + S.games.filter(g => !g.example).length + " games saved in this browser.";
-    store.set("lastUpdate", Date.now());
+    updateDone(n, auto);
   } catch (e) { note.textContent = auto ? was : friendWhy(e); }
   finally { FR.busy = btn.disabled = false; }
 }
