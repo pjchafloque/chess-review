@@ -154,6 +154,12 @@ test("laptop: Enter on a move of your own line goes to it", async t => {
   t.same(await page.locator("#xpanel .xm.cur").innerText(), "e4", "the move it went to"); t.ok(await page.evaluate(() => document.activeElement.matches(".xm.cur")), "the keyboard stays on it"); await page.close();
 });
 
+test("phone: with no games yet, the texts name the phone's tabs", async t => {
+  const page = await open(site, "", { device: "iphone", nowait: true, before: p => p.route("**/data/**", r => r.abort()) }); await page.waitForFunction(() => document.querySelector("#games .game")); await page.waitForTimeout(500);
+  await tab(page, "insights"); await tab(page, "game"); const txt = await page.evaluate(() => document.getElementById("viewInsights").textContent + document.getElementById("gdHead").textContent);
+  t.ok(/Games tab first/.test(txt) && /from the Games tab/.test(txt), "Games is named"); t.ok(!/Game review tab|on the left/.test(txt), "nothing from the laptop's layout"); await page.close();
+});
+
 test("phone: Punish opened directly doesn't say there are no drills while the games load", async t => {
   const page = await open(site, "#punish", { device: "iphone", before: p => p.addInitScript(() => { window.__said = []; setInterval(() => { const a = document.querySelector("#oprompt .ask"); if (a && !__said.includes(a.textContent)) __said.push(a.textContent); }, 10); }) });
   await until(page, () => window.__op.O.pz && window.__op.O.status === "solving"); const said = await page.evaluate(() => __said);
