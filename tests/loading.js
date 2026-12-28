@@ -104,6 +104,17 @@ test("the opening screen covers a phone's page until the games are there, never 
   const lap = await open(site, "", { nowait: true }); t.ok(!(await lap.locator("#splash").isVisible()), "the laptop doesn't have it"); await lap.close();
 });
 
+test("a month that couldn't be saved is asked for again on the next visit", async t => {
+  const BIG = MONTHS.map(m => [read("parts/" + m + ".json").games.length, m]).sort((a, b) => b[0] - a[0])[0][1].replace("-", "");
+  let page = await open(site, "", { before: p => p.addInitScript(m => {
+    const put = IDBObjectStore.prototype.put; let hit = false;      // the first try at that month fails, as when there's no room
+    IDBObjectStore.prototype.put = function (v, k) { if (!hit && String(k).startsWith("r:" + m)) { hit = true; this.transaction.abort(); throw new DOMException("no room", "QuotaExceededError"); } return put.call(this, v, k); };
+  }, BIG) });
+  const ctx = page.context(); await page.waitForTimeout(500); t.ok((await peek(page)).games < ALL, "a month didn't get saved"); await page.close();
+  page = await open(site, "", { context: ctx }); await page.waitForTimeout(500);
+  t.same(await note(page), ALL + " games, " + ALL + " reviewed.", "all the games are back"); t.same((await peek(page)).games, ALL, "and saved"); await page.close(); await ctx.close();
+});
+
 test("speed on a phone four times slower than this computer", async t => {
   let page = await open(site, "", { device: "iphone" }); const ctx = page.context(); await page.waitForTimeout(500); await page.close();
   page = await open(site, "", { context: ctx, before: async p => {

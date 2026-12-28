@@ -7151,8 +7151,8 @@ async function loadSiteData(onPart) {
     for (let k = i; k < i + 5; k++) ask(k);
     const p = await wait[i]; wait[i] = true; if (!p || !p.games) continue;
     const ids = mergeSite(p); total += ids.length;
-    have[todo[i]] = PART_FMT + p.h;       // the file's own hash: if it was an older copy, the next visit asks again
-    await big.saveGames(ids, { parts: have });
+    const now = Object.assign({}, have, { [todo[i]]: PART_FMT + p.h });       // the file's own hash: if it was an older copy, the next visit asks again
+    if (await big.saveGames(ids, { parts: now })) have[todo[i]] = now[todo[i]];     // not saved (no room, say): the next visit asks for it again
     await onPart(ids, i + 1, todo.length);
   }
   return total;
