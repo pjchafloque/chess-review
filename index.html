@@ -6956,8 +6956,8 @@ function renderInsights() {
   for (const g of S.games) if (!g.example && g.me && g.sortKey >= since) { cnt.all++; if (g.tclass in cnt) cnt[g.tclass]++; }
   $("insFmt").innerHTML = ["all", "rapid", "blitz", "bullet", "daily"].filter(t => t === "all" || cnt[t] || INS.fmt === t)
     .map(t => '<button type="button" data-ifmt="' + t + '" aria-pressed="' + (INS.fmt === t) + '">' + (t === "all" ? "All formats" : upFirst(t)) + ' ' + fmtNum(cnt[t]) + '</button>').join("");
-  const span = d.first ? shortDate(d.first.slice(0, 4) + "." + d.first.slice(4, 6) + "." + d.first.slice(6, 8)) + " to " + shortDate(d.last.slice(0, 4) + "." + d.last.slice(4, 6) + "." + d.last.slice(6, 8)) : "";
-  $("insNote").textContent = d.n ? "Last " + INS_DAYS + " days: " + fmtNum(d.n) + " game" + (d.n === 1 ? "" : "s") + (span ? ", " + span : "") + ". You scored " + pctTxt((d.W + d.D / 2) / d.n) + " (" + fmtNum(d.W) + " wins, " + fmtNum(d.D) + " draws, " + fmtNum(d.L) + " losses)." + (d.reviewed < d.n ? " " + fmtNum(d.n - d.reviewed) + " not reviewed yet." : "") : "";
+  const day = k => shortDate(k.slice(0, 4) + "." + k.slice(4, 6) + "." + k.slice(6, 8)), span = !d.first ? "" : day(d.first) + (day(d.last) === day(d.first) ? "" : " to " + day(d.last));
+  $("insNote").textContent = d.n ? "Last " + INS_DAYS + " days: " + fmtNum(d.n) + " game" + (d.n === 1 ? "" : "s") + (span ? ", " + span : "") + ". You scored " + pctTxt((d.W + d.D / 2) / d.n) + " (" + fmtNum(d.W) + (d.W === 1 ? " win, " : " wins, ") + fmtNum(d.D) + (d.D === 1 ? " draw, " : " draws, ") + fmtNum(d.L) + (d.L === 1 ? " loss)." : " losses).") + (d.reviewed < d.n ? " " + fmtNum(d.n - d.reviewed) + " not reviewed yet." : "") : "";
   if (!d.n) {
     const none = '<p class="ilead">' + (S.games.some(g => !g.example) ? "No " + (INS.fmt === "all" ? "" : INS.fmt + " ") + "games in the last " + INS_DAYS + " days." : "Add your games on the Game review tab first.") + '</p>';
     $("insSlip").innerHTML = '<h2 id="insSlip-h">Wins you let slip</h2>' + none; $("insBlunders").innerHTML = '<h2 id="insBlunders-h">Where your blunders happen</h2>' + none;
