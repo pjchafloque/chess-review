@@ -29,6 +29,7 @@ analysis.json, one entry per game (version 2):
 import csv
 import hashlib
 import io
+import calendar
 import json
 import math
 import os
@@ -176,7 +177,9 @@ def end_key(pgn: str) -> str:
 def fetch_games(store):
     known = {g["id"] for g in store["games"]} | {same_game(g["pgn"]) for g in store["games"]} - {None}
     newest = max((g["key"] for g in store["games"]), default="")
-    from_month = newest[:6]
+    # Two days back: chess.com's months turn over hours after UTC's, so a new month's first games are in the file of
+    # the one before (a game that ended on December 1, 2026 at 05:01 UTC was in November's).
+    from_month = time.strftime("%Y%m", time.gmtime(calendar.timegm(time.strptime(newest[:8], "%Y%m%d")) - 2 * 86400)) if newest else ""
     archives = get_json(f"https://api.chess.com/pub/player/{USER}/games/archives").get("archives", [])
     added = 0
     for url in archives:

@@ -4636,7 +4636,8 @@ async function updateFromChessCom(quiet, auto) {
     // Only re-check from the newest month already here; the first run pulls everything.
     const mine = S.games.filter(g => !g.example);
     const newest = mine.reduce((m, g) => g.sortKey > m ? g.sortKey : m, "");
-    const fromKey = newest ? newest.slice(0, 6) : "";
+    // Two days back: chess.com's months turn over hours after UTC's, so a new month's first games are in the file of the one before.
+    const fromKey = newest ? new Date(Date.UTC(+newest.slice(0, 4), +newest.slice(4, 6) - 1, +newest.slice(6, 8) - 2)).toISOString().slice(0, 7).replace("-", "") : "";
     const todo = archives.filter(url => { const m = typeof url === "string" && url.startsWith("https://api.chess.com/") && url.match(/(\d{4})\/(\d{2})$/); return m && (m[1] + m[2]) >= fromKey; });
     const pgns = [];
     for (let i = 0; i < todo.length; i++) {
