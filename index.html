@@ -6788,7 +6788,7 @@ function slipOf(g) {
   const pe = ev[peakPly], fin = ev[g.nply], how = endedHow(g);
   const stillUp = fin && !fin.mated && userNum(fin, s) >= 2 && (how === "time" || how === "abandoned") ? xEvalWords(fin, me) : "";
   if (stillUp) turn = -1;
-  return (g._slip = { peak, peakPly, peakTxt: pe.mate != null ? "mate in " + Math.abs(pe.mate) : "+" + Math.min(peak, 99).toFixed(1), start, cstart, turn, stillUp, startTxt: start >= 0 && ev[start] ? xEvalWords(ev[start], me) : "" });
+  return (g._slip = { peak, peakPly, peakTxt: xEvalWords(pe, me), start, cstart, turn, stillUp, startTxt: start >= 0 && ev[start] ? xEvalWords(ev[start], me) : "" });
 }
 function startReview() {
   const g = S.sel; if (!g) return;

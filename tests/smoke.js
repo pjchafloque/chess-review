@@ -118,6 +118,8 @@ for (const device of ["iphone", "laptop"]) {
     await check(t, page, "Insights");
     await page.locator('[data-iside="b"]').click(); if (await page.locator('[data-imore="open"]').count()) await page.click('[data-imore="open"]');
     const names = await page.locator("#insOpenings .oname").allTextContents(); t.same(names.filter(n => /Defence/.test(n)), [], "one spelling of Defense, so an opening has one row");
+    // "+10.0 after …" was the bar's limit, not the score: next to it the end of the game could say +13.8.
+    t.same(await page.evaluate(() => { const { S, slipOf } = window.__lp; return S.games.map(g => [g, slipOf(g)]).filter(([g, sl]) => { const e = sl && S.analyses[g.id].evals[sl.peakPly]; return e && e.mate == null && sl.peakTxt !== "+" + (Math.abs(e.cp) / 100).toFixed(1); }).length; }), 0, "a win that slipped shows Stockfish's own score");
     await page.locator("#insTactics [data-itac]").first().click(); await page.locator("#insTactics [data-igo]").first().click();
     await until(page, () => document.body.dataset.view === "review" && +document.querySelector('#moves .mv[aria-current="true"]').dataset.ply > 0);
     await check(t, page, "a tactic's example"); await page.close();
