@@ -154,6 +154,11 @@ test("phone: Punish opened directly doesn't say there are no drills while the ga
   t.ok(!said.includes("No drills yet.") && said.includes("Loading your games…"), "what it said: " + said.join(" / ")); t.ok(await page.locator("#oNext").isEnabled(), "Next drill"); await page.close();
 });
 
+test("phone: VoiceOver gets the line under the board, not just \"Coach\"", async t => {
+  const page = await open(site, "", { device: "iphone" }); await tab(page, "game"); await page.click("#cbStart"); await page.waitForTimeout(500);
+  const title = (await page.locator("#cbTtl").textContent()).trim(); t.ok(title && await page.getByRole("button", { name: title }).count() === 1, "a button that reads " + title); await page.close();
+});
+
 test("phone: the line under the board keeps a space between two sentences", async t => {
   const page = await open(site, "#openings", { device: "iphone" }); await until(page, () => window.__op.BK.data && document.querySelector("#ocov .ovar-head"));
   const i = await page.evaluate(() => { const bk = __op.bookOf("b"); return bk.cards.find(i => bk.N[i].note && bk.N[i].u); });      // a move with an idea and a second paragraph
