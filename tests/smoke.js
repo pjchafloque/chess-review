@@ -148,6 +148,12 @@ test("phone: Play it out with no slipped wins says so", async t => {
   await tab(page, "playout"); await page.waitForTimeout(300); t.ok(/No lost or drawn games/.test(await page.locator("#insSlip").innerText()), "the card isn't blank: " + await page.locator("#insSlip").innerText()); await page.close();
 });
 
+test("laptop: Enter on a move of your own line goes to it", async t => {
+  const page = await open(site, "", {}); for (const m of ["e2e4", "e7e5"]) { await play(page, "board", m); await page.waitForTimeout(600); }
+  await page.locator("#xpanel [data-xi]").first().focus(); await page.keyboard.press("Enter"); await page.waitForTimeout(1500);
+  t.same(await page.locator("#xpanel .xm.cur").innerText(), "e4", "the move it went to"); t.ok(await page.evaluate(() => document.activeElement.matches(".xm.cur")), "the keyboard stays on it"); await page.close();
+});
+
 test("phone: Punish opened directly doesn't say there are no drills while the games load", async t => {
   const page = await open(site, "#punish", { device: "iphone", before: p => p.addInitScript(() => { window.__said = []; setInterval(() => { const a = document.querySelector("#oprompt .ask"); if (a && !__said.includes(a.textContent)) __said.push(a.textContent); }, 10); }) });
   await until(page, () => window.__op.O.pz && window.__op.O.status === "solving"); const said = await page.evaluate(() => __said);

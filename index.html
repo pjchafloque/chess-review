@@ -4312,8 +4312,11 @@ function renderExplore(liveOnly) {
   { const top = X.res && X.resFen === X.fen && X.res.lines.length ? X.res.lines[0] : null, sign = X.fen.split(" ")[1] === "w" ? 1 : -1;
     coach.set("review", { cls: fig ? (fig.arrows[0] && /best/.test(fig.arrows[0].color) ? "best" : "blunder") : cur ? cur.cls : "", glyph: fig ? "!" : cur ? CLS[cur.cls].glyph : "⌕", title: fig ? upFirst(fig.kind) + " on the board" : said ? upFirst(said) : "Your analysis from " + from,
       brief: c0.game_over() ? (c0.in_checkmate() ? "Checkmate." : "Draw.") : top ? fmtEval(lineEval(sign, top.score)) + " · " + lineSan(X.fen, top.pv.slice(0, 6)) : X.hist.length ? "Stockfish is thinking…" : "Move a piece to try your own line." }); }
+  // Stockfish's lines redraw this many times: whatever the keyboard was on in here keeps the focus.
+  const f = p.contains(document.activeElement) && document.activeElement.dataset, at = f && ["xi", "xl", "x"].find(k => f[k] != null), back = at && '[data-' + at + '="' + f[at] + '"]';
   p.innerHTML = '<div class="xhead"><div class="t">' + title + '</div><button class="btn small" type="button" data-x="back">Back to the game</button></div>' + verdict + mv + lines +
     '<div class="xbtns"><button class="btn small" type="button" data-x="prev"' + (X.idx ? "" : " disabled") + '>← Back</button><button class="btn small" type="button" data-x="next"' + (X.idx < X.hist.length ? "" : " disabled") + '>Forward →</button></div>';
+  if (back && p.querySelector(back)) p.querySelector(back).focus({ preventScroll: true });
 }
 // Retry: back to the position before one of your mistakes. Find a move that keeps (nearly) all of your chances.
 function renderRetry() {
@@ -5144,6 +5147,11 @@ const coach = {
     else if (!s.hidden && s.offsetHeight) document.documentElement.style.setProperty("--strip-h", s.offsetHeight + "px");
   }
 };
+// The moves of your line are reached with Tab; Enter or Space goes to one, as a click does.
+$("xpanel").addEventListener("keydown", e => {
+  if ((e.key !== "Enter" && e.key !== " ") || !e.target.matches("[data-xi]")) return;
+  e.preventDefault(); e.target.click();
+});
 $("coachbar").addEventListener("click", () => coach.open(!coach.isOpen()));
 $("cbStart").addEventListener("click", e => {
   const { do: what, ply } = e.currentTarget.dataset; coach.open(false);
