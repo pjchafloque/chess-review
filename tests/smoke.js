@@ -116,6 +116,8 @@ for (const device of ["iphone", "laptop"]) {
     await until(page, () => document.querySelectorAll("#insTactics .hbar").length > 3);
     for (const id of ["insSlip", "insBlunders", "insOpenings", "insTactics"]) t.ok((await page.locator("#" + id).textContent()).length > 80, id + " has something in it");
     await check(t, page, "Insights");
+    await page.locator('[data-iside="b"]').click(); if (await page.locator('[data-imore="open"]').count()) await page.click('[data-imore="open"]');
+    const names = await page.locator("#insOpenings .oname").allTextContents(); t.same(names.filter(n => /Defence/.test(n)), [], "one spelling of Defense, so an opening has one row");
     await page.locator("#insTactics [data-itac]").first().click(); await page.locator("#insTactics [data-igo]").first().click();
     await until(page, () => document.body.dataset.view === "review" && +document.querySelector('#moves .mv[aria-current="true"]').dataset.ply > 0);
     await check(t, page, "a tactic's example"); await page.close();

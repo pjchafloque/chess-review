@@ -6884,7 +6884,7 @@ if (!MINE) INS.tac = { v: 0, games: {} };     // another player's tactics are ke
 // First day Insights counts, as YYYYMMDD (games carry UTC dates).
 const insSince = () => new Date(Date.now() - INS_DAYS * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
 const BLUNDER_BUCKETS = [[1, 12], [13, 20], [21, 30], [31, 40], [41, 999]];
-const famOf = name => (name || "").split(":")[0].trim();
+const famOf = name => (name || "").split(":")[0].trim().replace(/\bDefence\b/g, "Defense");   // the book spells it both ways
 const normName = s => (s || "").toLowerCase().replace(/[^a-z]/g, "");
 function insightsCompute(fmt, since) {
   const d = { n: 0, W: 0, D: 0, L: 0, reviewed: 0, first: "", last: "", slips: [], slipL: 0, slipD: 0, ends: {}, slipTc: {},
