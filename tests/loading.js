@@ -115,6 +115,15 @@ test("a month that couldn't be saved is asked for again on the next visit", asyn
   t.same(await note(page), ALL + " games, " + ALL + " reviewed.", "all the games are back"); t.same((await peek(page)).games, ALL, "and saved"); await page.close(); await ctx.close();
 });
 
+test("a game's date is the day it was played where you are", async t => {
+  // chess.com's dates are UTC: a game started at 03:12 UTC on the 26th was played at 10:12 pm on the 25th in Lima.
+  const g = read("games.json").games, late = g.findIndex(x => +x.key.slice(8, 10) < 5 && +x.key.slice(6, 8) > 1), k = g[late].key, two = n => String(n).padStart(2, "0");
+  const row = page => page.locator("#games .game").nth(late).locator(".sub").textContent(), day = n => k.slice(0, 4) + "." + k.slice(4, 6) + "." + two(n);
+  for (const [tz, d] of [["America/Lima", +k.slice(6, 8) - 1], ["UTC", +k.slice(6, 8)]]) {
+    const page = await open(site, "", { tz }); t.ok((await row(page)).startsWith(day(d)), "in " + tz + " it says " + (await row(page)) + ", expected " + day(d)); await page.close();
+  }
+});
+
 test("speed on a phone four times slower than this computer", async t => {
   let page = await open(site, "", { device: "iphone" }); const ctx = page.context(); await page.waitForTimeout(500); await page.close();
   page = await open(site, "", { context: ctx, before: async p => {

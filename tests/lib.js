@@ -30,10 +30,10 @@ const launch = async () => browser || (browser = await pw.chromium.launch({ exec
 // iphone: 393 x 852, the whole screen, since the site runs as a Home Screen app there.
 const DEVICES = { iphone: { ...pw.devices["iPhone 15"], viewport: { width: 393, height: 852 } }, se: pw.devices["iPhone SE (3rd gen)"] || pw.devices["iPhone SE"], laptop: { viewport: { width: 1470, height: 830 } } };
 
-// opts: device, dark, storage (localStorage keys to start with), chesscom(route), github(route), context (reuse one)
+// opts: device, dark, tz (time zone), storage (localStorage keys to start with), chesscom(route), github(route), context (reuse one)
 async function open(site, hash, opts = {}) {
   const b = await launch();
-  const ctx = opts.context || await b.newContext({ ...DEVICES[opts.device || "laptop"], colorScheme: opts.dark ? "dark" : "light", reducedMotion: opts.still ? "reduce" : "no-preference", serviceWorkers: "block" });
+  const ctx = opts.context || await b.newContext({ ...DEVICES[opts.device || "laptop"], colorScheme: opts.dark ? "dark" : "light", timezoneId: opts.tz, reducedMotion: opts.still ? "reduce" : "no-preference", serviceWorkers: "block" });
   if (!opts.context) {
     await ctx.route(u => !u.href.startsWith(site.url) && !/^(data|blob):/.test(u.href), route => {
       const u = route.request().url();

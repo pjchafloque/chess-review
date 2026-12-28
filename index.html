@@ -2265,6 +2265,12 @@ function replay(g) {
 function parseGame(pgn) { // used to check pasted or downloaded games
   const g = lexGame(pgn); replay(g); if (g._moves.length !== g.tokens.length) throw new Error("bad moves"); return g;
 }
+// The day a game was played where you are. chess.com's dates are UTC, so in Lima every game after 7 pm said tomorrow.
+function localDay(day, time) {
+  const m = /^(\d{4})\.(\d\d)\.(\d\d) (\d\d):(\d\d)/.exec(day + " " + time); if (!m) return day;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])), two = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "." + two(d.getMonth() + 1) + "." + two(d.getDate());
+}
 const moverAt = (g, i) => ((g.start === "w") === (i % 2 === 0)) ? "w" : "b";
 
 function buildGame(entry) {
@@ -2284,7 +2290,7 @@ function buildGame(entry) {
   return Object.assign(g, {
     id: entry.id, example: !!entry.example, me, res, white, black, nply: g.tokens.length,
     start: h.FEN ? h.FEN.split(" ")[1] : "w",
-    whiteElo: h.WhiteElo, blackElo: h.BlackElo, date, sortKey: date.replace(/\./g, "") + time.replace(/:/g, ""),
+    whiteElo: h.WhiteElo, blackElo: h.BlackElo, date: h.UTCDate ? localDay(date, h.UTCTime || "") : date, sortKey: date.replace(/\./g, "") + time.replace(/:/g, ""),
     opening: openingName(h), tc: timeControl(h.TimeControl), tclass: timeClass(h.TimeControl), link: /^https:\/\//i.test(h.Link || "") ? h.Link : ""
   }, h.FEN ? { bookPly: 0, bookName: "", bookNames: [] } : bookInfo(g.tokens));
 }
@@ -6898,7 +6904,7 @@ function insightsCompute(fmt, since) {
   const famKeys = [...fams.keys()].sort((x, y) => y.length - x.length);
   for (const g of games) {
     d.n++; d[g.res]++;
-    if (!d.first || g.sortKey < d.first) d.first = g.sortKey; if (g.sortKey > d.last) d.last = g.sortKey;
+    const day = g.date.replace(/\./g, ""); if (!d.first || day < d.first) d.first = day; if (day > d.last) d.last = day;
     const nm = bookNameAt(g, bookPlies(g)) || "";
     let fam = famOf(nm), vn = nm.includes(":") ? nm.split(":")[1].split(",")[0].trim() : "";
     if (!fam) { const k = normName(g.opening), hit = famKeys.find(f => k.startsWith(f)); fam = hit ? fams.get(hit) : g.opening || "Other openings"; vn = ""; }
