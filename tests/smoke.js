@@ -181,6 +181,17 @@ test("phone: the red ring of a wrong move doesn't stay on the next drill", async
   t.ok(!(await page.locator("#oboard").getAttribute("class")).includes("flash-bad"), "no ring"); await page.close();
 });
 
+test("phone: Openings says when a missed move really comes back", async t => {
+  const page = await open(site, "#openings", { device: "iphone" }); await until(page, () => window.__op.BK.data && document.querySelector("#ocov .ovar-head"));
+  for (const [card, says] of [[[3.7, 5, 4, 0, 1, 0], /again tomorrow\./], [[90, 5, 90, 0, 5, 0], /again in \d+ days\./]]) {      // one right answer so far, and five
+    await page.evaluate(card => { const { bookOf, ocards } = window.__op, bk = bookOf("b"), i = bk.cards[0], now = Date.now(); card[2] = now - card[2] * 864e5; card[3] = now; ocards.set({ [bk.N[i].k]: card }); const b = document.createElement("button"); b.dataset.card = i; document.getElementById("ocov").append(b); b.click(); }, card);
+    await until(page, () => window.__op.O.status === "mine"); await page.click("#oHint"); await play(page, "oboard", await page.evaluate(() => { const { O } = window.__op; return O.arrow.from + O.arrow.to; })); await page.waitForTimeout(100);
+    const [said, days] = await page.evaluate(() => { const { O, bookOf, ocards } = window.__op, c = ocards.get()[bookOf("b").N[bookOf("b").cards[0]].k]; return [O.msg.html, Math.round((c[3] - c[2]) / 864e5)]; });
+    t.ok(says.test(said) && (days === 1 || said.includes("in " + days + " days")), said + " (" + days + " days)"); await page.click("#oNext");
+  }
+  await page.close();
+});
+
 test("phone: VoiceOver gets the line under the board, not just \"Coach\"", async t => {
   const page = await open(site, "", { device: "iphone" }); await tab(page, "game"); await page.click("#cbStart"); await page.waitForTimeout(500);
   const title = (await page.locator("#cbTtl").textContent()).trim(); t.ok(title && await page.getByRole("button", { name: title }).count() === 1, "a button that reads " + title); await page.close();

@@ -7519,17 +7519,18 @@ function acceptMove(m, c) {
   O.hist.push({ san: m.san, by: "me", ok: first }); O.fen = c.fen(); O.last = { from: m.from, to: m.to }; O.arrow = null;
   const C = ocards.get();
   let html, cls = first ? "good" : "info";
+  const back = () => { const d = Math.round((C[n.k][3] - now) / DAY); return d > 1 ? "in " + d + " days" : "tomorrow"; };
   if (it.kind === "learn") {
     if (!C[n.k]) { C[n.k] = [0, 0, 0, now, 0, 0]; ocards.set(C); bumpNew(O.side); }
     html = "It comes back from memory in a moment.";
   } else if (it.kind === "again") {
-    html = first ? "<b>" + esc(m.san) + "</b>. Got it this time." : "That’s the move. It’s due again tomorrow.";
+    html = first ? "<b>" + esc(m.san) + "</b>. Got it this time." : "That’s the move. It’s due again " + back() + ".";
   } else {
     const g = first ? 3 : 1, nc = FSRS.grade(C[n.k], g, now); C[n.k] = nc; ocards.set(C);
     SS.total++; if (first) SS.right++;
     const days = Math.round((nc[3] - now) / DAY);
     html = first ? "<b>" + esc(m.san) + "</b> is right. Next time: in " + days + " day" + (days === 1 ? "" : "s") + "."
-      : "Missed this one. It comes back once more in this session and again tomorrow.";
+      : "Missed this one. It comes back once more in this session and again " + back() + ".";
     if (!first) requeue(it.i);
   }
   O.msg = { cls, html }; O.status = "between"; O.missedNow = false; renderOpenings();
