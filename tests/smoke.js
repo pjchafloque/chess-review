@@ -359,6 +359,17 @@ test("phone: Gambits", async t => {
   t.ok(await G(({ GB }) => GB.hist.length >= 20), "the game goes on past the known moves"); await fine("a game");
   const h = await G(({ GB }) => GB.hist.length); await page.click('[data-gdo="undo"]'); await mine(); t.same(await G(({ GB }) => [GB.hist.length, GB.game.history().length]), [h - 2, h - 2], "Undo takes back both moves");
   await page.click('[data-gdo="play"]'); await mine(); await move("a6"); await mine(); t.ok(/You left the line/.test(await page.locator("#gAsk").innerText()), "it says where he left the line");
+  // Help: off to start with. Alerts show the bar and say when the other side slipped; two taps give the move; the game counts apart.
+  t.ok(!(await page.locator("#gevalbar").isVisible()), "no eval bar without help"); await page.click('[data-ghelp="1"]'); t.ok(await page.locator("#gevalbar").isVisible(), "the bar"); t.ok(!(await G(({ GB }) => GB.helped)), "the bar alone doesn't mark the game");
+  await page.click('[data-ghelp="2"]'); await page.click('[data-gdo="play"]'); await mine(); await move("h6"); await until(page, () => window.__gb.GB.alert); t.same(await page.locator("#gAsk").innerText().then(x => x.split("\n")[1]), "Can you punish Nxf7?", "the alert"); t.ok(!(await G(({ GB }) => GB.arrow)), "without the move"); await fine("an alert");
+  await page.click('[data-gdo="tip"]'); t.ok(/your king on e8/.test(await page.locator("#gAsk").innerText()), "a hint"); await page.click('[data-gdo="tip"]'); t.same(await G(({ GB }) => GB.arrow), { from: "e8", to: "f7" }, "then the move"); t.same(await page.locator('[data-gdo="tip"]').count(), 0, "no more hints");
+  await page.click('[data-gdo="undo"]'); await mine(); await move("h6"); await until(page, () => window.__gb.GB.alert); await move("a6"); await until(page, () => /Kxf7 was the move/.test(window.__gb.GB.was)); await mine(); await fine("a missed chance");
+  // Far ahead, chances hardly change any more: a queen given away is still said.
+  await G(({ GB, gLook }) => { GB.tok++; const c = new Chess("r2qk3/5ppp/8/8/8/8/5PPP/3Q2K1 w q - 0 1"); c.move("Qd7+"); Object.assign(GB, { game: c, fen: c.fen(), hist: ["Qd7+"], base: 0, status: "mine", alert: null, chk: null, was: "", off: null, last: { from: "d1", to: "d7" } }); gLook(); }); await until(page, () => window.__gb.GB.alert); t.ok(/Can you punish Qd7\+\?/.test(await page.locator("#gAsk").innerText()), "a queen given away when he's winning");
+  // Mate: counted as a game with help.
+  await G(({ GB, gLook }) => { GB.tok++; GB.game = new Chess("r3k3/8/8/8/8/8/5PPP/6K1 b - - 0 1"); Object.assign(GB, { fen: GB.game.fen(), hist: [], base: 0, status: "mine", alert: null, chk: null, was: "", off: null, last: null }); gLook(); }); await move("Ra1#"); await until(page, () => window.__gb.GB.status === "end");
+  t.same(await G(({ GB, store }) => { const p = store.get("gplay"); return [GB.over, p["alien:meet:help"], p["alien:meet"]]; }), ["won", [1, 1], null], "a win with alerts is counted apart"); t.same(await page.locator("#gevaltxt").textContent(), "0-1", "the bar at mate");
+  await page.click('[data-ghelp="0"]'); t.ok(!(await page.locator("#gevalbar").isVisible()), "off again"); await fine("help off");
   await page.click("#pbBack"); await page.click("#pbBack"); await at("gambits"); await page.click("#pbBack"); await at("practice"); await fine("back"); await page.close();
 });
 

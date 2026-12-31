@@ -1721,7 +1721,7 @@ if (!window.PC_WHO) document.documentElement.classList.add("nobody");
   <!-- Phones: Gambits, a page of the Practice tab, and one gambit (2026-12-31). -->
   <section class="gpage" id="viewGambits" hidden aria-label="Gambits"></section>
   <section class="gpage" id="viewGambit" hidden aria-label="Gambit">
-    <div class="kboard"><div class="board" id="gboard"></div></div>
+    <div class="kboard"><div class="evalbar" id="gevalbar" hidden><div class="evalfill" id="gevalfill"></div><span id="gevaltxt"></span></div><div class="board" id="gboard"></div></div>
     <div class="gseg" id="gSeg" role="group" aria-label="Your side"></div>
     <div class="kask" id="gAsk" aria-live="polite" hidden></div>
     <div id="gBody" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -1823,7 +1823,7 @@ const store = {
    saved on a device, progress is also kept in one secret gist and merged both ways.
    meta[k] = { at: last local change, ep: last reset }. A newer reset wins outright; otherwise solved
    puzzles are unioned, openings keep the copy with more lines played, and settings take the newest. */
-const SYNC_KEYS = ["oseen", "oprog", "ocov", "olearn", "oclean", "opun", "ohold", "ocards", "onew", "ogame", "oset", "tprog", "tcur", "oside", "tMistakes", "tSkip", "tShort", "tFormat", "tOrder", "tset", "tcurD", "slip", "playElo", "playClock", "lrange", "lmode", "lhist", "lruns", "bhide", "bhist", "kprog", "gprog", "gplay", "gElo"];
+const SYNC_KEYS = ["oseen", "oprog", "ocov", "olearn", "oclean", "opun", "ohold", "ocards", "onew", "ogame", "oset", "tprog", "tcur", "oside", "tMistakes", "tSkip", "tShort", "tFormat", "tOrder", "tset", "tcurD", "slip", "playElo", "playClock", "lrange", "lmode", "lhist", "lruns", "bhide", "bhist", "kprog", "gprog", "gplay", "gElo", "gHelp"];
 const SYNC_FILE = MINE ? "pchess-progress.json" : "pchess-progress-" + WHO_ID + ".json", SYNC_DESC = "PChess progress (sync)";
 const sync = {
   timer: null, busy: false, again: false, state: "off", when: 0, err: "", onPulled: null,
@@ -6839,9 +6839,10 @@ if (/[?&]debug\b/.test(location.search)) window.__kp = { K, kPool, kCounts, kAsk
      From memory  lines with moves that are due, mixed (FSRS, as in Openings)
      Play         a game that starts in the gambit. While there are games to go by, the other side plays what people
                   rated 1300-1800 play, as often as they do; after that it's Stockfish at the strength you pick.
-   Kept (synced): gprog { "gambit:side:position": FSRS card }, gplay { "gambit:side": [games, wins] }, gElo. */
-const GB = { data: null, busy: null, id: "", side: "meet", mode: "home", tok: 0, fen: "", last: null, arrow: null, hist: [], status: "", sel: null, targets: [], line: null, pass: 0, miss: 0, queue: [], at: 0, right: 0, total: 0, missed: false, ask: "", sub: "", bad: false, game: null, over: null, off: null, met: {} };
-const G_ELOS = [1350, 1500, 1800, 2000], G_SIDES = { play: "Play it", meet: "Beat it" };
+   Kept (synced): gprog { "gambit:side:position": FSRS card }, gplay { "gambit:side": [games, wins] } (":help" at the end: games with Alerts on),
+   gElo, gHelp. */
+const GB = { data: null, busy: null, id: "", side: "meet", mode: "home", tok: 0, fen: "", last: null, arrow: null, hist: [], status: "", sel: null, targets: [], line: null, pass: 0, miss: 0, queue: [], at: 0, right: 0, total: 0, missed: false, ask: "", sub: "", bad: false, game: null, over: null, off: null, met: {}, evals: new Map(), bar: null, alert: null, chk: null, was: "", helped: false };
+const G_ELOS = [1350, 1500, 1800, 2000], G_SIDES = { play: "Play it", meet: "Beat it" }, G_HELP = ["Off", "Bar", "Alerts"];
 function loadGambits() {
   if (GB.data) return Promise.resolve(GB.data);
   return GB.busy = GB.busy || (async () => {
@@ -6857,6 +6858,7 @@ const gSide = () => { const g = gCur(); return g && g.sides[GB.side]; };
 const gCard = fen => { const s = gSide(), k = hashPos(posKey(fen)); return s && s.cards.find(c => c.k === k); };
 const gId = (k, g, side) => (g || GB.id) + ":" + (side || GB.side) + ":" + k;
 const gElo = () => { const e = store.get("gElo", 1500); return G_ELOS.includes(e) ? e : 1500; };
+const gHelp = () => { const h = store.get("gHelp", 0); return G_HELP[h] ? h : 0; };
 // The cards a line goes through.
 function gCards(s, l) { return s.cards.filter(c => (l.m + " ").startsWith(c.p + " " + c.m + " ")); }
 function gCount(g, side) {
@@ -6963,13 +6965,13 @@ function gLineEnd() {
 /* A game that starts in the gambit. */
 function gNew() {
   const s = gSide(); GB.tok++; const p = s.starts[Math.floor(Math.random() * s.starts.length)];
-  Object.assign(GB, { mode: "play", status: "wait", arrow: null, sel: null, targets: [], over: null, off: null, bad: false, share: "", ask: "Your move", sub: "" });
+  Object.assign(GB, { mode: "play", status: "wait", arrow: null, sel: null, targets: [], over: null, off: null, bad: false, share: "", ask: "Your move", sub: "", bar: null, alert: null, chk: null, was: "", helped: gHelp() === 2 });
   GB.game = gStart(p); GB.base = GB.hist.length; gRender(); scrollTo(0, 0); gLater(500, gTurn);
 }
 function gTurn() {
   const s = gSide(), c = GB.game; if (gOver()) return;
-  if (c.turn() === s.me) { GB.status = "mine"; GB.ask = "Your move"; GB.sub = gNote(); return gRender(); }
-  GB.status = "wait"; const k = hashPos(posKey(c.fen())), g = gCur(), l = GB.data.people[k], n = l ? l.reduce((a, x) => a + x[1], 0) : 0;
+  if (c.turn() === s.me) { GB.status = "mine"; GB.ask = "Your move"; GB.sub = gNote(); gRender(); return gLook(); }
+  GB.status = "wait"; gLook(); const k = hashPos(posKey(c.fen())), g = gCur(), l = GB.data.people[k], n = l ? l.reduce((a, x) => a + x[1], 0) : 0;
   let san = s.me !== g.by && g.force[k];
   if (!san && n) { let r = Math.random() * n; for (const x of l) if ((r -= x[1]) < 0) { san = x[0]; break; } }
   if (san) return gLater(550, () => { GB.share = gShare(l, san); gReply(san); });
@@ -6981,18 +6983,63 @@ function gTurn() {
 function gReply(san) { GB.game.move(san, { sloppy: true }); gPlay(san); gTurn(); }
 function gMine(m) {
   const c = gCard(GB.fen); if (!GB.off && c && c.m !== m.san && !(c.ok || []).includes(m.san)) GB.off = { ply: GB.hist.length, san: m.san, want: c.m, t: c.t };
-  GB.game.move(m.san); gPlay(m.san); GB.share = ""; gRender(); gTurn();
+  const a = GB.alert, from = GB.fen; GB.was = ""; GB.alert = GB.chk = null;
+  GB.game.move(m.san); gPlay(m.san); GB.share = "";
+  if (a && a.tip < 2) GB.chk = { from, to: GB.fen, san: m.san, best: a.best, ok: m.san === a.best || !!(c && (c.ok || []).includes(m.san)) };
+  gRender(); gTurn();
 }
-const gNote = () => GB.off ? "You left the line: " + plyNum(GB.off.ply) + GB.off.want + " instead of " + GB.off.san + ". " + GB.off.t : GB.share || (gCard(GB.fen) ? "You’ve got a move for this position." : "You’re on your own from here.");
+/* Help in these games: the eval bar, or the bar and Alerts, which say when the other side's last move was a mistake
+   or a blunder (graded as in Game review) without giving away the answer. When you're winning by a lot your chances hardly
+   change any more, so there giving away 2.5 pawns or more counts as a mistake too. Always Stockfish at full strength,
+   whatever strength you're playing. The searches wait their turn in the engine's queue. */
+function gEval(fen) {
+  if (GB.evals.has(fen)) return GB.evals.get(fen);
+  const c = new Chess(fen); if (c.game_over()) { const e = c.in_checkmate() ? { num: c.turn() === "w" ? -10 : 10, mated: true } : { num: 0, cp: 0 }; GB.evals.set(fen, e); return e; }
+  GB.evals.set(fen, null);   // asked for
+  engine.analyse(fen, 16, { lane: "user", movetime: 700 }).then(r => { if (!r || !r.score) { GB.evals.delete(fen); return; } GB.evals.set(fen, toEval(fen, r)); if (GB.mode === "play" && view === "gambit") gLook(); });
+  return null;
+}
+function gLook() {
+  const h = gHelp(); if (!h || GB.mode !== "play") return;
+  const me = gSide().me, c = GB.game, mine = GB.status === "mine", pawns = (a, b) => (a.num - b.num) * (me === "w" ? 1 : -1); let before = null;
+  if (h === 2 && mine && GB.hist.length > GB.base) { const m = c.undo(), f = c.fen(); c.move(m.san); before = gEval(f); }
+  const now = gEval(GB.fen); if (now) GB.bar = now;
+  if (h === 2 && GB.chk) {
+    const k = GB.chk, a = gEval(k.from), b = gEval(k.to);
+    if (a && b) { GB.chk = null; GB.was = k.ok || (epFor(a, me) - epFor(b, me) < GRADE_GOOD && pawns(a, b) < 2) ? k.san + " punished it." : k.san + " let it go. " + k.best + " was the move."; if (mine && !GB.alert) GB.sub = GB.was; }
+  }
+  if (before && now && now.best && !(GB.alert && GB.alert.fen === GB.fen)) {
+    const gain = epFor(now, me) - epFor(before, me), l = GB.last, card = gCard(GB.fen);
+    if ((gain >= GRADE_INACC || pawns(now, before) >= 2.5) && (before.best || "").slice(0, 4) !== l.from + l.to) {
+      const san = GB.hist[GB.hist.length - 1], best = card ? card.m : uciToSan(GB.fen, now.best);
+      GB.alert = { fen: GB.fen, best, tip: 0 }; GB.ask = gain >= GRADE_MISTAKE ? "That was a blunder" : "That was a mistake"; GB.sub = "Can you punish " + san + "?";
+    }
+  }
+  gRender();
+}
+// First tap: which piece. Second: the move.
+function gTip() {
+  const a = GB.alert; if (!a || GB.status !== "mine") return; const m = new Chess(GB.fen).move(a.best);
+  if (!a.tip) { a.tip = 1; GB.sub = "Look at your " + PNAME[m.piece] + " on " + m.from + "."; }
+  else { a.tip = 2; GB.arrow = { from: m.from, to: m.to }; GB.sub = "Play " + plyNum(GB.hist.length) + a.best + "."; }
+  gRender();
+}
+function gSetHelp(h) {
+  store.set("gHelp", h); if (GB.mode !== "play") return gRender();
+  if (h === 2 && GB.status !== "end") GB.helped = true;
+  if (h < 2) { if (GB.alert) GB.arrow = null; GB.alert = GB.chk = null; GB.was = ""; if (GB.status === "mine") { GB.ask = "Your move"; GB.sub = gNote(); } }
+  gRender(); gLook();
+}
+const gNote = () => GB.was ? GB.was : GB.off ? "You left the line: " + plyNum(GB.off.ply) + GB.off.want + " instead of " + GB.off.san + ". " + GB.off.t : GB.share || (gCard(GB.fen) ? "You’ve got a move for this position." : "You’re on your own from here.");
 function gOver() {
   const c = GB.game, me = gSide().me; if (!c.game_over()) return false;
-  const won = c.in_checkmate() && c.turn() !== me, lost = c.in_checkmate() && !won, id = GB.id + ":" + GB.side, P = store.get("gplay", {}), o = P[id] || [0, 0];
+  const won = c.in_checkmate() && c.turn() !== me, lost = c.in_checkmate() && !won, id = GB.id + ":" + GB.side + (GB.helped ? ":help" : ""), P = store.get("gplay", {}), o = P[id] || [0, 0];
   P[id] = [o[0] + 1, o[1] + (won ? 1 : 0)]; store.set("gplay", P);
-  GB.status = "end"; GB.over = won ? "won" : lost ? "lost" : "draw"; GB.ask = won ? "You won" : lost ? "Checkmate, you lost" : "Draw"; GB.sub = GB.off ? gNote() : won ? "And you stayed in the line the whole way." : "The opening was right. The game went wrong later.";
-  if (won) confetti("gboard"); gRender(); return true;
+  GB.was = ""; GB.alert = GB.chk = null; GB.status = "end"; GB.over = won ? "won" : lost ? "lost" : "draw"; GB.ask = won ? "You won" : lost ? "Checkmate, you lost" : "Draw"; GB.sub = GB.off ? gNote() : won ? "And you stayed in the line the whole way." : "The opening was right. The game went wrong later.";
+  if (won) confetti("gboard"); gRender(); gLook(); return true;
 }
 function gUndo() {
-  const me = gSide().me, c = GB.game; GB.tok++;
+  const me = gSide().me, c = GB.game; GB.tok++; GB.was = ""; GB.alert = GB.chk = null; GB.arrow = null;
   do { if (GB.hist.length <= GB.base) break; c.undo(); GB.hist.pop(); } while (c.turn() !== me);
   const h = c.history({ verbose: true }), l = h[h.length - 1]; GB.fen = c.fen(); GB.last = l ? { from: l.from, to: l.to } : null; GB.over = null; GB.share = ""; GB.sel = null; GB.targets = []; if (GB.off && GB.off.ply >= GB.hist.length) GB.off = null; gTurn();
 }
@@ -7001,35 +7048,38 @@ function gRender() {
   const g = gCur(), s = gSide(); if (!g) return;
   const home = GB.mode === "home", go = $("gGo"); if (page === "gambit") $("pbSub").textContent = gWhere();
   renderBoard(GB.fen, GB.last, GB.arrow, null, { el: "gboard", flip: s.me === "b", sel: GB.sel, targets: GB.targets });
+  const help = gHelp(), bar = GB.mode === "play" && help > 0, helpRow = '<div class="plevels" role="group" aria-label="Help while you play"><span>Help</span>' + G_HELP.map((t, i) => '<button type="button" class="pchip" data-ghelp="' + i + '" aria-pressed="' + (i === help) + '">' + t + "</button>").join("") + "</div>";
+  $("gevalbar").hidden = !bar; if (bar) paintEvalBar("g", GB.bar, s.me === "b");
   $("gSeg").hidden = !home; $("gAsk").hidden = home; go.hidden = !home && GB.status !== "end";
   if (home) {
     $("gSeg").innerHTML = ["meet", "play"].map(k => '<button type="button" data-gs="' + k + '" aria-pressed="' + (k === GB.side) + '">' + (k === "meet" && g.id === "queens" ? "Answer it" : G_SIDES[k]) + "<span>You’re " + sideName(g.sides[k].me) + "</span></button>").join("");
-    const n = gCount(g, GB.side), known = n.known.filter(Boolean).length, next = n.known.indexOf(false), pl = store.get("gplay", {})[g.id + ":" + GB.side], met = S.full ? gMetText(gMet(g, GB.side)) : "";
+    const n = gCount(g, GB.side), known = n.known.filter(Boolean).length, next = n.known.indexOf(false), pl = store.get("gplay", {})[g.id + ":" + GB.side], ph = store.get("gplay", {})[g.id + ":" + GB.side + ":help"], met = S.full ? gMetText(gMet(g, GB.side)) : "";
     const row = (i, done, t, sub, d) => '<button type="button" class="grow" data-gdo="' + d + '"><span class="gn' + (done ? " done" : "") + '">' + (done ? SVG.check : i) + '</span><span class="gt">' + t + "<small>" + sub + "</small></span></button>";
     $("gBody").innerHTML = '<div class="panel kcard"><p>' + esc(s.plan) + "</p>" + (met ? '<p class="kmeta">' + met + ".</p>" : "") + "</div>" +
-      '<div class="panel grows">' + row(1, next < 0, "Learn the lines", known + " of " + n.lines + " learned", "learn") + row(2, known && !n.due, "From memory", n.due ? n.due + " move" + (n.due === 1 ? "" : "s") + " due" : known ? "Nothing due. Mix the lines you know" : "After your first line", "drill") + row(3, pl && pl[1], "Play Stockfish from here", (pl ? pl[1] + " won of " + pl[0] : "It plays the replies people really play"), "play") + "</div>" +
-      '<div class="plevels" role="group" aria-label="Stockfish strength"><span>Stockfish</span>' + G_ELOS.map(e => '<button type="button" class="pchip" data-gelo="' + e + '" aria-pressed="' + (e === gElo()) + '">' + e + "</button>").join("") + "</div>" +
+      '<div class="panel grows">' + row(1, next < 0, "Learn the lines", known + " of " + n.lines + " learned", "learn") + row(2, known && !n.due, "From memory", n.due ? n.due + " move" + (n.due === 1 ? "" : "s") + " due" : known ? "Nothing due. Mix the lines you know" : "After your first line", "drill") + row(3, pl && pl[1], "Play Stockfish from here", (pl || ph ? [pl && pl[1] + " won of " + pl[0], ph && ph[1] + " of " + ph[0] + " with alerts"].filter(Boolean).join(", ") : "It plays the replies people really play"), "play") + "</div>" +
+      '<div class="plevels" role="group" aria-label="Stockfish strength"><span>Stockfish</span>' + G_ELOS.map(e => '<button type="button" class="pchip" data-gelo="' + e + '" aria-pressed="' + (e === gElo()) + '">' + e + "</button>").join("") + "</div>" + helpRow +
       '<div class="gh">What can happen</div><div class="panel grows">' + s.lines.map((l, i) => '<button type="button" class="grow" data-gl="' + i + '"><span class="gn' + (n.known[i] ? " done" : "") + '">' + (n.known[i] ? SVG.check : i + 1) + '</span><span class="gt">' + esc(l.t) + "</span></button>").join("") + "</div>";
     go.dataset.do = n.due ? "drill" : next >= 0 ? "learn" : "play"; go.textContent = n.due ? "Practice from memory" : next >= 0 ? (known ? "Learn the next line" : "Learn the first line") : "Play Stockfish"; return;
   }
   $("gAsk").innerHTML = "<b>" + esc(GB.ask) + "</b>" + (GB.sub ? "<span>" + esc(GB.sub) + "</span>" : "");
   const end = GB.status === "end", play = GB.mode === "play", acts = [];
+  if (play && GB.alert && GB.alert.tip < 2 && GB.status === "mine") acts.push(["tip", GB.alert.tip ? "Show the move" : "Hint"]);
   if (play && GB.hist.length > GB.base + (GB.fen.split(" ")[1] === s.me ? 1 : 0)) acts.push(["undo", "Undo"]);
   if (play && !end && GB.hist.length > GB.base) acts.push(["play", "New game"]);
   if (!play && GB.status === "mine" && !GB.arrow) acts.push(["show", "Show the move"]);
   if (!play && end) acts.push(["play", "Play this against Stockfish"]);
-  $("gBody").innerHTML = (acts.length ? '<div class="gacts">' + acts.map(([d, t]) => '<button type="button" class="btn small" data-gdo="' + d + '">' + t + "</button>").join("") + "</div>" : "") + '<div class="gmoves">' + GB.hist.map((m, i) => (i % 2 ? "" : i / 2 + 1 + ".") + (i === GB.hist.length - 1 ? "<b>" + esc(m) + "</b>" : esc(m))).join(" ") + "</div>";
+  $("gBody").innerHTML = (acts.length ? '<div class="gacts">' + acts.map(([d, t]) => '<button type="button" class="btn small" data-gdo="' + d + '">' + t + "</button>").join("") + "</div>" : "") + (play ? helpRow : "") + '<div class="gmoves">' + GB.hist.map((m, i) => (i % 2 ? "" : i / 2 + 1 + ".") + (i === GB.hist.length - 1 ? "<b>" + esc(m) + "</b>" : esc(m))).join(" ") + "</div>";
   if (end) { const n = gCount(g, GB.side), next = n.known.indexOf(false); go.dataset.do = play ? "play" : GB.mode === "learn" && next >= 0 ? "learn" : "home"; go.textContent = play ? "Play again" : GB.mode === "learn" && next >= 0 ? "Next line" : "Done"; }
 }
 function gDo(d) {
   if (d === "learn") { const n = gCount(gCur(), GB.side).known.indexOf(false); gLearn(n < 0 ? 0 : n); }
-  else if (d === "drill") gDrill(); else if (d === "play") gNew(); else if (d === "undo") gUndo(); else if (d === "home") gHome();
+  else if (d === "drill") gDrill(); else if (d === "play") gNew(); else if (d === "undo") gUndo(); else if (d === "tip") gTip(); else if (d === "home") gHome();
   else if (d === "show" && GB.status === "mine") { const c = gCard(GB.fen), m = new Chess(GB.fen).move(c.m); if (!GB.missed) { GB.missed = true; GB.miss++; } GB.arrow = { from: m.from, to: m.to }; GB.ask = "Play " + plyNum(GB.hist.length) + c.m; GB.sub = c.t; gRender(); }
 }
 $("gGo").onclick = e => gDo(e.currentTarget.dataset.do);
 $("viewGambit").addEventListener("click", e => {
-  const b = e.target.closest("[data-gs], [data-gdo], [data-gl], [data-gelo]"); if (!b) return; const d = b.dataset;
-  if (d.gs) { GB.side = d.gs; gRender(); } else if (d.gdo) gDo(d.gdo); else if (d.gl) gLearn(+d.gl); else { store.set("gElo", +d.gelo); gRender(); }
+  const b = e.target.closest("[data-gs], [data-gdo], [data-gl], [data-gelo], [data-ghelp]"); if (!b) return; const d = b.dataset;
+  if (d.gs) { GB.side = d.gs; gRender(); } else if (d.gdo) gDo(d.gdo); else if (d.gl) gLearn(+d.gl); else if (d.ghelp) gSetHelp(+d.ghelp); else { store.set("gElo", +d.gelo); gRender(); }
 });
 BOARD_API.gboard = {
   can() { return GB.mode !== "home" && GB.status === "mine"; }, fen() { return GB.fen; }, sel() { return GB.sel; }, targets() { return GB.targets; },
@@ -7037,7 +7087,7 @@ BOARD_API.gboard = {
   clear() { GB.sel = null; GB.targets = []; gRender(); }, move(from, to, promo) { gTry(from, to, promo); }
 };
 wireBoard("gboard");
-if (/[?&]debug\b/.test(location.search)) window.__gb = { GB, gCur, gSide, gCount, gMet, gCard, store, S };   // for tests
+if (/[?&]debug\b/.test(location.search)) window.__gb = { GB, gLook, gCur, gSide, gCount, gMet, gCard, store, S };   // for tests
 
 /* ---------- the game summary (what a game opens on) ----------
    Opening a game shows its summary first, like chess.com's Game Review: the result, both accuracies, where
