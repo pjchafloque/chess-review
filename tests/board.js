@@ -95,7 +95,7 @@ for (const device of ["laptop", "iphone"]) test(device + ": premoves in Play it 
   // Our own positions, and a Stockfish that answers with the move we give it, when we say so.
   const setup = (fen, left = 5000) => page.evaluate(([fen, left]) => {
     const { X } = window.__lp, P = X.play, el = document.getElementById("board"); X.token++;
-    window.__rx.engine.analyse = () => new Promise(r => { window.reply = u => r({ best: u }); });
+    window.__rx.engine.analyse = (f, d, o) => new Promise(r => { if (!o || o.lane !== "bg") window.reply = u => r({ best: u }); });   // not a review in the background
     Object.assign(X, { start: fen, fen, hist: [], idx: 0 }); Object.assign(P, { side: fen.split(" ")[1], over: null, thinking: false, pre: [], saved: true, clk: { from: 5, left, inc: 0, run: 0 } }); window.__rx.BOARD_API.board.clear();
   }, [fen, left]);
   const reply = async u => { await page.waitForTimeout(450); await page.evaluate(u => window.reply(u), u); await page.waitForTimeout(60); };
