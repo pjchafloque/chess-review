@@ -244,6 +244,11 @@ test("phone: Blind tactics", async t => {
   await play(page, "tboard", bad); t.same(await L(L => L.tries), 1, "a wrong move counts"); await until(page, () => window.__lp.L.status === "solving"); t.same(await shown(), before, "the board stays behind after a wrong move");
   await solve(); t.same(await L(L => L.status), "solved", "the solution solves it"); await until(page, () => window.__lp.L.bi == null); await page.waitForTimeout(400);
   t.ok(await L(L => document.querySelectorAll("#tboard > .sq .pc:not(.fading)").length === L.fen.split(" ")[0].replace(/[\d/]/g, "").length), "then the board shows the final position"); await fine("solved");
+  // A tap on a piece that isn't where the board shows it: it says whether it moved or was taken.
+  for (const [all, says] of [["g3e4 d5e4 e1g1", /isn’t on <b>g3<\/b> anymore. It was taken/], ["g3f5 d5d4 e1g1", /Tap the square where the piece is now/]]) {
+    await page.evaluate(all => window.__lp.lStart({ id: "tap", fen0: "4k3/8/8/3p4/8/4P1N1/8/4K2R w K - 0 1", all: all.split(" "), at: 2, r: 1500, themes: [] }), all);
+    await page.waitForTimeout(300); await page.click('#tboard > [data-sq="g3"]'); t.ok(says.test(await L(L => L.msg && L.msg.html)), "a tap on g3 after " + all);
+  }
   // a puzzle of two moves or more: the board doesn't move in between
   await page.evaluate(() => { const { L, lStart } = window.__lp; lStart(L.pool.find(p => p.all.length - p.at >= 3)); }); await page.waitForTimeout(300);
   const long = await shown(); await play(page, "tboard", await L(L => L.p.moves[1])); await until(page, () => window.__lp.L.status === "solving"); t.same([await L(L => L.step), await shown()], [3, long], "a longer puzzle goes on with the board where it was");

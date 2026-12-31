@@ -6627,7 +6627,15 @@ function bTapped(sq, pc) {
   if (L.msg && L.msg.moved) L.msg = null;
   if (pc && pc.color === L.p.me) return;
   const was = new Chess(bFen(L.bi)).get(sq);
-  if (was && was.color === L.p.me) L.msg = { kind: "info", moved: true, html: "Your " + PNAME[was.type] + " isn’t on <b>" + sq + "</b> anymore. Tap the square where the piece is now." };
+  if (!was || was.color !== L.p.me) return;
+  let at = sq;   // where it is now, or "" once it's taken
+  for (const m of L.p.line.slice(L.bi, bReal())) {
+    const own = m.w === (L.p.me === "w");
+    if (own && m.from === at) at = m.to;
+    else if (own && /^O-O/.test(m.san) && at === (/^O-O-O/.test(m.san) ? "a" : "h") + m.to[1]) at = (/^O-O-O/.test(m.san) ? "d" : "f") + m.to[1];
+    else if (!own) { const x = new Chess(m.fen).get(at); if (!x || x.color !== L.p.me) { at = ""; break; } }
+  }
+  L.msg = { kind: "info", moved: true, html: "Your " + PNAME[was.type] + " isn’t on <b>" + sq + "</b> anymore. " + (at ? "Tap the square where the piece is now." : "It was taken.") };
 }
 function bSetHide(n) {
   if (n === BT.hide) return;
