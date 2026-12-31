@@ -166,6 +166,14 @@ test("phone: Punish opened directly doesn't say there are no drills while the ga
   t.ok(!said.includes("No drills yet.") && said.includes("Loading your games…"), "what it said: " + said.join(" / ")); t.ok(await page.locator("#oNext").isEnabled(), "Next drill"); await page.close();
 });
 
+test("phone: Punish, Show solution right after a wrong move", async t => {
+  const page = await open(site, "#punish", { device: "iphone" }), O = f => page.evaluate("(" + f + ")(window.__op.O)"); await until(page, () => window.__op.O.status === "solving");
+  const slip = () => page.evaluate(() => { const { O } = window.__op, x = O.pz.games.find(x => !x.kept), m = new Chess(O.fen).move(x.played, { sloppy: true }); return m.from + m.to; });
+  const best = await O(O => O.pline[0]), after = await page.evaluate(() => { const { O } = window.__op, c = new Chess(O.fen); for (const u of O.pline) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); return c.fen(); });
+  await play(page, "oboard", await slip()); t.same(await O(O => O.status), "wrong", "the wrong move is on the board"); await page.click("#oShow"); await until(page, () => window.__op.O.status === "done"); await page.waitForTimeout(1000);
+  t.same(await O(O => [O.status, O.fen]), ["done", after], "the solution (" + best + ") is played and stays"); t.same(page.errors, [], "page errors"); await page.close();
+});
+
 test("phone: VoiceOver gets the line under the board, not just \"Coach\"", async t => {
   const page = await open(site, "", { device: "iphone" }); await tab(page, "game"); await page.click("#cbStart"); await page.waitForTimeout(500);
   const title = (await page.locator("#cbTtl").textContent()).trim(); t.ok(title && await page.getByRole("button", { name: title }).count() === 1, "a button that reads " + title); await page.close();

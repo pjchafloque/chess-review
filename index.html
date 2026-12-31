@@ -8075,7 +8075,7 @@ async function punishTry(from, to, promo) {
   const uci = m.from + m.to + (m.promotion || ""), startFen = O.fen, t = O.token;
   const show = () => { O.fen = c.fen(); O.last = { from: m.from, to: m.to }; };
   const reject = html => {
-    O.ptries++; show(); O.status = "wrong"; renderOpenings(); $("oboard").classList.add("flash-bad");
+    O.ptries++; show(); O.pback = startFen; O.status = "wrong"; renderOpenings(); $("oboard").classList.add("flash-bad");
     setTimeout(() => { if (t !== O.token) return; $("oboard").classList.remove("flash-bad"); O.fen = startFen; O.last = O.plast || { from: d.prev.from, to: d.prev.to }; O.status = "solving"; O.msg = { cls: "bad", html: html + " Try again." }; renderOpenings(); }, 650);
   };
   if (uci === O.pline[O.pstep] || c.in_checkmate()) {
@@ -8105,6 +8105,7 @@ async function punishTry(from, to, promo) {
 }
 function punishShow() {
   const d = O.pz; if (!d || !(O.status === "solving" || O.status === "wrong")) return;
+  if (O.status === "wrong") { O.token++; O.fen = O.pback; $("oboard").classList.remove("flash-bad"); }   // the wrong move is still on the board: take it back now
   O.revealed = true; if (opun.get()[d.id] !== "solved") opun.set(d.id, "missed");
   O.status = "replying"; O.phint = null; const t = O.token; const c = new Chess(O.fen);
   const stepOn = () => {
