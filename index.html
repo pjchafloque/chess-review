@@ -3739,7 +3739,7 @@ function renderAnalysis() {
   const r = ply > 0 ? gradeAt(g, ev, ply - 1) : null;
   const arrows = [];
   if (last && r && !["best", "book", "forced", "brilliant", "great"].includes(r.cls) && ev[ply - 1] && ev[ply - 1].best) {
-    const b = ev[ply - 1].best; arrows.push({ from: b.slice(0, 2), to: b.slice(2, 4), color: "var(--c-best)" });
+    const b = bestAt(g, ply - 1); arrows.push({ from: b.slice(0, 2), to: b.slice(2, 4), color: "var(--c-best)" });
   }
   renderBoard(fen, last, arrows, last && r ? { sq: last.to, cls: r.cls } : null, { sel: B.sel, targets: B.targets });
   $("evalbar").classList.remove("off");
@@ -3785,7 +3785,7 @@ const EXPLAINED = ["inacc", "mistake", "blunder", "miss", "great", "brilliant"];
 // { html, brief, figs }: plain sentences for the quiet grades, the explanation engine for the rest.
 function coachSay(g, ev, i, r) {
   const a = ev[i], fen = g.fens[i];
-  const bestSan = a && a.best ? uciToSan(fen, a.best) : "", best = bestSan ? '<b>' + esc(bestSan) + '</b>' : "";
+  const bestSan = a && a.best ? uciToSan(fen, bestAt(g, i)) : "", best = bestSan ? '<b>' + esc(bestSan) + '</b>' : "";
   const plain = (html, brief) => ({ html, brief: brief || html.replace(/<[^>]+>/g, "") });
   switch (r.cls) {
     case "book": return i + 1 === bookPlies(g) ? plain("The last book move: from here on, the game leaves known opening theory.", "Last book move" + (bookNameAt(g, i + 1) ? " · " + bookNameAt(g, i + 1) : "")) : plain("", "");
@@ -3818,7 +3818,14 @@ function coachActs(g, ev, i, r) {
 }
 // The explanation for move i (see "move explanations"), worked out once per game, move and grade. The
 // lines come from the website's review when it has them, otherwise from Stockfish in this browser.
-function pvFor(g, i, kind) { const a = S.analyses[g.id]; const src = a && (kind === "ref" ? a.ref : a.pv); return src && src[i] && src[i].length ? src[i] : null; }
+function pvFor(g, i, kind) {
+  const a = S.analyses[g.id], src = a && (kind === "ref" ? a.ref : a.pv), l = src && src[i] && src[i].length ? src[i] : null, e = l && kind === "best" && a.evals && a.evals[i];
+  if (e && e.best && l[0] !== e.best) { const m = g.moves[i]; if (m && l[0] === m.from + m.to + (m.promotion || "")) return [e.best]; }   // never the move that was played
+  return l;
+}
+// The better move for move i. The website searches that line deeper than the scores, and 1 time in 10 it starts with
+// another move that's as good. The coach explains the line, so the arrow, Retry and Blunder check name its move too.
+function bestAt(g, i) { const pv = pvFor(g, i, "best"), a = (evalsFor(g) || [])[i]; return pv ? pv[0] : a ? a.best : null; }
 async function lineFor(g, i, kind) {
   const pv = pvFor(g, i, kind); if (pv) return pv;
   const fen = kind === "ref" ? g.fens[i + 1] : g.fens[i];
@@ -4157,7 +4164,7 @@ function xEnter(mode, ply) {
   Object.assign(X, { on: true, mode, ply, fig: null, start: g.fens[ply], hist: [], idx: 0, fen: g.fens[ply], res: null, resFen: "", token: X.token + 1,
     retry: mode === "retry" ? { i: ply, tries: 0, done: false, shown: false, checking: false, msg: null, hint: null, arrow: null } : null,
     play: mode === "play" ? { side: g.me || g.fens[ply].split(" ")[1], elo: store.get("playElo", 2000), clk: playClk(g, ply), over: null, thinking: false, saved: false, pre: [] } : null });
-  { const e0 = (evalsFor(g) || [])[ply], a = S.analyses[g.id]; if (e0) xPut(g.fens[ply], Object.assign({}, e0, { depth: (a && a.depth) || BROWSER_DEPTH, own: true })); }
+  { const e0 = (evalsFor(g) || [])[ply], a = S.analyses[g.id]; if (e0) xPut(g.fens[ply], Object.assign({}, e0, { best: bestAt(g, ply), depth: (a && a.depth) || BROWSER_DEPTH, own: true })); }
   if (mode === "explore") xAnalyse();
   renderAnalysis(); renderMovesCurrent();
   if (mode === "play") playReply();   // Stockfish starts if it's its move
@@ -4337,11 +4344,12 @@ function renderRetry() {
 async function retryMove(m) {
   const g = S.sel, r = X.retry, i = r.i, ev = evalsFor(g) || [], a = ev[i], side = moverAt(g, i), tok = X.token;
   const uci = m.from + m.to + (m.promotion || ""), played = g.moves[i], playedUci = played.from + played.to + (played.promotion || "");
-  const startFen = g.fens[i], bestSan = uciToSan(startFen, a.best), epB = epFor(a, side);
+  const startFen = g.fens[i], best = bestAt(g, i), bestSan = uciToSan(startFen, best), epB = epFor(a, side);
   r.tries++; r.hint = null;
   const verdict = async () => {
-    if (uci === a.best || new Chess(X.fen).in_checkmate()) return { ok: true, html: "<b>" + esc(m.san) + "</b> is " + (uci === a.best ? "Stockfish's top move." : "checkmate.") };
+    if (uci === best || new Chess(X.fen).in_checkmate()) return { ok: true, html: "<b>" + esc(m.san) + "</b> is " + (uci === best ? "Stockfish's top move." : "checkmate.") };
     if (uci === playedUci) return { ok: false, html: "<b>" + esc(m.san) + "</b> is the move you played in the game." };
+    if (uci === a.best) return { ok: true, html: "<b>" + esc(m.san) + "</b> works too (" + fmtEval(a) + "). Stockfish's first choice was <b>" + esc(bestSan) + "</b>." };
     if (a.alt && uci === a.alt.best && epB - epFor(a.alt, side) < GRADE_GOOD) return { ok: true, html: "<b>" + esc(m.san) + "</b> works too (" + fmtEval(a.alt) + "). Stockfish's first choice was <b>" + esc(bestSan) + "</b> (" + fmtEval(a) + ")." };
     if (!engine.ready) return { ok: false, html: "<b>" + esc(m.san) + "</b> isn't the move Stockfish found." };
     r.checking = true; r.msg = { kind: "info", html: "Checking <b>" + esc(m.san) + "</b> with Stockfish…" }; renderRetry();
@@ -4365,7 +4373,7 @@ async function retryMove(m) {
 function retryAnswer() {
   const g = S.sel, r = X.retry, i = r.i, ev = evalsFor(g) || [], a = ev[i]; if (!a || !a.best) return;
   r.done = true; r.shown = true; r.hint = null; X.hist = []; X.idx = 0; X.fen = X.start;
-  r.msg = { kind: "info", html: "The answer: <b>" + esc(uciToSan(X.start, a.best)) + "</b> (" + fmtEval(a) + ")." };
+  r.msg = { kind: "info", html: "The answer: <b>" + esc(uciToSan(X.start, bestAt(g, i))) + "</b> (" + fmtEval(a) + ")." };
   const tok = X.token, pv = pvFor(g, i, "best");
   const play = line => {
     const show = (line && line.length ? line : [a.best]).slice(0, 7);
@@ -4987,7 +4995,7 @@ $("insight").addEventListener("click", e => {
   else if (act === "explore") { const keep = { hist: X.hist, idx: X.idx, fen: X.fen }; X.mode = "explore"; X.retry = null; Object.assign(X, keep); xAnalyse(); renderAnalysis(); }
   else if (act === "hint" && X.retry && !X.retry.done) {
     const a = (evalsFor(g) || [])[X.retry.i]; if (!a || !a.best) return;
-    X.retry.hint = a.best.slice(0, 2); const pc = new Chess(X.start).get(X.retry.hint);
+    X.retry.hint = bestAt(g, X.retry.i).slice(0, 2); const pc = new Chess(X.start).get(X.retry.hint);
     X.retry.msg = { kind: "info", html: "Hint: it's a move with your " + (pc ? PNAME[pc.type] : "piece") + " on <b>" + X.retry.hint + "</b>." };
     X.hist = []; X.idx = 0; X.fen = X.start; renderAnalysis();
   }
@@ -6690,7 +6698,7 @@ function kCounts() {
 }
 // The question: the two moves, in a random order. null when there's nothing to choose between.
 function kAsk(p) {
-  const { g, i } = p, m = g.moves[i], best = S.analyses[g.id].evals[i].best, slip = m && m.from + m.to + (m.promotion || "");
+  const { g, i } = p, m = g.moves[i], best = bestAt(g, i), slip = m && m.from + m.to + (m.promotion || "");
   if (!m || slip.slice(0, 4) === best.slice(0, 4)) return null;
   const safe = { k: "safe", uci: best, san: uciToSan(g.fens[i], best) }, bad = { k: "slip", uci: slip, san: m.san };
   return { p, fen: g.fens[i], last: i ? { from: g.moves[i - 1].from, to: g.moves[i - 1].to } : null, moves: Math.random() < .5 ? [safe, bad] : [bad, safe] };
@@ -6710,13 +6718,14 @@ function kOpen() {
   if (!S.full || !INS.tac) { kRender(); loadTactics().then(() => { if (view === "blunders" && S.full) kOpen(); }); return; }
   if (!K.list.length || K.at >= K.list.length) kStart(); else kRender();
 }
+const kWhy = ({ g, i }) => { const ev = S.analyses[g.id].evals; return explainMove(g, i, gradeAt(g, ev, i), ev, pvFor(g, i, "ref"), pvFor(g, i, "best")); };
 function kPick(k) {
   const q = K.q; if (!q || K.pick) return;
-  const { g, i, id } = q.p, ev = S.analyses[g.id].evals, done = store.get("kprog", {}), was = done[id] ? done[id][0] : 0, now = Date.now();
+  const { id } = q.p, done = store.get("kprog", {}), was = done[id] ? done[id][0] : 0, now = Date.now();
   const state = k === "slip" ? 1 : was === 1 ? 2 : 0;
   done[id] = [state, state ? now + K_AGAIN[state] * DAY : 0, now]; store.set("kprog", done);
   K.pick = k; K.state = state; if (k === "safe") K.right++;
-  try { K.x = explainMove(g, i, gradeAt(g, ev, i), ev, pvFor(g, i, "ref"), pvFor(g, i, "best")); } catch (e) { K.x = null; }
+  try { K.x = kWhy(q.p); } catch (e) { K.x = null; }
   sound.play(q.moves.find(m => m.k === k).san); kRender();
   const el = $("kboard"), cls = k === "safe" ? "flash-good" : "flash-bad"; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 700);
 }
@@ -6770,7 +6779,7 @@ $("viewBlunders").addEventListener("click", e => {
   kRender();
 });
 $("kGo").onclick = () => { if (!K.q) return kStart(); K.at++; kShow(); };
-if (/[?&]debug\b/.test(location.search)) window.__kp = { K, kPool, kCounts, store, S, get INS() { return INS; } };   // for tests
+if (/[?&]debug\b/.test(location.search)) window.__kp = { K, kPool, kCounts, kAsk, kWhy, store, S, get INS() { return INS; } };   // for tests
 
 /* ---------- the game summary (what a game opens on) ----------
    Opening a game shows its summary first, like chess.com's Game Review: the result, both accuracies, where

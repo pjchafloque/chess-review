@@ -178,6 +178,24 @@ test("phone: the line under the board keeps a space between two sentences", asyn
   const said = await page.locator("#coachbar").textContent(); t.ok(/\. You usually play/.test(said), said); await page.close();
 });
 
+// The website's deeper line can start with another move than its scores do. The arrow, the coach, Best line, Retry and
+// Blunder check have to name the same one.
+test("the better move is the same one everywhere", async t => {
+  const page = await open(site, "", { device: "laptop" });
+  const q = await page.evaluate(() => { const { S } = window.__rx; for (const g of S.games) { const a = S.analyses[g.id]; if (g.example || !g.me || !a || !a.pv) continue;
+    for (const i of Object.keys(a.pv).map(Number)) { const pv = a.pv[i], e = a.evals[i], m = g.moves[i], u = m.from + m.to + (m.promotion || ""); if (pv && pv[0] && e && e.best && pv[0] !== e.best && pv[0] !== u && !pv[0][4] && Math.abs(e.num) < 5) return { id: g.id, i, line: pv[0], best: e.best, san: new Chess(g.fens[i]).move({ from: pv[0].slice(0, 2), to: pv[0].slice(2, 4) }).san }; } } return null; });
+  if (!t.ok(q, "a game where the two differ")) return page.close();
+  await page.evaluate(q => { const { S, go } = window.__rx; document.querySelector('#games .game[data-id="' + q.id + '"]').click(); go(q.i + 1); }, q);
+  await until(page, () => document.querySelector("#insight .say") && !document.querySelector("#insight .wait"));
+  t.ok((await page.locator("#insight .say").textContent()).includes(q.san), "the coach names " + q.san);
+  t.same(await page.evaluate(() => { const l = document.querySelector("#board .arrows line"), b = document.getElementById("board"), n = v => Math.floor(+l.getAttribute(v) / (l.ownerSVGElement.viewBox.baseVal.width / 8)), flip = b.querySelector(".sq").dataset.sq === "h1", x = n("x1"), y = n("y1"); return "abcdefgh"[flip ? 7 - x : x] + (flip ? y + 1 : 8 - y); }), q.line.slice(0, 2), "the arrow starts where that move does");
+  await page.click('#insight [data-act="line"]'); await until(page, () => window.__rx.X.hist.length); t.same(await page.evaluate(() => window.__rx.X.hist[0].san), q.san, "Best line starts with it");
+  await page.evaluate(q => window.__rx.go(q.i + 1), q); await page.click('#insight [data-act="retry"]'); await page.click('[data-act="hint"]');
+  t.ok((await page.evaluate(() => window.__rx.X.retry.hint)) === q.line.slice(0, 2), "Retry's hint is that piece");
+  await page.click('[data-act="answer"]'); t.ok((await page.evaluate(() => window.__rx.X.retry.msg.html)).startsWith("The answer: <b>" + q.san + "</b>"), "Retry's answer is that move");
+  await until(page, () => window.__rx.X.hist.length); t.same(await page.evaluate(() => window.__rx.X.hist[0].san), q.san, "and it plays it"); t.same(page.errors, [], "page errors"); await page.close();
+});
+
 test("Puzzles in a narrower window: nothing is wider than the page", async t => {
   const page = await open(site, "#puzzles", { device: "laptop" }); await until(page, () => window.__lp.L.pool);
   for (const w of [700, 768, 899, 900, 1024, 1120, 1122, 1280]) {
@@ -249,6 +267,8 @@ test("phone: Blunder check", async t => {
   // Every question it could ask from his newest games: two legal moves, and his own is the bad one.
   t.same(await page.evaluate(() => { const out = [], { kPool, S } = window.__kp; for (const p of kPool().slice(0, 300)) { const e = S.analyses[p.g.id].evals, m = p.g.moves[p.i], s = p.g.me === "w" ? 1 : -1, c = new Chess(p.g.fens[p.i]), b = e[p.i].best;
     if (m.color !== p.g.me || s * (e[p.i].num - e[p.i + 1].num) <= 0 || !c.move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] })) out.push(p.id); } return out; }), [], "his move is worse and the safe one is legal");
+  // The coach explains the move that's offered as the safe one, not another good one.
+  t.same(await page.evaluate(() => { const { K, kAsk, kPool, kWhy } = window.__kp, out = []; for (const p of kPool()) { const q = kAsk(p); if (!q) continue; const x = kWhy(p); if (!x.html.includes(q.moves.find(m => m.k === "safe").san)) out.push(p.id); } return out.slice(0, 5); }), [], "the explanation names the safe move");
   t.same(await K(K => [K.list.length, new Set(K.list.map(q => q.p.g.id)).size]), [10, 10], "10 questions from 10 games"); t.same(await page.evaluate(() => document.getElementById("kboard").offsetWidth), 393, "the board is as wide as the screen");
   t.ok(await K(K => { const g = K.q.p.g; return new Chess(K.q.fen).turn() === g.me && document.querySelector("#kboard .sq").dataset.sq === (g.me === "w" ? "a8" : "h1"); }), "his side is at the bottom");
   await pick("slip"); const first = await K(K => K.q.p.id), r = (await prog())[first]; t.ok(r[0] === 1 && Math.abs(r[1] - r[2] - 3 * 864e5) < 1000, "a miss comes back in 3 days");
