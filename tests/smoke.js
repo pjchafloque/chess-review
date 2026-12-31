@@ -232,6 +232,8 @@ test("phone: Blind tactics", async t => {
   t.ok(/^Rated \d+–\d+ · 2 moves hidden$/.test(await page.locator("#prBlind").textContent()), "the card says the rating and how much is hidden");
   await page.click('.prow[href="#blind"]'); await at("blind"); await until(page, () => window.__lp.L.pool); await fine("before Start");
   t.ok(await page.evaluate(() => { const { L, BT, S } = window.__lp, me = g => +(g.me === "w" ? g.whiteElo : g.blackElo), g = S.games.filter(g => g.me && g.tclass === "rapid").sort((a, b) => a.sortKey < b.sortKey ? 1 : -1)[0]; return Math.abs(BT.rate - me(g)) <= 5 && L.pool.length > 500; }), "the level follows his newest rapid rating, with plenty of puzzles");
+  // Only the newest games are in yet and none is rapid: the rating stays, it doesn't drop to his blitz one.
+  t.same(await page.evaluate(() => { const { S, BT, L, bRange } = window.__lp, was = BT.rate, all = S.games; S.games = all.filter(g => g.tclass !== "rapid").slice(0, 120); S.full = false; bRange(); const now = BT.rate; S.games = all; S.full = true; bRange(); return now === was; }), true, "the level holds while the older games load");
   // 1,000 picks: never above his rating or more than 200 under it, and about 100 under while there are new ones
   t.ok(await page.evaluate(() => { const { L, BT, bPick, lCc } = window.__lp; for (let i = 0; i < 1000; i++) { const c = lCc(bPick().r); if (c < BT.rate - 151 || c > BT.rate - 49) return false; } return L.pool.every(p => lCc(p.r) >= BT.rate - 201 && lCc(p.r) <= BT.rate + 1); }), "100 under his rating, 200 at most");
   await start(); await page.waitForTimeout(300); const before = await shown();

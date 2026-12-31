@@ -6557,7 +6557,8 @@ const bFen = i => i ? L.p.line[i - 1].fen : L.p.fen0;
 // His rating now: the newest rapid game (the puzzles' numbers are on chess.com's rapid scale), else the newest game.
 function bRange() {
   const mine = S.games.filter(g => !g.example && myElo(g)), newest = l => l.reduce((a, g) => !a || g.sortKey > a.sortKey ? g : a, null);
-  const rapid = newest(mine.filter(g => g.tclass === "rapid")), g = rapid || newest(mine);
+  const rapid = newest(mine.filter(g => g.tclass === "rapid")), was = store.get("brate", null);
+  const g = rapid || (S.full || !was ? newest(mine) : null);   // while the older games load, the last rating seen stands: the newest ones may not have a rapid game
   if (g) store.set("brate", [myElo(g), rapid ? 1 : 0]);
   const [r, isRapid] = store.get("brate", [1200, 0]);
   BT.known = r; BT.rapid = !!isRapid; BT.rate = Math.max(800, Math.min(2300, Math.round(r / 10) * 10)); BT.lo = BT.rate - 200; BT.hi = BT.rate;
@@ -6659,7 +6660,7 @@ function bStats() {
     '<div title="Average time on the ones you got first try"><b>' + (first.length ? Math.round(avg) + " s" : "–") + "</b>average time</div>" +
     "<div><b>" + (L.pool ? fmtNum(L.pool.filter(p => !seen.has(p.id)).length) : "–") + "</b>new to you</div>";
 }
-if (/[?&]debug\b/.test(location.search)) window.__lp = { L, BT, bPick, lCc, lStart, store, lSeen, X, S, slipOf, timeLeft };   // for tests
+if (/[?&]debug\b/.test(location.search)) window.__lp = { L, BT, bPick, bRange, lCc, lStart, store, lSeen, X, S, slipOf, timeLeft };   // for tests
 
 /* ---------- Blunder check (phones, 2026-12-22) ----------
    His own blunders as a choice: a position from one of his games and two moves, the one he played and Stockfish's.
