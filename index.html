@@ -8431,7 +8431,7 @@ function renderPunishCard(meta) {
   if (haveLocal) frame().then(() => splash.done()); else loader.creep(.6);
 
   // The open tab again, with all the games.
-  const redraw = () => { O.pzc = {}; if (view === "trainer") trainerRefresh(); else if (view === "openings") openingsRefresh(); else if (view === "insights") renderInsights(); else if (view === "practice") renderPractice(); else if (view === "blunders") kOpen(); };
+  const redraw = () => { O.pzc = {}; if (view === "trainer") trainerRefresh(); else if (view === "openings") openingsRefresh(); else if (view === "insights") renderInsights(); else if (view === "practice") renderPractice(); else if (view === "gambits") gList(); else if (view === "gambit") gRender(); else if (view === "blunders") kOpen(); };
   (async () => {
     for (let end = keys.length - NEWEST; end > 0; end -= SLICE) {
       await frame(); add(await big.games(keys[Math.max(0, end - SLICE)], keys[end - 1])); rebuildGames();
