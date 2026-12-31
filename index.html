@@ -6956,7 +6956,7 @@ function gLineEnd() {
   if (GB.mode === "drill" && GB.at + 1 < GB.queue.length) { const i = GB.queue[++GB.at]; return gRun(gCount(gCur(), GB.side).known[i] ? 2 : 1, gSide().lines[i]); }
   GB.status = "end";
   if (GB.mode === "learn") { GB.ask = "You know this line"; const n = gCount(gCur(), GB.side); GB.sub = GB.line.t + ". " + n.known.filter(Boolean).length + " of " + n.lines + " lines learned."; }
-  else { GB.ask = GB.right + " of " + GB.total + " right"; GB.sub = GB.right === GB.total ? "They come back later, a bit further apart each time." : "The ones you missed come back tomorrow."; }
+  else { GB.ask = GB.right + " of " + GB.total + " right"; GB.sub = GB.right === GB.total ? "They come back later, a bit further apart each time." : "The ones you missed come back sooner."; }
   if (GB.right === GB.total) confetti("gboard"); gRender();
 }
 
