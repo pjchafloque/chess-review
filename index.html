@@ -3268,7 +3268,7 @@ function explainMove(g, i, r, ev, ref, best) {
   if (cls === "great" || cls === "brilliant") {
     if (bWins) say.push(winText(B, "It"));
     else if (B) { const f = quietFacts(g.fens[i], playedUci, N, i > 0 && g.moves[i - 1].captured ? sqIdx(g.moves[i - 1].to) : null); if (f.length) say.push("It " + joinFacts(f) + "."); }
-    return { brief: bWins ? upFirst(winsBrief(B)) + "." : cls === "great" ? "The only move that keeps your chances." : "A sound sacrifice.", html: say.join(" "), figs, A, B };
+    return { brief: bWins ? upFirst(winsBrief(B)) + "." : cls === "great" ? "The only move that keeps " + N.whose(mover) + " chances." : "A sound sacrifice.", html: say.join(" "), figs, A, B };
   }
   const bestWhy = bWins ? winText(B, "It") : (() => { const f = bestUci ? quietFacts(g.fens[i], bestUci, N) : []; return f.length ? "It " + joinFacts(f) + "." : ""; })();
   if (e1 && e1.draw && new Chess(g.fens[i + 1]).in_stalemate()) {
@@ -3285,7 +3285,7 @@ function explainMove(g, i, r, ev, ref, best) {
   const aGain = aWins ? (A.res.mate ? 100 : A.res.gain) : 0, bGain = bWins ? (B.res.mate ? 100 : B.res.gain) : 0;
   const grabbed = A && aWins && !A.res.mate && played.captured && A.res.lost.length === 1 && A.res.lost[0].k === -1;   // you took something, they take more
   const allowText = () => A.res.mate ? "It allows " + A.what + ": " + A.lineHtml + "." + (A.why ? " " + A.why : "")
-    : grabbed ? "It wins a " + PNAME[played.captured] + ", but " + N.who(opp) + " takes " + A.what.replace(/ for an? \w+$/, "") + " in return: " + A.lineHtml + "." + (A.why ? " " + A.why : "")
+    : grabbed ? "It wins a " + PNAME[played.captured] + ", but " + N.who(opp) + (opp === N.me ? " take " : " takes ") + A.what.replace(/ for an? \w+$/, "") + " in return: " + A.lineHtml + "." + (A.why ? " " + A.why : "")
     : "It lets " + N.who(opp) + " win " + A.what + ": " + A.lineHtml + "." + (A.why ? " " + A.why : "");
   const bQuiet = () => {
     if (!bestSan) return "";
@@ -3305,8 +3305,8 @@ function explainMove(g, i, r, ev, ref, best) {
       : grabbed ? "Grabs a " + PNAME[played.captured] + " but loses " + plainWhat(A.what).replace(/ for an? \w+$/, "") + "." : "Lets " + N.who(opp) + " win " + plainWhat(A.what) + (A.main ? patternTail(A.main.kind) : "") + ".";
   } else if (bWins) {
     say.push(bTag + " was better (" + evB + "). " + winText(B, "It"));
-    if (aWins) say.push("Your move also lets " + N.who(opp) + " win " + A.what + ": " + A.lineHtml + "." + (A.why ? " " + A.why : ""));
-    else if (A && A.regains && sameCap) say.push("After your move, " + N.who(opp) + " wins back " + A.what + ": " + A.lineHtml + "." + (A.why ? " " + A.why : ""));
+    if (aWins) say.push(upFirst(N.whose(mover)) + " move also lets " + N.who(opp) + " win " + A.what + ": " + A.lineHtml + "." + (A.why ? " " + A.why : ""));
+    else if (A && A.regains && sameCap) say.push("After " + N.whose(mover) + " move, " + N.who(opp) + (opp === N.me ? " win back " : " wins back ") + A.what + ": " + A.lineHtml + "." + (A.why ? " " + A.why : ""));
     brief = "Misses " + bestLbl + ", which " + winsBrief(B) + ".";
   } else if (A && A.regains && sameCap) {
     say.push("It lets " + N.who(opp) + " win back " + A.what + ": " + A.lineHtml + "." + (A.why ? " " + A.why : ""));
@@ -3316,7 +3316,7 @@ function explainMove(g, i, r, ev, ref, best) {
     // Nothing changes hands in either line: say what the key moves do, and what it costs.
     const promo = A ? A.L.plies.findIndex((p, k) => k <= 6 && p.m.color === opp && p.m.promotion) : -1;
     const noBack = !!(back && played.to !== prevMv.to);   // their last move took something and this doesn't take back
-    if (noBack) say.push("It doesn\u2019t take back on " + prevMv.to + ", so " + N.who(opp) + " keeps the " + PNAME[prevMv.captured] + " " + (opp === N.me ? "you" : "they") + " just won." + (A && A.L.plies.length ? " The best reply is " + xLineHtml(A.L, Math.min(A.L.plies.length - 1, 3)) + "." : ""));
+    if (noBack) say.push("It doesn\u2019t take back on " + prevMv.to + ", so " + N.who(opp) + (opp === N.me ? " keep the " : " keeps the ") + PNAME[prevMv.captured] + " " + (opp === N.me ? "you" : "they") + " just won." + (A && A.L.plies.length ? " The best reply is " + xLineHtml(A.L, Math.min(A.L.plies.length - 1, 3)) + "." : ""));
     else if (promo >= 0) say.push("It lets " + N.whose(opp) + " " + A.L.plies[promo].m.from[0] + "-pawn run through to promote: " + xLineHtml(A.L, promo) + ".");
     else if (A && A.L.plies.length) {
       const f = quietFacts(A.L.fen, A.L.plies[0].uci, N, played.captured ? sqIdx(played.to) : null), n = Math.min(A.L.plies.length - 1, 3);

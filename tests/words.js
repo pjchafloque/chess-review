@@ -29,6 +29,15 @@ for (const e of games) {
       if (u.slice(2, 4) === h[2] && (!took || !took.captured || c.moves({ verbose: true }).some(m => m.to === h[2]))) no("'hanging' but it isn't", g, i, t);
     }
   }
+  // The same moves with the players swapped: how the coach talks about an opponent's move.
+  g.me = x.moverAt(g, 0) === me ? x.moverAt(g, 1) : x.moverAt(g, 0);
+  for (let i = 0; i < g.nply; i++) {
+    const q = x.moverAt(g, i) === me && x.gradeAt(g, ev, i); if (!q || !["inacc", "mistake", "blunder", "miss", "great", "brilliant"].includes(q.cls)) continue;
+    let o; try { o = x.explainMove(g, i, q, ev, a.r && a.r[i], a.p && a.p[i]); } catch (err) { no("threw " + err.message, g, i, ""); continue; }
+    const t = (o.html + " " + o.brief).replace(/<[^>]+>/g, "");
+    if (/\byou (takes|keeps|wins|has|gets|loses)\b/i.test(t)) no("bad grammar on an opponent's move", g, i, t);
+    if (/\byour (move|chances)\b/i.test(t)) no("calls an opponent's move or chances yours", g, i, t);
+  }
   delete ctx.S.analyses[e.id];
 }
 const k = Object.keys(bad);
