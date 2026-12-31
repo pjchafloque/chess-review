@@ -1226,7 +1226,7 @@ html, button, .btn { touch-action: manipulation; }
    it is (PAGES in the script). The board and pieces keep their size. */
 .ponly, .pagebar { display: none; }
 .gdetails { display: contents; }   /* bigger screens: as if this box weren't there */
-.gnew, .practice, .bcheck { display: none; }
+.gnew, .practice, .bcheck, .gpage { display: none; }
 @media (max-width: 699px) {
   .ponly { display: flex; }
   .roundbtn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--chip); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
@@ -1352,6 +1352,30 @@ html, button, .btn { touch-action: manipulation; }
   .kcard .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .kbig { font-family: var(--f-display); font-size: 48px; font-weight: 600; line-height: 1.1; }
   .kgo:not([hidden]) { position: fixed; z-index: 41; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: var(--dock); height: 50px; font-size: 17px; font-weight: 600; }
+
+  /* Gambits: the list, then one gambit from either side. A session uses the board and the lines under it. */
+  body[data-page="gambits"] #viewGambits, body[data-page="gambit"] #viewGambit { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
+  body[data-page="gambit"] { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  #viewGambit [hidden] { display: none; }
+  .glead { margin: 0 4px 4px; font-size: 15px; line-height: 1.4; letter-spacing: -.02em; color: var(--muted); }
+  .gseg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 12px; background: var(--surface-3); }
+  .gseg button { min-height: 44px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; letter-spacing: -.02em; cursor: pointer; }
+  .gseg button span { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .gseg button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, .14); }
+  .grows { padding: 0; overflow: hidden; }
+  .grow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 16px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .grow + .grow { border-top: 1px solid var(--line); }
+  .grow .gn { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-3); font-size: 14px; font-weight: 600; }
+  .grow .gn.done { background: var(--c-best); color: #fff; }
+  .grow .gn svg { width: 15px; height: 15px; }
+  .grow .gt { flex: 1; min-width: 0; font-size: 17px; line-height: 1.25; letter-spacing: -.022em; }
+  .grow .gt small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.3; color: var(--muted); }
+  .grow .gp { flex: none; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .gh { margin: 8px 4px -4px; font-size: 14px; font-weight: 600; letter-spacing: -.016em; color: var(--muted); }
+  .gacts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gacts .btn { min-height: 44px; }
+  .gmoves { font-size: 15px; line-height: 1.6; color: var(--muted); }
+  .gmoves b { color: var(--ink); font-weight: 600; }
 
   /* Insights has the numbers; the list of games to win back is on the Play it out page. */
   body[data-page="insights"] #insSlip .slist, body[data-page="insights"] #insSlip .imore, body[data-page="insights"] #insSlip .inote { display: none; }
@@ -1679,6 +1703,7 @@ if (!window.PC_WHO) document.documentElement.classList.add("nobody");
     <a class="panel prow" href="#puzzles"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.6 7.6h4.6a2.4 2.4 0 1 1 3.8 0h4.6v4.6a2.4 2.4 0 1 1 0 3.8v4.6H3.6z"/></svg></span><span class="ptx"><span class="pttl">Puzzles</span><span class="psub" id="prPuzzles">At your level, with or without a clock</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#blind"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 5.6A9.6 9.6 0 0 1 12 5.3c4.4 0 7.7 2.7 9.3 6.7a11.6 11.6 0 0 1-2.4 3.6M6.4 7.3A11.4 11.4 0 0 0 2.7 12c1.6 4 4.9 6.7 9.3 6.7 1.9 0 3.6-.5 5-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2M4 4l16 16"/></svg></span><span class="ptx"><span class="pttl">Blind tactics</span><span class="psub" id="prBlind">Solve a few moves ahead of the board</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#openings"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6.6C10 5 7 4.4 3.5 4.9v13.3c3.5-.5 6.5.1 8.5 1.7 2-1.6 5-2.2 8.5-1.7V4.9C17 4.4 14 5 12 6.6z"/><path d="M12 6.6v13.3"/></svg></span><span class="ptx"><span class="pttl">Openings</span><span class="psub" id="prOpenings">The lines your opponents actually play</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
+    <a class="panel prow" href="#gambits"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.2" cy="6.6" r="2.9"/><path d="M6.6 9.2c0 3.6-.9 5.6-2.4 7.6h8c-1.5-2-2.4-4-2.4-7.6M3.4 20h9.6M15 12.5h5.6M18 9.5l3 3-3 3"/></svg></span><span class="ptx"><span class="pttl">Gambits</span><span class="psub" id="prGambits">Play them, and beat them</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#blunders"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4 4.8 6v5.4c0 4.4 3 7.6 7.2 9.2 4.2-1.6 7.2-4.8 7.2-9.2V6z"/><path d="m8.9 11.9 2.3 2.3 4-4.4"/></svg></span><span class="ptx"><span class="pttl">Blunder check</span><span class="psub" id="prBlunders">Your move, or the safe one?</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#punish"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13.2 3 5.4 13.4h5.4L10 21l8.6-11h-5.8z"/></svg></span><span class="ptx"><span class="pttl">Punish</span><span class="psub" id="prPunish">Your opponents’ mistakes, from your games</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
     <a class="panel prow" href="#playout"><span class="pico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.2h9v5.3a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.8H4.4c0 3 1.2 4.6 3.4 5M16.5 5.8h3.1c0 3-1.2 4.6-3.4 5M12 14v3.4M8.4 20h7.2M9.6 17.4h4.8V20H9.6z"/></svg></span><span class="ptx"><span class="pttl">Play it out</span><span class="psub" id="prPlayout">Win the games you let slip</span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></a>
@@ -1691,6 +1716,16 @@ if (!window.PC_WHO) document.documentElement.classList.add("nobody");
     <div class="kpick" id="kpick" role="group" aria-label="Which move is safe?"></div>
     <div class="panel kcard" id="kcard" hidden></div>
     <button class="btn primary kgo" id="kGo" type="button" hidden>Next</button>
+  </section>
+
+  <!-- Phones: Gambits, a page of the Practice tab, and one gambit (2026-12-31). -->
+  <section class="gpage" id="viewGambits" hidden aria-label="Gambits"></section>
+  <section class="gpage" id="viewGambit" hidden aria-label="Gambit">
+    <div class="kboard"><div class="board" id="gboard"></div></div>
+    <div class="gseg" id="gSeg" role="group" aria-label="Your side"></div>
+    <div class="kask" id="gAsk" aria-live="polite" hidden></div>
+    <div id="gBody" style="display:flex;flex-direction:column;gap:12px"></div>
+    <button class="btn primary kgo" id="gGo" type="button" hidden></button>
   </section>
 
   <section class="insights" id="viewInsights" hidden aria-label="Insights">
@@ -1788,7 +1823,7 @@ const store = {
    saved on a device, progress is also kept in one secret gist and merged both ways.
    meta[k] = { at: last local change, ep: last reset }. A newer reset wins outright; otherwise solved
    puzzles are unioned, openings keep the copy with more lines played, and settings take the newest. */
-const SYNC_KEYS = ["oseen", "oprog", "ocov", "olearn", "oclean", "opun", "ohold", "ocards", "onew", "ogame", "oset", "tprog", "tcur", "oside", "tMistakes", "tSkip", "tShort", "tFormat", "tOrder", "tset", "tcurD", "slip", "playElo", "playClock", "lrange", "lmode", "lhist", "lruns", "bhide", "bhist", "kprog"];
+const SYNC_KEYS = ["oseen", "oprog", "ocov", "olearn", "oclean", "opun", "ohold", "ocards", "onew", "ogame", "oset", "tprog", "tcur", "oside", "tMistakes", "tSkip", "tShort", "tFormat", "tOrder", "tset", "tcurD", "slip", "playElo", "playClock", "lrange", "lmode", "lhist", "lruns", "bhide", "bhist", "kprog", "gprog", "gplay", "gElo"];
 const SYNC_FILE = MINE ? "pchess-progress.json" : "pchess-progress-" + WHO_ID + ".json", SYNC_DESC = "PChess progress (sync)";
 const sync = {
   timer: null, busy: false, again: false, state: "off", when: 0, err: "", onPulled: null,
@@ -1829,7 +1864,9 @@ const sync = {
     if (k === "ocov" || k === "olearn") { const v = { b: [], w: [] }; for (const x of [a.v, b.v]) for (const sd of ["b", "w"]) for (const l of (x && x[sd]) || []) if (!v[sd].includes(l)) v[sd].push(l); return { v, at, ep }; }
     // Openings flashcards: each move keeps the copy reviewed last. New-move counts: the same day takes the
     // larger count, otherwise the newer day. Games already counted: the newest game per side.
-    if (k === "ocards") { const v = Object.assign({}, b.v || {}); for (const [id, c] of Object.entries(a.v || {})) { const o = v[id]; if (!o || (c[2] || 0) > (o[2] || 0) || ((c[2] || 0) === (o[2] || 0) && (c[4] || 0) > (o[4] || 0))) v[id] = c; } return { v, at, ep }; }
+    // Gambits: each move keeps the copy reviewed last; games against Stockfish keep the larger counts.
+    if (k === "gplay") { const v = Object.assign({}, b.v || {}); for (const [id, r] of Object.entries(a.v || {})) { const o = v[id] || [0, 0]; v[id] = [Math.max(o[0], r[0]), Math.max(o[1], r[1])]; } return { v, at, ep }; }
+    if (k === "ocards" || k === "gprog") { const v = Object.assign({}, b.v || {}); for (const [id, c] of Object.entries(a.v || {})) { const o = v[id]; if (!o || (c[2] || 0) > (o[2] || 0) || ((c[2] || 0) === (o[2] || 0) && (c[4] || 0) > (o[4] || 0))) v[id] = c; } return { v, at, ep }; }
     if (k === "onew") { const x = a.v || {}, y = b.v || {}; if (x.d !== y.d) return (x.d || "") > (y.d || "") ? a : b; const v = { d: x.d }; for (const sd of ["b", "w"]) v[sd] = Math.max(x[sd] || 0, y[sd] || 0); return { v, at, ep }; }
     if (k === "ogame") { const x = a.v || {}, y = b.v || {}, v = {}; for (const sd of ["b", "w"]) { const m = (x[sd] || "") > (y[sd] || "") ? x[sd] : y[sd]; if (m) v[sd] = m; } return { v, at, ep }; }
     if (k === "oprog") { const n = x => x && x.v ? ((x.v.b && x.v.b.lines) || 0) + ((x.v.w && x.v.w.lines) || 0) : 0; const w = n(a) !== n(b) ? (n(a) > n(b) ? a : b) : (a.at >= b.at ? a : b); return { v: w.v, at, ep }; }
@@ -4824,7 +4861,7 @@ function say(title, text, then) {
 }
 $("sayOk").onclick = () => $("sayDlg").close();
 const copy = {
-  LISTS: ["lruns", "lhist", "bhist"], MAPS: ["opun", "ocards", "onew", "ogame", "oset", "tprog", "slip", "kprog"], ROWS: ["ocards", "kprog"],
+  LISTS: ["lruns", "lhist", "bhist"], MAPS: ["opun", "ocards", "onew", "ogame", "oset", "tprog", "slip", "kprog", "gprog", "gplay"], ROWS: ["ocards", "kprog", "gprog", "gplay"],
   async save() {
     const day = new Date().toLocaleDateString("en-CA"), name = "PChess-" + WHO_ID + "-" + day + ".json";
     const text = JSON.stringify({ app: "PChess", user: WHO_ID, saved: Date.now(), v: 1, keys: sync.snapshot().keys });
@@ -5089,6 +5126,8 @@ const PAGES = {
   blind:    { view: "trainer",  lvl: 1, up: "practice", title: "Blind tactics" },
   openings: { view: "openings", lvl: 1, up: "practice", title: "Openings" },
   blunders: { view: "blunders", lvl: 1, up: "practice", title: "Blunder check" },
+  gambits:  { view: "gambits",  lvl: 1, up: "practice", title: "Gambits" },
+  gambit:   { view: "gambit",   lvl: 2, up: "gambits",  title: "Gambit" },
   punish:   { view: "openings", lvl: 1, up: "practice", title: "Punish" },
   playout:  { view: "insights", lvl: 1, up: "practice", title: "Play it out" },
   insights: { view: "insights", lvl: 0, tab: 2, title: "Insights" }
@@ -5096,7 +5135,7 @@ const PAGES = {
 let page = "review";
 function pageOf(h) {
   const p = h === "trainer" ? "puzzles" : PAGES[h] ? h : "review";   // #trainer is the old address of #puzzles
-  return PHONE.matches ? p : { game: "review", practice: "puzzles", blind: "puzzles", punish: "openings", blunders: "insights", playout: "insights" }[p] || p;
+  return PHONE.matches ? p : { game: "review", practice: "puzzles", blind: "puzzles", punish: "openings", gambits: "openings", gambit: "openings", blunders: "insights", playout: "insights" }[p] || p;
 }
 const onGames = () => PHONE.matches && page === "review";            // the list is showing, not a game
 const inReview = () => view === "review" && !onGames();              // a game is on the screen
@@ -5111,14 +5150,14 @@ function slide(dir, draw) {
   const root = document.documentElement, t = document.startViewTransition(draw), end = () => { if (NAV.vt === t) { NAV.vt = null; delete root.dataset.slide; } };
   NAV.vt = t; root.dataset.slide = dir > 0 ? "in" : "out"; t.ready.catch(() => {}); t.finished.then(end, end);
 }
-function pageBack() { if (NAV.stack.length > 1) history.back(); else location.replace("#" + (PAGES[page].up || "review")); }
+function pageBack() { if (page === "gambit" && gStop()) return; if (NAV.stack.length > 1) history.back(); else { NAV.stack = []; location.replace("#" + (PAGES[page].up || "review")); } }
 $("pbBack").onclick = pageBack;
 // Phones: the title at the top of a tab or of a page.
 function pageBar() {
   if (!PHONE.matches) return;
-  const g = page === "game" && S.sel, title = g ? (g.me ? "vs " + (g.me === "w" ? g.black : g.white) : g.white + " vs " + g.black) : PAGES[page].title || "";
+  const g = page === "game" && S.sel, title = g ? (g.me ? "vs " + (g.me === "w" ? g.black : g.white) : g.white + " vs " + g.black) : page === "gambit" && gCur() ? gCur().name : PAGES[page].title || "";
   $("tabTitle").textContent = $("pbTtl").textContent = title;
-  $("pbSub").textContent = g ? [{ W: "Won", L: "Lost", D: "Draw" }[g.res], shortDate(g.date), g.tc].filter(Boolean).join(" · ") : page === "blunders" ? kWhere() : "";
+  $("pbSub").textContent = g ? [{ W: "Won", L: "Lost", D: "Draw" }[g.res], shortDate(g.date), g.tc].filter(Boolean).join(" · ") : page === "blunders" ? kWhere() : page === "gambit" ? gWhere() : "";
   $("pbMore").hidden = !g;
 }
 // Phones: the sheets for a game's details ("game") and Settings ("set"); null closes them.
@@ -5328,7 +5367,7 @@ const tabLens = (() => {
   };
   bar.addEventListener("click", e => { const a = e.target.closest("a"); e.preventDefault(); if (a && performance.now() - swallow > 400) open(links.indexOf(a)); });
   window.addEventListener("resize", () => { if (ready && !drag) jump(); });
-  return { to, index: p => PAGES[p].tab != null ? PAGES[p].tab : PAGES[PAGES[p].up].tab };
+  return { to, index: p => { while (PAGES[p].tab == null) p = PAGES[p].up; return PAGES[p].tab; } };
 })();
 
 function showView(v) {
@@ -5343,11 +5382,11 @@ function showView(v) {
   if ($("runsDlg").open) $("runsDlg").close();
   if (view !== "trainer") lxDrop();
   if (X.on && !inReview()) xExit(true);
-  $("viewReview").hidden = view !== "review"; $("viewTrainer").hidden = view !== "trainer"; $("viewOpenings").hidden = view !== "openings"; $("viewInsights").hidden = view !== "insights"; $("viewPractice").hidden = view !== "practice"; $("viewBlunders").hidden = view !== "blunders";
+  $("viewReview").hidden = view !== "review"; $("viewTrainer").hidden = view !== "trainer"; $("viewOpenings").hidden = view !== "openings"; $("viewInsights").hidden = view !== "insights"; $("viewPractice").hidden = view !== "practice"; $("viewBlunders").hidden = view !== "blunders"; $("viewGambits").hidden = view !== "gambits"; $("viewGambit").hidden = view !== "gambit";
   body.dataset.view = view; if (phone) body.dataset.page = p; else delete body.dataset.page;
   body.classList.toggle("deep", phone && P.lvl > 0);
-  $("viewTitle").textContent = { trainer: "Puzzles", openings: "Openings", review: "Game Review", insights: "Insights", practice: "Practice", blunders: "Blunder check" }[view];
-  $("viewTag").textContent = { trainer: "At your level, with or without a clock.", openings: "Learn the lines your opponents actually play.", review: "Every move of your games, graded.", insights: "What keeps costing you games.", practice: "", blunders: "" }[view];
+  $("viewTitle").textContent = { trainer: "Puzzles", openings: "Openings", review: "Game Review", insights: "Insights", practice: "Practice", blunders: "Blunder check", gambits: "Gambits", gambit: "Gambit" }[view];
+  $("viewTag").textContent = { trainer: "At your level, with or without a clock.", openings: "Learn the lines your opponents actually play.", review: "Every move of your games, graded.", insights: "What keeps costing you games.", practice: "", blunders: "", gambits: "", gambit: "" }[view];
   document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === view ? "page" : "false"));
   document.querySelectorAll(".tabbar a").forEach((a, i) => a.setAttribute("aria-current", i === tabLens.index(p) ? "page" : "false"));
   if (!P.lvl || p === from) tabLens.to(tabLens.index(p));
@@ -5356,6 +5395,8 @@ function showView(v) {
   if (onGames()) { renderNewest(); scrub.paint(); }
   if (view === "practice") renderPractice();
   if (view === "blunders") kOpen();
+  if (view === "gambits") gList();
+  if (view === "gambit") gOpen(p === from);
   if (view === "trainer") trainerRefresh();
   if (view === "openings") { if (phone) openingsMode(p === "punish" ? "punish" : "practice"); openingsRefresh(); }
   if (view === "insights") renderInsights();
@@ -5388,6 +5429,7 @@ async function renderPractice() {
   applyGames();
   const n = ["b", "w"].map(bookCounts).filter(Boolean), due = n.reduce((s, x) => s + x.due, 0), neu = n.reduce((s, x) => s + x.fresh, 0);
   if (n.length) put("prOpenings", due || neu ? [due ? due + " due" : "", neu ? neu + " new move" + (neu === 1 ? "" : "s") : ""].filter(Boolean).join(" · ") + " today" : "Done for today");
+  await loadGambits(); if (t !== prTok) return; { const d = gDue(); put("prGambits", d ? d + " move" + (d === 1 ? "" : "s") + " due" : ""); }
   O.pzc = O.pzc || {};
   for (const side of ["b", "w"]) if (!O.pzc[side]) { await rest(); if (t !== prTok) return; O.pzc[side] = punishDrills(side); }
   const done = opun.get(), miss = ["b", "w"].reduce((s, k) => s + O.pzc[k].filter(d => d.missed && done[d.id] !== "solved").length, 0);
@@ -6789,6 +6831,213 @@ $("viewBlunders").addEventListener("click", e => {
 });
 $("kGo").onclick = () => { if (!K.q) return kStart(); K.at++; kShow(); };
 if (/[?&]debug\b/.test(location.search)) window.__kp = { K, kPool, kCounts, kAsk, kWhy, store, S, get INS() { return INS; } };   // for tests
+
+/* ---------- Gambits (phones, 2026-12-31) ----------
+   data/gambits.json (scripts/gambits.js) has each gambit from both sides: "play" (offer it) and "meet" (beat it).
+   A side has cards (a position and your move in it, with why) and lines (the ways through them). Three steps:
+     Learn        a line: new moves with an arrow and the idea, then the same line from memory
+     From memory  lines with moves that are due, mixed (FSRS, as in Openings)
+     Play         a game that starts in the gambit. While there are games to go by, the other side plays what people
+                  rated 1300-1800 play, as often as they do; after that it's Stockfish at the strength you pick.
+   Kept (synced): gprog { "gambit:side:position": FSRS card }, gplay { "gambit:side": [games, wins] }, gElo. */
+const GB = { data: null, busy: null, id: "", side: "meet", mode: "home", tok: 0, fen: "", last: null, arrow: null, hist: [], status: "", sel: null, targets: [], line: null, pass: 0, miss: 0, queue: [], at: 0, right: 0, total: 0, missed: false, ask: "", sub: "", bad: false, game: null, over: null, off: null, met: {} };
+const G_ELOS = [1350, 1500, 1800, 2000], G_SIDES = { play: "Play it", meet: "Beat it" };
+function loadGambits() {
+  if (GB.data) return Promise.resolve(GB.data);
+  return GB.busy = GB.busy || (async () => {
+    for (const base of SITE_DATA.slice().reverse()) { try { const r = await fetch(base + "gambits.json", { cache: "no-cache" }); if (r.ok) { const d = await r.json(); if (d && d.gambits) { big.set("gambits", d); return d; } } } catch (e) { /* try the next place */ } }
+    try { return (await big.get("gambits")) || null; } catch (e) { return null; }
+  })().then(d => { GB.data = d; GB.busy = null; return d; });
+}
+const posKey = f => f.split(" ").slice(0, 3).join(" ");
+// The same as hash() in scripts/gambits.js.
+function hashPos(s) { let a = 0x811c9dc5, b = 0x1b873593; for (let i = 0; i < s.length; i++) { a = Math.imul(a ^ s.charCodeAt(i), 0x01000193) >>> 0; b = Math.imul(b ^ s.charCodeAt(i), 0x5bd1e995) >>> 0; } return a.toString(36) + b.toString(36).slice(0, 3); }
+const gCur = () => GB.data && GB.data.gambits.find(g => g.id === GB.id);
+const gSide = () => { const g = gCur(); return g && g.sides[GB.side]; };
+const gCard = fen => { const s = gSide(), k = hashPos(posKey(fen)); return s && s.cards.find(c => c.k === k); };
+const gId = (k, g, side) => (g || GB.id) + ":" + (side || GB.side) + ":" + k;
+const gElo = () => { const e = store.get("gElo", 1500); return G_ELOS.includes(e) ? e : 1500; };
+// The cards a line goes through.
+function gCards(s, l) { return s.cards.filter(c => (l.m + " ").startsWith(c.p + " " + c.m + " ")); }
+function gCount(g, side) {
+  const s = g.sides[side], P = store.get("gprog", {}), eod = endOfToday(Date.now()), of = c => P[gId(c.k, g.id, side)];
+  return { due: s.cards.filter(c => { const x = of(c); return x && x[3] <= eod; }).length, lines: s.lines.length, known: s.lines.map(l => gCards(s, l).every(c => { const x = of(c); return x && x[4]; })) };
+}
+function gDue() { return GB.data ? GB.data.gambits.reduce((n, g) => n + gCount(g, "play").due + gCount(g, "meet").due, 0) : 0; }
+// How often you've had this gambit in your games, on this side of it, and how you scored.
+function gMet(g, side) {
+  const key = S.dv + ":" + S.games.length; if (GB.met.key !== key) GB.met = { key };
+  const id = g.id + side; if (GB.met[id]) return GB.met[id];
+  const at = new Set(g.at), me = g.sides[side].me, r = { n: 0, s: 0 };
+  for (const x of S.games) {
+    if (x.example || x.me !== me || (x.headers && x.headers.FEN)) continue;
+    const f = x.fens, end = Math.min(f.length, 16);
+    for (let i = 2; i < end; i++) if (at.has(f[i].split(" ").slice(0, 2).join(" "))) { r.n++; r.s += x.res === "W" ? 1 : x.res === "D" ? .5 : 0; break; }
+  }
+  return GB.met[id] = r;
+}
+const gMetText = r => r.n ? "In " + r.n + " of your games, " + Math.round(100 * r.s / r.n) + "% score" : "";
+
+function gList() {
+  const el = $("viewGambits");
+  if (!GB.data) { el.innerHTML = '<p class="glead">Loading…</p>'; loadGambits().then(d => { if (view !== "gambits") return; if (d) gList(); else el.innerHTML = '<p class="glead">The gambits didn’t load. Check your connection and open this page again.</p>'; }); return; }
+  el.innerHTML = '<p class="glead">Learn each one from both sides: how to play it, and what to do when it’s played against you.</p><div class="panel grows">' + GB.data.gambits.map(g => {
+    const a = gCount(g, "play"), b = gCount(g, "meet"), n = a.lines + b.lines, k = a.known.concat(b.known).filter(Boolean).length, due = a.due + b.due, met = S.full ? gMetText(gMet(g, "meet").n >= gMet(g, "play").n ? gMet(g, "meet") : gMet(g, "play")) : "";
+    return '<button type="button" class="grow" data-gid="' + g.id + '"><span class="gt">' + esc(g.name) + "<small>" + esc(g.first) + (met ? "<br>" + met : "") + '</small></span><span class="gp">' + (due ? due + " due" : k + " of " + n) + "</span></button>";
+  }).join("") + "</div>";
+}
+$("viewGambits").addEventListener("click", e => { const b = e.target.closest("[data-gid]"); if (!b) return; GB.id = b.dataset.gid; GB.side = "meet"; store.set("gcur", GB.id); gHome(true); location.hash = "#gambit"; });
+
+function gOpen(again) {
+  if (!GB.data) { loadGambits().then(d => { if (view !== "gambit") return; if (d) gOpen(); else location.replace("#gambits"); }); return; }
+  if (!gCur()) { GB.id = store.get("gcur", ""); if (!gCur()) GB.id = GB.data.gambits[0].id; }
+  if (!again) gHome(true); gRender();
+  pageBar();
+}
+function gHome(quiet) { GB.tok++; closePromo(null, true); Object.assign(GB, { mode: "home", status: "", sel: null, targets: [], arrow: null, last: null, over: null, line: null, game: null }); if (gCur()) GB.fen = gCur().fen; if (!quiet) { gRender(); scrollTo(0, 0); } }
+// Back during a session returns to the gambit's own page. False when there was no session.
+function gStop() { if (GB.mode === "home") return false; gHome(); return true; }
+const gWhere = () => GB.mode === "learn" ? (GB.pass === 1 ? "New line" : "From memory") : GB.mode === "drill" ? GB.at + 1 + " of " + GB.queue.length : GB.mode === "play" ? "Stockfish, about " + gElo() : "";
+
+/* Learn and From memory: one line at a time. pass 1 shows the moves you don't know yet; later passes don't. */
+function gLearn(i) { const s = gSide(); GB.mode = "learn"; GB.queue = [i]; GB.at = 0; GB.right = GB.total = 0; gRun(gCount(gCur(), GB.side).known[i] ? 2 : 1, s.lines[i]); }
+function gDrill() {
+  const s = gSide(), P = store.get("gprog", {}), eod = endOfToday(Date.now()), due = new Set(s.cards.filter(c => { const x = P[gId(c.k)]; return x && x[3] <= eod; }).map(c => c.k)), list = [], known = gCount(gCur(), GB.side).known;
+  const all = s.lines.map((l, i) => i).filter(i => gCards(s, s.lines[i]).some(c => P[gId(c.k)])).sort(() => Math.random() - .5);
+  // As few lines as cover what's due. Nothing due: the lines you know, mixed.
+  while (due.size) { let best = -1, n = 0; for (const i of all) { const k = gCards(s, s.lines[i]).filter(c => due.has(c.k)).length; if (k > n && !list.includes(i)) { n = k; best = i; } } if (best < 0) break; list.push(best); gCards(s, s.lines[best]).forEach(c => due.delete(c.k)); }
+  if (!list.length) list.push(...all.filter(i => known[i]).slice(0, 5));
+  if (!list.length) return gLearn(0);
+  Object.assign(GB, { mode: "drill", queue: list.sort(() => Math.random() - .5), at: 0, right: 0, total: 0 }); gRun(known[list[0]] ? 2 : 1, s.lines[list[0]]);
+}
+function gStart(path) { const c = new Chess(); GB.hist = []; GB.last = null; for (const m of path.split(" ")) { const x = c.move(m); GB.hist.push(x.san); GB.last = { from: x.from, to: x.to }; } GB.fen = c.fen(); return c; }
+function gRun(pass, line) {
+  const s = gSide(), start = s.starts.find(p => (line.m + " ").startsWith(p + " "));
+  Object.assign(GB, { pass, line, miss: 0, missed: false, status: "wait", arrow: null, sel: null, targets: [], bad: false, sub: "", ask: pass === 1 ? line.t : "From memory" }); GB.tok++;
+  gStart(start); gRender(); scrollTo(0, 0); gLater(pass === 1 ? 900 : 600, gStep);
+}
+function gLater(ms, fn) { const t = GB.tok; setTimeout(() => { if (t === GB.tok && view === "gambit") fn(); }, ms); }
+function gPlay(san) { const c = new Chess(GB.fen), m = c.move(san, { sloppy: true }); if (!m) return null; GB.fen = c.fen(); GB.last = { from: m.from, to: m.to }; GB.hist.push(m.san); GB.sel = null; GB.targets = []; GB.arrow = null; sound.play(m.san); return m; }
+function gStep() {
+  const s = gSide(), moves = GB.line.m.split(" "); if (GB.hist.length >= moves.length) return gLineEnd();
+  if (GB.fen.split(" ")[1] !== s.me) {
+    const l = GB.data.people[hashPos(posKey(GB.fen))], san = moves[GB.hist.length]; gPlay(san); GB.share = gShare(l, san); return gStep();
+  }
+  const c = gCard(GB.fen), known = store.get("gprog", {})[gId(c.k)], show = GB.pass === 1 && !(known && known[4]);
+  GB.status = "mine"; GB.missed = false; GB.bad = false;
+  if (show) { const m = new Chess(GB.fen).move(c.m); GB.arrow = { from: m.from, to: m.to }; GB.ask = "Play " + plyNum(GB.hist.length) + c.m; GB.sub = c.t; }
+  else { GB.ask = "Your move"; GB.sub = GB.share || ""; }
+  gRender();
+}
+// "61% of players play this", when there are enough games to say.
+function gShare(l, san) { const n = l ? l.reduce((a, x) => a + x[1], 0) : 0, x = n >= 20 && l.find(x => x[0] === san); return x ? Math.max(1, Math.round(100 * x[1] / n)) + "% of players at 1300–1800 play " + san + " here." : ""; }
+function gTry(from, to, promo) {
+  const c = gCard(GB.fen), m = new Chess(GB.fen).move({ from, to, promotion: promo || "q" }); GB.sel = null; GB.targets = [];
+  if (!m) return gRender();
+  if (GB.mode === "play") return gMine(m);
+  if (m.san !== c.m) {
+    const want = new Chess(GB.fen).move(c.m), shown = !!GB.arrow; if (!shown && !GB.missed) { GB.missed = true; GB.miss++; }
+    GB.arrow = { from: want.from, to: want.to }; GB.bad = !shown;
+    GB.ask = "Play " + plyNum(GB.hist.length) + c.m; GB.sub = ((c.ok || []).includes(m.san) ? m.san + " is fine too, but this line goes on with " + c.m + ". " : "") + c.t;
+    if (!shown) { const el = $("gboard"); el.classList.add("flash-bad"); setTimeout(() => el.classList.remove("flash-bad"), 600); }
+    return gRender();
+  }
+  const seen = GB.pass === 1 && GB.arrow && !GB.missed; gPlay(m.san);
+  if (GB.pass === 2 || (GB.pass === 1 && !seen)) {
+    const P = store.get("gprog", {}), id = gId(c.k), old = P[id], now = Date.now(); GB.total++; if (!GB.missed) GB.right++;
+    if (GB.missed || !old || !old[4] || old[3] <= endOfToday(now)) { P[id] = FSRS.grade(old, GB.missed ? 1 : 3, now); store.set("gprog", P); }
+  }
+  GB.status = "wait"; GB.ask = seen ? m.san : GB.missed ? "That’s it" : "Right"; GB.sub = c.t; GB.bad = false; GB.share = ""; gRender();
+  gLater(seen ? 700 : 1300, gStep);
+}
+function gLineEnd() {
+  // New line: again from memory. A miss there: once more, without counting.
+  if (GB.mode === "learn" && (GB.pass === 1 || (GB.pass === 2 && GB.miss))) { const n = GB.pass; GB.ask = n === 1 ? "Now without the arrows" : "Once more"; GB.sub = ""; gRender(); return gLater(1100, () => gRun(n + 1, GB.line)); }
+  if (GB.mode === "drill" && GB.at + 1 < GB.queue.length) { const i = GB.queue[++GB.at]; return gRun(gCount(gCur(), GB.side).known[i] ? 2 : 1, gSide().lines[i]); }
+  GB.status = "end";
+  if (GB.mode === "learn") { GB.ask = "You know this line"; const n = gCount(gCur(), GB.side); GB.sub = GB.line.t + ". " + n.known.filter(Boolean).length + " of " + n.lines + " lines learned."; }
+  else { GB.ask = GB.right + " of " + GB.total + " right"; GB.sub = GB.right === GB.total ? "They come back later, a bit further apart each time." : "The ones you missed come back tomorrow."; }
+  if (GB.right === GB.total) confetti("gboard"); gRender();
+}
+
+/* A game that starts in the gambit. */
+function gNew() {
+  const s = gSide(); GB.tok++; const p = s.starts[Math.floor(Math.random() * s.starts.length)];
+  Object.assign(GB, { mode: "play", status: "wait", arrow: null, sel: null, targets: [], over: null, off: null, bad: false, share: "", ask: "Your move", sub: "" });
+  GB.game = gStart(p); GB.base = GB.hist.length; gRender(); scrollTo(0, 0); gLater(500, gTurn);
+}
+function gTurn() {
+  const s = gSide(), c = GB.game; if (gOver()) return;
+  if (c.turn() === s.me) { GB.status = "mine"; GB.ask = "Your move"; GB.sub = gNote(); return gRender(); }
+  GB.status = "wait"; const k = hashPos(posKey(c.fen())), g = gCur(), l = GB.data.people[k], n = l ? l.reduce((a, x) => a + x[1], 0) : 0;
+  let san = s.me !== g.by && g.force[k];
+  if (!san && n) { let r = Math.random() * n; for (const x of l) if ((r -= x[1]) < 0) { san = x[0]; break; } }
+  if (san) return gLater(550, () => { GB.share = gShare(l, san); gReply(san); });
+  GB.ask = "Stockfish is thinking…"; GB.sub = gNote(); gRender();
+  if (!engine.ready) { if (engineFailed) { GB.ask = "Stockfish didn’t load"; GB.sub = "Close the app and open it again."; return gRender(); } return gLater(500, gTurn); }
+  const t = GB.tok, t0 = Date.now(), fen = c.fen();
+  engine.analyse(fen, 14, { lane: "user", elo: gElo(), movetime: 700 }).then(r => { if (t !== GB.tok || !r || !r.best) return; gLater(Math.max(0, 420 - (Date.now() - t0)), () => { GB.share = ""; gReply(uciToSan(fen, r.best)); }); });
+}
+function gReply(san) { GB.game.move(san, { sloppy: true }); gPlay(san); gTurn(); }
+function gMine(m) {
+  const c = gCard(GB.fen); if (!GB.off && c && c.m !== m.san && !(c.ok || []).includes(m.san)) GB.off = { ply: GB.hist.length, san: m.san, want: c.m, t: c.t };
+  GB.game.move(m.san); gPlay(m.san); GB.share = ""; gRender(); gTurn();
+}
+const gNote = () => GB.off ? "You left the line: " + plyNum(GB.off.ply) + GB.off.want + " instead of " + GB.off.san + ". " + GB.off.t : GB.share || (gCard(GB.fen) ? "You’ve got a move for this position." : "You’re on your own from here.");
+function gOver() {
+  const c = GB.game, me = gSide().me; if (!c.game_over()) return false;
+  const won = c.in_checkmate() && c.turn() !== me, lost = c.in_checkmate() && !won, id = GB.id + ":" + GB.side, P = store.get("gplay", {}), o = P[id] || [0, 0];
+  P[id] = [o[0] + 1, o[1] + (won ? 1 : 0)]; store.set("gplay", P);
+  GB.status = "end"; GB.over = won ? "won" : lost ? "lost" : "draw"; GB.ask = won ? "You won" : lost ? "Checkmate, you lost" : "Draw"; GB.sub = GB.off ? gNote() : won ? "And you stayed in the line the whole way." : "The opening was right. The game went wrong later.";
+  if (won) confetti("gboard"); gRender(); return true;
+}
+function gUndo() {
+  const me = gSide().me, c = GB.game; GB.tok++;
+  do { if (GB.hist.length <= GB.base) break; c.undo(); GB.hist.pop(); } while (c.turn() !== me);
+  const h = c.history({ verbose: true }), l = h[h.length - 1]; GB.fen = c.fen(); GB.last = l ? { from: l.from, to: l.to } : null; GB.over = null; GB.share = ""; GB.sel = null; GB.targets = []; if (GB.off && GB.off.ply >= GB.hist.length) GB.off = null; gTurn();
+}
+
+function gRender() {
+  const g = gCur(), s = gSide(); if (!g) return;
+  const home = GB.mode === "home", go = $("gGo"); if (page === "gambit") $("pbSub").textContent = gWhere();
+  renderBoard(GB.fen, GB.last, GB.arrow, null, { el: "gboard", flip: s.me === "b", sel: GB.sel, targets: GB.targets });
+  $("gSeg").hidden = !home; $("gAsk").hidden = home; go.hidden = !home && GB.status !== "end";
+  if (home) {
+    $("gSeg").innerHTML = ["meet", "play"].map(k => '<button type="button" data-gs="' + k + '" aria-pressed="' + (k === GB.side) + '">' + (k === "meet" && g.id === "queens" ? "Answer it" : G_SIDES[k]) + "<span>You’re " + sideName(g.sides[k].me) + "</span></button>").join("");
+    const n = gCount(g, GB.side), known = n.known.filter(Boolean).length, next = n.known.indexOf(false), pl = store.get("gplay", {})[g.id + ":" + GB.side], met = S.full ? gMetText(gMet(g, GB.side)) : "";
+    const row = (i, done, t, sub, d) => '<button type="button" class="grow" data-gdo="' + d + '"><span class="gn' + (done ? " done" : "") + '">' + (done ? SVG.check : i) + '</span><span class="gt">' + t + "<small>" + sub + "</small></span></button>";
+    $("gBody").innerHTML = '<div class="panel kcard"><p>' + esc(s.plan) + "</p>" + (met ? '<p class="kmeta">' + met + ".</p>" : "") + "</div>" +
+      '<div class="panel grows">' + row(1, next < 0, "Learn the lines", known + " of " + n.lines + " learned", "learn") + row(2, known && !n.due, "From memory", n.due ? n.due + " move" + (n.due === 1 ? "" : "s") + " due" : known ? "Nothing due. Mix the lines you know" : "After your first line", "drill") + row(3, pl && pl[1], "Play Stockfish from here", (pl ? pl[1] + " won of " + pl[0] : "It plays the replies people really play"), "play") + "</div>" +
+      '<div class="plevels" role="group" aria-label="Stockfish strength"><span>Stockfish</span>' + G_ELOS.map(e => '<button type="button" class="pchip" data-gelo="' + e + '" aria-pressed="' + (e === gElo()) + '">' + e + "</button>").join("") + "</div>" +
+      '<div class="gh">What can happen</div><div class="panel grows">' + s.lines.map((l, i) => '<button type="button" class="grow" data-gl="' + i + '"><span class="gn' + (n.known[i] ? " done" : "") + '">' + (n.known[i] ? SVG.check : i + 1) + '</span><span class="gt">' + esc(l.t) + "</span></button>").join("") + "</div>";
+    go.dataset.do = n.due ? "drill" : next >= 0 ? "learn" : "play"; go.textContent = n.due ? "Practice from memory" : next >= 0 ? (known ? "Learn the next line" : "Learn the first line") : "Play Stockfish"; return;
+  }
+  $("gAsk").innerHTML = "<b>" + esc(GB.ask) + "</b>" + (GB.sub ? "<span>" + esc(GB.sub) + "</span>" : "");
+  const end = GB.status === "end", play = GB.mode === "play", acts = [];
+  if (play && GB.hist.length > GB.base + (GB.fen.split(" ")[1] === s.me ? 1 : 0)) acts.push(["undo", "Undo"]);
+  if (play && !end && GB.hist.length > GB.base) acts.push(["play", "New game"]);
+  if (!play && GB.status === "mine" && !GB.arrow) acts.push(["show", "Show the move"]);
+  if (!play && end) acts.push(["play", "Play this against Stockfish"]);
+  $("gBody").innerHTML = (acts.length ? '<div class="gacts">' + acts.map(([d, t]) => '<button type="button" class="btn small" data-gdo="' + d + '">' + t + "</button>").join("") + "</div>" : "") + '<div class="gmoves">' + GB.hist.map((m, i) => (i % 2 ? "" : i / 2 + 1 + ".") + (i === GB.hist.length - 1 ? "<b>" + esc(m) + "</b>" : esc(m))).join(" ") + "</div>";
+  if (end) { const n = gCount(g, GB.side), next = n.known.indexOf(false); go.dataset.do = play ? "play" : GB.mode === "learn" && next >= 0 ? "learn" : "home"; go.textContent = play ? "Play again" : GB.mode === "learn" && next >= 0 ? "Next line" : "Done"; }
+}
+function gDo(d) {
+  if (d === "learn") { const n = gCount(gCur(), GB.side).known.indexOf(false); gLearn(n < 0 ? 0 : n); }
+  else if (d === "drill") gDrill(); else if (d === "play") gNew(); else if (d === "undo") gUndo(); else if (d === "home") gHome();
+  else if (d === "show" && GB.status === "mine") { const c = gCard(GB.fen), m = new Chess(GB.fen).move(c.m); if (!GB.missed) { GB.missed = true; GB.miss++; } GB.arrow = { from: m.from, to: m.to }; GB.ask = "Play " + plyNum(GB.hist.length) + c.m; GB.sub = c.t; gRender(); }
+}
+$("gGo").onclick = e => gDo(e.currentTarget.dataset.do);
+$("viewGambit").addEventListener("click", e => {
+  const b = e.target.closest("[data-gs], [data-gdo], [data-gl], [data-gelo]"); if (!b) return; const d = b.dataset;
+  if (d.gs) { GB.side = d.gs; gRender(); } else if (d.gdo) gDo(d.gdo); else if (d.gl) gLearn(+d.gl); else { store.set("gElo", +d.gelo); gRender(); }
+});
+BOARD_API.gboard = {
+  can() { return GB.mode !== "home" && GB.status === "mine"; }, fen() { return GB.fen; }, sel() { return GB.sel; }, targets() { return GB.targets; },
+  select(sq) { const c = new Chess(GB.fen), p = c.get(sq); if (p && p.color === c.turn()) { GB.sel = sq; GB.targets = c.moves({ square: sq, verbose: true }).map(m => m.to); } else { GB.sel = null; GB.targets = []; } gRender(); },
+  clear() { GB.sel = null; GB.targets = []; gRender(); }, move(from, to, promo) { gTry(from, to, promo); }
+};
+wireBoard("gboard");
+if (/[?&]debug\b/.test(location.search)) window.__gb = { GB, gCur, gSide, gCount, gMet, gCard, store, S };   // for tests
 
 /* ---------- the game summary (what a game opens on) ----------
    Opening a game shows its summary first, like chess.com's Game Review: the result, both accuracies, where

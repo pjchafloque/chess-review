@@ -42,6 +42,10 @@ Personal chess.com game review: https://pjchafloque.github.io/chess-review/
 - Blunder check (phones, in Practice) shows a position from one of your games and two moves, the blunder you played and
   Stockfish's move, and you pick the safe one. It uses the reviews and `data/tactics.json`, so it needs no job of its
   own. The ones you miss come back after 3 days, then once more after 10. The rules are above `kPool` in `index.html`.
+- Gambits (phones, in Practice) teaches five gambits from both sides, playing them and beating them: learn a line with
+  arrows, play it from memory on a schedule, then a game against Stockfish that starts in the gambit, where the other
+  side plays what people rated 1300-1800 play while there are games to go by. The moves are in `data/gambits.json`,
+  built by hand with `scripts/gambits.js` (which gambits, and which moves are fixed) and `scripts/gambit-notes.json` (the words).
 - Two older sets from your own games, Win and Defend, have been hidden since December 5, 2026, and the updater
   stopped making them on December 22. Their code is still in the page, and the updater's part is in git
   before that date (`find_puzzles` in `scripts/update.py`).

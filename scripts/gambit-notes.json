@@ -1,0 +1,256 @@
+{
+ "englund": {
+  "name": "Englund Gambit",
+  "first": "1.d4 e5",
+  "after": "d4 e5 dxe5",
+  "play": {
+   "plan": "You give up a pawn on move 1 and aim your queen at b4 and b2. If White slips with 6.Bc3, you win a rook or give mate. If White knows 6.Nc3, you're clearly worse, so keep this one for bullet and blitz.",
+   "d4 e5 dxe5": "Attack the pawn on e5 and wait for White to defend it.",
+   "d4 e5 dxe5 Nc6 Nf3": "A second attacker on e5. The queen is also on its way to b4.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4": "The point of the gambit: check, and the queen also hits f4 and b2.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2": "Take the pawn and hit the rook on a1. Everything depends on White's next move.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3": "The trap. The bishop on c3 is pinned to the king, so it can't take your queen.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3 Bb4 Qd2": "Take the bishop. If the queen takes back, it stops guarding c1.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3 Bb4 Qd2 Bxc3 Qxc3": "Mate. The queen goes to c1 and nothing can stop it.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Nc3": "White found the right move. Go after the knight and make them keep finding good ones.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Nc3 Bb4 Rb1": "The queen has to leave. From a3 it still looks at c3.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Nc3": "You have your pawn back, but White is ahead in development.",
+   "d4 e5 dxe5 Nc6 Bf4": "Offer the pawn again. After exd6, ...Qf6 hits f4 and b2 together.",
+   "d4 e5 d5": "White didn't take. Put the bishop on the diagonal that points at f2.",
+   "d4 e5 d5 Bc5 e4": "Hold e5 and open the way for the other bishop. The game is even.",
+   "lines": {
+    "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Nc3 Bb4 Rb1 Qa3": "White knows it: 6.Nc3",
+    "d4 e5 dxe5 Nc6 Nf3 Qe7 Nc3 Nxe5": "White gives the pawn back: 4.Nc3",
+    "d4 e5 dxe5 Nc6 Bf4 d6": "The early 3.Bf4",
+    "d4 e5 d5 Bc5 e4 d6": "White declines: 2.d5",
+    "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3 Bb4 Qd2 Bxc3 Qxc3 Qc1#": "The trap: 6.Bc3 and mate"
+   }
+  },
+  "meet": {
+   "plan": "Take the pawn and develop. The one line you must know by heart is 4...Qb4+ 5.Bd2 Qxb2 6.Nc3. The natural 6.Bc3 loses at once to ...Bb4.",
+   "d4 e5": "Take it. Black gets very little for the pawn.",
+   "d4 e5 dxe5 Nc6": "Defend e5 with a developing move.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7": "Defend it again. You know what's coming: ...Qb4+.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+": "Block the check and save the bishop in one move. Nc3 would leave the bishop on f4 hanging.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2": "The move that decides it. 6.Bc3? loses to ...Bb4. With the knight on c3, your queen guards the rook on a1.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Nc3 Bb4": "Chase the queen off b2.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Nc3 Bb4 Rb1 Qa3": "Keep chasing it. The rook also guards c3 now.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Nc3 Bb4 Rb1 Qa3 Rb3 Qa5": "Take the center. Black has made five queen moves and you have a big lead in development.",
+   "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Nc3 Nb4": "Cover c2, the square Black's knight wants.",
+   "d4 e5 dxe5 d6": "Develop. If ...dxe5, trade queens and take on e5.",
+   "d4 e5 dxe5 d6 Nf3 Nc6": "Bother the queen. If ...f6 comes, you take it.",
+   "d4 e5 dxe5 d6 Nf3 Nc6 Bg5 f6": "Take. Black gets a knight out, you stay a pawn up.",
+   "d4 e5 dxe5 Bc5": "Protect e5 and keep Black's queen out of h4.",
+   "lines": {
+    "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Nc3 Bb4 Rb1 Qa3 Rb3 Qa5 e4": "The main line, up to 9.e4",
+    "d4 e5 dxe5 Bc5 Nf3": "The bishop version: 2...Bc5",
+    "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Nc3 Nb4 Nd4": "The other try: 6...Nb4",
+    "d4 e5 dxe5 d6 Nf3 Nc6 Bg5 f6 exf6": "The second pawn: 2...d6"
+   }
+  }
+ },
+ "alien": {
+  "name": "Alien Gambit",
+  "first": "Caro-Kann, 5.Ng5 and 6.Nxf7",
+  "after": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7",
+  "play": {
+   "plan": "You give a knight for one pawn to drag the king to f7. Then it's check after check: Ne5+, Bc4+, castle, rook to e1. Stockfish says it's losing by almost three pawns, so it only works when Black has to think fast.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5": "The start of the idea. You want Black to kick the knight with ...h6.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6": "Give up the knight to pull the king out.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7": "Ne5+ and Bc4+ are both coming.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7": "Black covered e5, so check from c4.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7 Bc4+ e6": "Your king is safe and the rook gets to e1, against the pawn on e6.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7 Bc4+ e6 O-O Bg4": "Make the bishop choose. Taking on f3 is the mistake you're hoping for.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7 Bc4+ e6 O-O Bg4 h3 Bxf3": "Take back with check. Black is still a knight up, but now you're the one who's better.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7 Bc4+ e6 O-O Bg4 h3 Bxf3 Qxf3+ Ngf6": "Hit e6. That pawn is all that holds Black together.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7 Bc4+ e6 O-O Bg4 h3 Bxf3 Qxf3+ Ngf6 Re1 Qe8": "Take with check. If the queen takes back, Rxe6 wins it.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nf6": "The check you wanted. Next comes Bc4+.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6": "Same idea against ...Nf6. You want ...h6.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6": "The Alien Gambit itself. The king has to come out.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7": "Bring the other knight. Ne5+ and Bc4+ are next.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 e6": "Black didn't bite. Bring the knight back and play a normal, even game.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 Bg6": "No ...h6, so no sacrifice yet. Develop, and go to h3 if they kick you.",
+   "lines": {
+    "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 e6 N5f3": "Black doesn't bite: 5...e6",
+    "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nf6 Ne5+": "Black allows Ne5+: 7...Nf6",
+    "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Nf3": "The real Alien: 4...Nf6",
+    "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 Bg6 N1f3": "The bishop steps back: 5...Bg6",
+    "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7 Bc4+ e6 O-O Bg4 h3 Bxf3 Qxf3+ Ngf6 Re1 Qe8 Bxe6+": "How Black loses: 9...Bg4"
+   }
+  },
+  "meet": {
+   "plan": "Take the knight, stop Ne5+ with ...Nd7 and block Bc4+ with ...e6. Then develop and keep the bishop on f5. If you know those moves you're a piece up with a safe enough king.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5": "Let them do it. The sacrifice doesn't work against the next few moves.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7": "Take it. You have a knight for one pawn.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3": "Cover e5, so Ne5+ is gone.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7 Bc4+": "Block with the pawn. It also opens the f8 bishop.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7 Bc4+ e6 O-O": "Finish developing and leave the f5 bishop alone. 9...Bg4? looks natural and gives the whole advantage back after h3.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7 Nh4": "Keep the bishop. If Qh5+, ...g6 is fine.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Bc4+": "Same block, one move earlier.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Bc4+ e6 Nf3": "And cover e5 again.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Bc4+ e6 g4": "Step away and hit the rook on h1.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5": "Ask the question. You want them to take on f7.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7": "Take it. A knight for one pawn.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Nf3": "Hit the center now, while White has only one piece out.",
+   "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Nf3 c5 Bc4+": "Block, and the f8 bishop can move too.",
+   "lines": {
+    "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Nf3 c5 Bc4+ e6": "The real Alien, after 4...Nf6",
+    "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7 Bc4+ e6 O-O Bd6": "The main line with 4...Bf5",
+    "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Nf3 Nd7 Nh4 Bh7": "White goes after the bishop: 8.Nh4",
+    "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Bc4+ e6 Nf3 Nd7": "The early check: 7.Bc4+",
+    "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng5 h6 Nxf7 Kxf7 Bc4+ e6 g4 Be4": "The pawn attack: 8.g4"
+   }
+  }
+ },
+ "ulysses": {
+  "name": "Ulysses Gambit",
+  "first": "Caro-Kann, 4.Ng5 or 4.Ne5",
+  "after": "e4 c6 Nf3 d5 d4 dxe4 Ng5",
+  "play": {
+   "plan": "You leave the e4 pawn alone and go for f7. Put the bishop on c4 and the knight on c3, castle, and Black has to be careful for ten moves. It costs a pawn, but much less than the Alien Gambit does.",
+   "e4 c6 Nf3 d5 d4 dxe4": "Leave the pawn. The knight eyes f7 and e4.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6": "Two pieces on f7 now.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6": "Another attacker on e4.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 Bb4": "Castle and get out of the pin.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 Bb4 O-O Bxc3": "Take back. You have both bishops and open lines for the pawn.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 Bb4 O-O b5": "Step back and keep the bishop.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 b5": "Step back. Black's queenside pawns are loose now.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 b5 Be2 Bb4": "Castle and get out of the pin.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Bf5": "Kick the bishop before Black settles.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Bf5 g4 Bg6": "Attack e4 again.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Bf5 g4 Bg6 Nc3 Nf6": "A third attacker on e4.",
+   "lines": {
+    "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 Bb4 O-O Bxc3 bxc3": "The main line: 6...Bb4",
+    "e4 c6 Nf3 d5 d4 dxe4 Ng5 Bf5 g4 Bg6 Nc3 Nf6 Bg2": "The bishop defense: 4...Bf5",
+    "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 b5 Be2 Bb4 O-O": "Black pushes: 6...b5",
+    "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 Bb4 O-O b5 Be2": "The pin, then ...b5"
+   }
+  },
+  "meet": {
+   "plan": "You're a pawn up, so just don't get hit on f7. Against 4.Ng5 play ...Nf6 and ...e6. Against 4.Ne5 challenge the knight with ...Nd7. Then develop and the extra pawn stays.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5": "Protect e4 and develop.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4": "Close the bishop's view of f7.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3": "Pin the knight, so it can't take on e4.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 Bb4 O-O": "Take the knight that was attacking e4.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 Bb4 Qe2": "A second pawn, and Stockfish says it's safe.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 O-O": "Kick the knight. White has nothing for the pawn.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Nc3": "Protect e4 again and get the bishop out before ...e6.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Nc3 Bf5 f3": "Take it. After Nxf3 you're still a pawn up.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ne5": "Challenge the knight right away.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ne5 Nd7 Bf4": "Protect e4 and develop.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ne5 Nd7 Nxd7": "Take back with the bishop. The pawn is still yours.",
+   "e4 c6 Nf3 d5 d4 dxe4 Ne5 Nd7 Bc4": "Take it. After dxe5, ...Qa5+ picks up the pawn on e5 as well.",
+   "lines": {
+    "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 Bb4 O-O Bxc3": "The main line: 4.Ng5",
+    "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 O-O h6": "White castles early",
+    "e4 c6 Nf3 d5 d4 dxe4 Ne5 Nd7 Bf4 Ngf6": "4.Ne5, and White holds it with Bf4",
+    "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Nc3 Bf5 f3 exf3": "White offers another pawn: f3",
+    "e4 c6 Nf3 d5 d4 dxe4 Ne5 Nd7 Nxd7 Bxd7": "4.Ne5, and White trades",
+    "e4 c6 Nf3 d5 d4 dxe4 Ne5 Nd7 Bc4 Nxe5": "4.Ne5 and Bc4",
+    "e4 c6 Nf3 d5 d4 dxe4 Ng5 Nf6 Bc4 e6 Nc3 Bb4 Qe2 Qxd4": "White leaves d4: Qe2"
+   }
+  }
+ },
+ "queens": {
+  "name": "Queen's Gambit Accepted",
+  "first": "1.d4 d5 2.c4 dxc4",
+  "after": "d4 d5 c4 dxc4",
+  "play": {
+   "plan": "The one gambit here that's fully sound. You give the c4 pawn for the center and nearly always get it back with Bxc4. When Black holds on with ...b5, hit it with a4 before doing anything else.",
+   "d4 d5 c4 dxc4": "Take the whole center. The pawn on c4 can wait.",
+   "d4 d5 c4 dxc4 e4 b5": "Hit the pawn that protects c4.",
+   "d4 d5 c4 dxc4 e4 b5 a4 c6": "Open the a-file toward the rook on a8.",
+   "d4 d5 c4 dxc4 e4 b5 a4 c6 axb5 cxb5": "Attack b5. If Black defends with ...a6, there's a trick.",
+   "d4 d5 c4 dxc4 e4 b5 a4 c6 axb5 cxb5 Nc3 a6": "Take anyway. The pawn on a6 is stuck in front of the rook.",
+   "d4 d5 c4 dxc4 e4 b5 a4 c6 axb5 cxb5 Nc3 a6 Nxb5 axb5": "And there's the rook. You gave a knight for it.",
+   "d4 d5 c4 dxc4 e4 e6": "You have the pawn back and the bigger center.",
+   "d4 d5 c4 dxc4 e4 e5": "Attack e5. Taking it only trades queens and helps Black.",
+   "d4 d5 c4 dxc4 e4 e5 Nf3 exd4": "Develop and take this pawn first. The one on d4 is hard for Black to keep.",
+   "d4 d5 c4 dxc4 e4 Nf6": "Push the knight away and gain space.",
+   "d4 d5 c4 dxc4 e4 Nf6 e5 Nd5": "The pawn is back.",
+   "d4 d5 c4 dxc4 e4 Nc6": "Protect d4.",
+   "d4 d5 c4 dxc4 e4 Nc6 Nf3 Bg4": "Protect d4 again. The pawn on c4 isn't going anywhere.",
+   "lines": {
+    "d4 d5 c4 dxc4 e4 e6 Bxc4": "Black gives it back: 3...e6",
+    "d4 d5 c4 dxc4 e4 e5 Nf3 exd4 Bxc4": "The counterpunch: 3...e5",
+    "d4 d5 c4 dxc4 e4 Nf6 e5 Nd5 Bxc4": "The knight chase: 3...Nf6",
+    "d4 d5 c4 dxc4 e4 Nc6 Nf3 Bg4 Be3": "Black attacks d4: 3...Nc6",
+    "d4 d5 c4 dxc4 e4 b5 a4 c6 axb5 cxb5 Nc3 a6 Nxb5 axb5 Rxa8": "Black holds on: 3...b5 and the rook"
+   }
+  },
+  "meet": {
+   "plan": "Nothing refutes this one. The mistake is trying to keep the pawn: after 3.e3 b5 4.a4 c6 5.axb5 cxb5, 6.Qf3 hits the rook and wins a piece. So take, develop, and hit the center with ...e5 or ...c5.",
+   "d4 d5 c4 dxc4 e4": "Hit the center at once and forget about c4.",
+   "d4 d5 c4 dxc4 e4 e5 Nf3": "Take. White now has two pawns to win back.",
+   "d4 d5 c4 dxc4 e4 e5 d5": "Attack e4.",
+   "d4 d5 c4 dxc4 e4 e5 d5 Nf6 Nc3": "Here ...b5 works. If the knight takes, you take on e4.",
+   "d4 d5 c4 dxc4 e4 e5 d5 Nf6 Nc3 b5 Nf3": "Protect e5.",
+   "d4 d5 c4 dxc4 e3": "Develop and let c4 go. Holding it with ...b5 loses a piece to a4 and Qf3.",
+   "d4 d5 c4 dxc4 e3 Nf6 Bxc4": "Solid. The f8 bishop can come out.",
+   "d4 d5 c4 dxc4 e3 Nf6 Bxc4 e6 Nf3": "Challenge d4. This is how Black gets an even game.",
+   "d4 d5 c4 dxc4 e3 Nf6 Bxc4 e6 Nf3 c5 O-O": "Get ready for ...b5, which will hit the bishop.",
+   "d4 d5 c4 dxc4 e3 Nf6 Bxc4 e6 Nc3": "Get ready for ...b5, which will hit the bishop.",
+   "d4 d5 c4 dxc4 Nc3": "Develop and look at e4.",
+   "d4 d5 c4 dxc4 Nc3 Nf6 e4": "Hit the center before White is set.",
+   "d4 d5 c4 dxc4 Nf3": "Develop, and don't let White have e4 for free.",
+   "lines": {
+    "d4 d5 c4 dxc4 Nc3 Nf6 e4 e5": "White develops first: 3.Nc3",
+    "d4 d5 c4 dxc4 e4 e5 d5 Nf6 Nc3 b5 Nf3 Nbd7": "3.e4, and White pushes d5",
+    "d4 d5 c4 dxc4 e4 e5 Nf3 exd4": "3.e4 e5 and White attacks it",
+    "d4 d5 c4 dxc4 e3 Nf6 Bxc4 e6 Nc3 a6": "The quiet 3.e3, with Nc3",
+    "d4 d5 c4 dxc4 Nf3 Nf6": "The quiet 3.Nf3",
+    "d4 d5 c4 dxc4 e3 Nf6 Bxc4 e6 Nf3 c5 O-O a6": "The quiet 3.e3, with Nf3"
+   }
+  }
+ },
+ "albin": {
+  "name": "Albin Countergambit",
+  "first": "1.d4 d5 2.c4 e5",
+  "after": "d4 d5 c4 e5",
+  "play": {
+   "plan": "You answer a gambit with a gambit. After 3.dxe5 d4 your pawn cramps White for a long time. If White plays the natural 4.e3, you get the Lasker Trap, where a pawn becomes a knight on move 7.",
+   "d4 d5 c4 e5 dxe5": "This is the gambit. The pawn on d4 takes the best squares away from White.",
+   "d4 d5 c4 e5 dxe5 d4 e3": "White walked into the Lasker Trap. Check first.",
+   "d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2": "Leave your bishop there and take the pawn.",
+   "d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4": "The bishop was bait. If the king takes on f2, you take the queen on d1.",
+   "d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4 exf2+ Ke2": "Pick the knight, because it's check. If the rook takes it, ...Bg4+ wins the queen.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3": "Protect d4 and attack e5.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3": "Same check, now with a knight on f3.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2": "Take. White's e-pawns end up doubled and weak.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 dxe3 fxe3": "Trade first, then go after e5.",
+   "d4 d5 c4 e5 cxd5": "Take back. Your queen is active and e5 still has support coming.",
+   "d4 d5 c4 e5 e3": "Open the center. The game is even.",
+   "d4 d5 c4 e5 e3 exd4 exd4": "Develop, and the bishop can come to b4.",
+   "d4 d5 c4 e5 Nc3": "Take. White's queen will have to come out early.",
+   "d4 d5 c4 e5 Nc3 exd4 Qxd4": "Hit the queen. If it takes d5, ...Be6 gives you quick development for the pawn.",
+   "lines": {
+    "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 e3 Bb4+ Bd2 dxe3 fxe3 Bxd2+": "The main line: 4.Nf3 and 5.e3",
+    "d4 d5 c4 e5 cxd5 Qxd5": "White takes d5",
+    "d4 d5 c4 e5 Nc3 exd4 Qxd4 Nc6": "White develops: 3.Nc3",
+    "d4 d5 c4 e5 e3 exd4 exd4 Nf6": "White stays solid: 3.e3",
+    "d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4 exf2+ Ke2 fxg1=N+": "The Lasker Trap"
+   }
+  },
+  "meet": {
+   "plan": "Take the pawn, play Nf3 and don't play e3 while Black can check on b4. Then attack the d4 pawn with Nbd2 and Nb3. If it falls, you're just a pawn or two up.",
+   "d4 d5 c4 e5": "Take it. This is the best answer.",
+   "d4 d5 c4 e5 dxe5 d4": "Attack d4. The natural 4.e3? runs into ...Bb4+, 5.Bd2 dxe3 and the Lasker Trap.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6": "The knight is going to b3 to hit d4 again.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 Bb4": "Make the bishop decide.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 Bb4 a3 Bxd2+": "Take back with the queen. You have a pawn and both bishops.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 Nge7": "Attack d4 a second time.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 Nge7 Nb3 Ng6": "Take it. After ...Ngxe5 you're still a pawn up.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 Nge7 Nb3 Nf5": "Go forward. If ...dxe3, trade queens and stay a pawn up.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 a5": "Keep Black's pieces off b4.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 c5": "Now e3 is safe, because the pawn on c5 blocks ...Bb4+.",
+   "d4 d5 c4 e5 dxe5 d4 Nf3 c5 e3 Nc6": "Open the center while you're a pawn up.",
+   "lines": {
+    "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 a5 a3": "Black plays ...a5",
+    "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 Bb4 a3 Bxd2+ Qxd2": "Black pins: 5...Bb4",
+    "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 Nge7 Nb3 Ng6 Nbxd4": "The main line: d4 falls",
+    "d4 d5 c4 e5 dxe5 d4 Nf3 c5 e3 Nc6 exd4": "Black holds d4 with ...c5",
+    "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 Nbd2 Nge7 Nb3 Nf5 e4": "Black holds d4 with ...Nf5"
+   }
+  }
+ }
+}

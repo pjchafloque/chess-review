@@ -331,6 +331,37 @@ test("phone: Blunder check", async t => {
   await page.close();
 });
 
+test("phone: Gambits", async t => {
+  const page = await open(site, "#practice", { device: "iphone" }), at = p => until(page, p => document.body.dataset.page === p, p).then(() => still(page));
+  const fine = async where => { t.ok(!(await sideways(page)), where + ": wider than the screen"); t.same(page.errors, [], where + ": page errors"); t.ok(!(await page.evaluate(() => /undefined|NaN/.test(document.getElementById("viewGambit").innerText + document.getElementById("viewGambits").innerText))), where + ": a hole in the text"); };
+  const G = (fn, arg) => page.evaluate("(" + fn + ")(window.__gb, " + JSON.stringify(arg) + ")"), mine = () => until(page, () => ["mine", "end"].includes(window.__gb.GB.status));
+  const move = async san => { const m = await G(({ GB }, san) => { const m = new Chess(GB.fen).move(san); return [m.from, m.to, m.promotion]; }, san); for (const sq of m.slice(0, 2)) await page.click('#gboard .sq[data-sq="' + sq + '"]'); if (m[2]) await page.click('.promo button[data-p="' + m[2] + '"]'); };
+  await page.click('.prow[href="#gambits"]'); await at("gambits"); await until(page, () => document.querySelectorAll("[data-gid]").length === 5); await fine("the list");
+  // The file: every move is legal, every card is found by its position, every line is made of cards.
+  t.same(await G(({ GB, gCard }) => { const bad = []; for (const g of GB.data.gambits) for (const side of ["play", "meet"]) { GB.id = g.id; GB.side = side; const s = g.sides[side];
+    for (const c of s.cards) { const b = new Chess(); if (!c.p.split(" ").every(m => b.move(m)) || b.turn() !== s.me || gCard(b.fen()) !== c || !b.move(c.m) || !c.t) bad.push(c.p); }
+    for (const l of s.lines) if (!l.t || !s.starts.some(p => l.m.startsWith(p + " ")) || !s.cards.some(c => c.p + " " + c.m === l.m)) bad.push(l.m); } return bad; }), [], "the gambits' moves");
+  t.ok((await G(({ GB, gMet }) => gMet(GB.data.gambits[0], "meet").n)) > 50, "his Englund games are counted");
+  await page.click('[data-gid="albin"]'); await at("gambit"); await page.click('[data-gs="play"]'); await fine("a gambit"); t.same(await page.locator("#pbTtl").textContent(), "Albin Countergambit", "its name on top"); t.same(await page.evaluate(() => document.getElementById("gboard").offsetWidth), 393, "the board is as wide as the screen");
+  // Learn a line with a promotion to a knight: arrows first, then from memory with one miss, then once more.
+  const trap = await G(({ gSide }) => gSide().lines.findIndex(l => /=N/.test(l.m))); await page.click('[data-gl="' + trap + '"]'); const n = await G(({ GB }) => GB.line.m.split(" ").length); let missed = false;
+  for (let k = 0; k < 30; k++) { await mine(); const x = await G(({ GB, gCard }) => ({ end: GB.status === "end", pass: GB.pass, arrow: !!GB.arrow, m: GB.status === "mine" && gCard(GB.fen).m })); if (x.end) break;
+    if (x.pass === 1) t.ok(x.arrow, "a new move has an arrow"); else if (!missed) { t.ok(!x.arrow, "none from memory"); missed = true; await move("a6"); t.ok(await G(({ GB }) => GB.missed && !!GB.arrow), "a miss shows the move"); }
+    await move(x.m); await until(page, () => window.__gb.GB.status !== "mine"); if (k === 1) await fine("learning"); }
+  t.same(await G(({ GB }) => [GB.status, GB.pass, GB.hist.length]), ["end", 3, n], "a miss: once more"); await fine("the end of a line"); t.ok(await page.locator("#gGo").isVisible(), "Next line");
+  const P = await G(({ store }) => store.get("gprog", {})); t.ok(Object.keys(P).length >= 5 && Object.values(P).filter(c => c[5] === 1).length === 1, "one move counts as missed");
+  await page.click("#pbBack"); t.same(await G(({ GB }) => GB.mode), "home", "Back leaves the session first"); await at("gambit"); await page.reload(); await until(page, () => window.__gb && window.__gb.GB.data && document.querySelector("[data-gdo]")); t.same(await G(({ GB, gCount, gCur }) => [GB.id, gCount(gCur(), "play").known.filter(Boolean).length]), ["albin", 1], "a reload keeps it");
+  // Due the next day: From memory asks for them.
+  await G(({ store }) => { const p = store.get("gprog", {}); for (const k in p) p[k][3] = Date.now() - 1000; store.set("gprog", p); }); await page.click('[data-gs="play"]'); await page.click('[data-gdo="drill"]'); await mine(); t.same(await G(({ GB, gCard }) => [GB.mode, !!GB.arrow, gCard(GB.fen).m]), ["drill", false, "d4"], "From memory"); await page.click("#pbBack");
+  // A game against the Alien Gambit: White gives up the knight, then plays on with Stockfish; leaving the line is said.
+  await page.click("#pbBack"); await at("gambits"); await page.click('[data-gid="alien"]'); await at("gambit"); await page.click('[data-gdo="play"]'); await mine(); await move("h6"); await mine(); t.ok(await G(({ GB }) => GB.hist.includes("Nxf7")), "White takes on f7"); await move("Kxf7"); await mine();
+  for (let k = 0; k < 4; k++) { const san = await G(({ GB, gCard }) => { const c = gCard(GB.fen); return c ? c.m : new Chess(GB.fen).moves().find(m => !/=/.test(m)); }); await move(san); await until(page, () => ["mine", "end"].includes(window.__gb.GB.status)); }
+  t.ok(await G(({ GB }) => GB.hist.length >= 20), "the game goes on past the known moves"); await fine("a game");
+  const h = await G(({ GB }) => GB.hist.length); await page.click('[data-gdo="undo"]'); await mine(); t.same(await G(({ GB }) => [GB.hist.length, GB.game.history().length]), [h - 2, h - 2], "Undo takes back both moves");
+  await page.click('[data-gdo="play"]'); await mine(); await move("a6"); await mine(); t.ok(/You left the line/.test(await page.locator("#gAsk").innerText()), "it says where he left the line");
+  await page.click("#pbBack"); await page.click("#pbBack"); await at("gambits"); await page.click("#pbBack"); await at("practice"); await fine("back"); await page.close();
+});
+
 test("phone: three tabs, pages over the whole screen, and the way back", async t => {
   const page = await open(site, "", { device: "iphone" }), at = p => until(page, p => document.body.dataset.page === p, p).then(() => still(page));
   const bar = () => page.locator("#tabbar").isVisible(), board = id => page.evaluate(id => document.getElementById(id).offsetWidth, id);
@@ -342,7 +373,7 @@ test("phone: three tabs, pages over the whole screen, and the way back", async t
   await page.click("#cbStart"); await at("review"); t.ok(await bar(), "Done goes back to the list");
   await page.locator("#tabbar a").nth(1).click(); await at("practice"); await until(page, () => /\d/.test(document.getElementById("prPlayout").textContent));
   const n = await page.evaluate(() => history.length);
-  for (const [p, id] of [["puzzles", "tboard"], ["blind", "tboard"], ["openings", "oboard"], ["blunders", "kboard"], ["punish", "oboard"], ["playout", null]]) {
+  for (const [p, id] of [["puzzles", "tboard"], ["blind", "tboard"], ["openings", "oboard"], ["blunders", "kboard"], ["punish", "oboard"], ["playout", null], ["gambits", null]]) {
     await page.click('.prow[href="#' + p + '"]'); await at(p); t.ok(!(await bar()), p + " hides the tab bar"); if (id) t.same(await board(id), 393, p + ": the board's width");
     if (p === "openings" || p === "punish") t.same(await page.evaluate(() => window.__op.O.mode), p === "punish" ? "punish" : "practice", p + ": the right kind of training");
     await page.click("#pbBack"); await at("practice");
