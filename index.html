@@ -7933,7 +7933,7 @@ function confetti(id) {
   }
   const t0 = performance.now(), life = calm ? 2000 : 2400;
   (function tick(t) {
-    const age = t - t0; ctx.clearRect(0, 0, W, H);
+    const age = Math.max(0, t - t0); ctx.clearRect(0, 0, W, H);   // a frame's time can be from just before t0
     // quick flash at the centre for the "pop"
     if (!calm && age < 180) { ctx.globalAlpha = 1 - age / 180; ctx.fillStyle = "#9ecbff"; ctx.beginPath(); ctx.arc(W / 2, H / 2, (20 + age * .9) * k, 0, 7); ctx.fill(); }
     ctx.globalAlpha = Math.max(0, 1 - Math.max(0, age - life * .55) / (life * .45));

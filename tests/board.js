@@ -23,6 +23,14 @@ test("laptop: drag a piece with the mouse", async t => {
   t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
 });
 
+test("the confetti goes away, even when a frame's time is from before it started", async t => {
+  const page = await open(site, "#puzzles", { device: "iphone", before: p => p.addInitScript(() => { const r = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => r(t => f(t - (window.LATE || 0))); }) });
+  await puzzle(page, { id: "t4", fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1", moves: ["g8f8", "d1d8"], r: 1500, themes: ["mateIn1"] });
+  await page.evaluate(() => { window.LATE = 120; }); await play(page, "tboard", "d1d8"); await page.waitForTimeout(100); t.same(await page.locator("canvas.confetti").count(), 1, "a solved puzzle gets confetti");
+  await page.waitForTimeout(4000); t.same(await page.locator("canvas.confetti").count(), 0, "and it's gone after a few seconds");
+  t.ok(!page.errors.length, "page errors: " + page.errors.join(" / ")); await page.close();
+});
+
 test("iPhone: drag with a finger on every board without scrolling the page", async t => {
   const page = await open(site, "#puzzles", { device: "iphone" }), cdp = await page.context().newCDPSession(page);
   const drag = async (el, uci) => {
