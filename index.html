@@ -7917,7 +7917,7 @@ $("oset").addEventListener("change", e => {
   store.set("oset", s);
   if (e.target.id === "oGoal") { BK.sides = {}; O.token++; SS.active = false; showStart(); } else renderOpenings();
 });
-if (/[?&]debug\b/.test(location.search)) window.__op = { O, SS, BK, bookOf, pathTo, ocards, FSRS, bookCounts, sessionItems, walkGame };   // for tests
+if (/[?&]debug\b/.test(location.search)) window.__op = { O, SS, BK, bookOf, pathTo, ocards, FSRS, bookCounts, sessionItems, walkGame, punishStart };   // for tests
 // Reset asks first, in a dialog that shows what would be lost. "No" is the default button.
 $("oReset").onclick = () => {
   $("resetList").innerHTML = ["b", "w"].map(sd => { const n = bookCounts(sd); return n ? "<li><b>" + esc(REP_SIDES[sd].title) + "</b>: " + (n.all - n.new) + " moves started, " + n.learned + " learned, " + n.mastery + "% mastery</li>" : ""; }).join("");
@@ -8012,7 +8012,7 @@ function punishDrills(side) {
       let d = by.get(id);
       if (!d) { d = { id, fen, prevFen, prev: { from: prev.from, to: prev.to, san: prev.san }, path: g.tokens.slice(0, j), best: e1.best, evalNum: e1.num, pv: (a.pq && a.pq[j]) || null, games: [], missed: 0 }; by.set(id, d); }
       if (!d.pv && a.pq && a.pq[j]) d.pv = a.pq[j];
-      d.games.push({ g, j, played, kept }); if (!kept) d.missed++;
+      d.games.push({ g, j, played, kept, part: !!(ev[j + 1] && s * ev[j + 1].num >= 0.8) }); if (!kept) d.missed++;   // part: after his move it was still as good as a drill has to be
     }
   }
   const done = opun.get(), list = [...by.values()];
@@ -8021,6 +8021,7 @@ function punishDrills(side) {
   list.sort((a, b) => ((done[a.id] === "solved") - (done[b.id] === "solved")) || ((b.missed > 0) - (a.missed > 0)) || (b.games.length - a.games.length) || (recent(b) - recent(a)));
   return list;
 }
+const slipped = l => (l.every(x => x.part) ? "part of the advantage" : l.some(x => x.part) ? "part or all of the advantage" : "the advantage") + " slipped away.";
 function punishList() { O.pzc = O.pzc || {}; return O.pzc[O.side] || (O.pzc[O.side] = punishDrills(O.side)); }
 function punishCounts() { const L = punishList(), done = opun.get(); return { all: L.length, missed: L.filter(d => d.missed && done[d.id] !== "solved").length, left: L.filter(d => done[d.id] !== "solved").length }; }
 function punishStart(id) {
@@ -8092,7 +8093,7 @@ async function punishTry(from, to, promo) {
     return;
   }
   const inGame = O.pstep === 0 && d.games.find(x => !x.kept && x.played === m.san);
-  if (inGame) return reject("<b>" + esc(m.san) + "</b> is what you played in the game, and the advantage slipped away.");
+  if (inGame) return reject("<b>" + esc(m.san) + "</b> is what you played in the game, and " + slipped([inGame]));
   if (engine.ready) {
     O.status = "checking"; show(); O.msg = { cls: "info", html: "Checking <b>" + esc(m.san) + "</b> with Stockfish…" }; renderOpenings();
     const r = toEval(c.fen(), await engine.analyse(c.fen(), Math.max(12, S.depth)));
@@ -8134,7 +8135,7 @@ function renderPunishCard(meta) {
     O.hist.map((x, j) => { const i = d.path.length + j; return (i % 2 === 0 ? '<span class="onum">' + (i / 2 + 1) + '.</span>' : "") + '<span class="omv ' + (x.by === "me" ? (x.ok ? "me ok" : "me miss") : "cpu") + '">' + esc(x.san) + '</span>'; }).join(" ") +
     (O.status === "solving" || O.status === "wrong" ? ' <span class="omv cur">?</span>' : "");
   const miss = d.games.filter(x => !x.kept), found = d.games.length - miss.length;
-  const note = miss.length ? "In the game you played " + [...new Set(miss.map(x => plyNum(x.j) + x.played))].map(x => "<b>" + esc(x) + "</b>").join(" and ") + " and the advantage slipped away." + (found ? " You found it " + found + " other time" + (found === 1 ? "" : "s") + "." : "")
+  const note = miss.length ? "In the game you played " + [...new Set(miss.map(x => plyNum(x.j) + x.played))].map(x => "<b>" + esc(x) + "</b>").join(" and ") + " and " + slipped(miss) + (found ? " You found it " + found + " other time" + (found === 1 ? "" : "s") + "." : "")
     : "You found it in the game" + (d.games.length > 1 ? " every time (" + d.games.length + ")" : "") + ". Make sure it sticks.";
   const solved = opun.get()[d.id] === "solved";
   $("oprompt").innerHTML = '<div class="eyebrow">' + esc(meta.who + " · " + meta.title) + '</div>' +

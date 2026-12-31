@@ -192,6 +192,15 @@ test("phone: Openings says when a missed move really comes back", async t => {
   await page.close();
 });
 
+test("phone: Punish doesn't say the advantage is gone when he was still better", async t => {
+  const page = await open(site, "#punish", { device: "iphone" }); await until(page, () => window.__op.O.status === "solving");
+  const bad = await page.evaluate(() => { const { O, punishStart } = window.__op, { S } = window.__kp, s = O.side === "w" ? 1 : -1, out = [], seen = new Set();
+    for (const d of O.pzc[O.side].filter(d => d.missed)) { punishStart(d.id); const left = d.games.filter(x => !x.kept).map(x => { const e = S.analyses[x.g.id].evals[x.j + 1]; return !!e && s * e.num >= 0.8; });
+      const want = left.every(Boolean) ? "and part of the advantage" : left.some(Boolean) ? "and part or all of the advantage" : "and the advantage"; seen.add(want); if (!document.querySelector("#oprompt .onote").textContent.includes(want + " slipped away.")) out.push(d.id); }
+    return [out.slice(0, 3), seen.size > 1]; });
+  t.same(bad, [[], true], "every drill he missed"); await page.close();
+});
+
 test("phone: VoiceOver gets the line under the board, not just \"Coach\"", async t => {
   const page = await open(site, "", { device: "iphone" }); await tab(page, "game"); await page.click("#cbStart"); await page.waitForTimeout(500);
   const title = (await page.locator("#cbTtl").textContent()).trim(); t.ok(title && await page.getByRole("button", { name: title }).count() === 1, "a button that reads " + title); await page.close();
