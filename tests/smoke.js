@@ -174,6 +174,13 @@ test("phone: Punish, Show solution right after a wrong move", async t => {
   t.same(await O(O => [O.status, O.fen]), ["done", after], "the solution (" + best + ") is played and stays"); t.same(page.errors, [], "page errors"); await page.close();
 });
 
+test("phone: the red ring of a wrong move doesn't stay on the next drill", async t => {
+  const page = await open(site, "#punish", { device: "iphone" }), O = f => page.evaluate("(" + f + ")(window.__op.O)"); await until(page, () => window.__op.O.status === "solving");
+  const slip = () => page.evaluate(() => { const { O } = window.__op, x = O.pz.games.find(x => !x.kept), m = new Chess(O.fen).move(x.played, { sloppy: true }); return m.from + m.to; });
+  await play(page, "oboard", await slip()); await page.click("#oNext"); await until(page, () => window.__op.O.status === "solving"); await page.waitForTimeout(300);
+  t.ok(!(await page.locator("#oboard").getAttribute("class")).includes("flash-bad"), "no ring"); await page.close();
+});
+
 test("phone: VoiceOver gets the line under the board, not just \"Coach\"", async t => {
   const page = await open(site, "", { device: "iphone" }); await tab(page, "game"); await page.click("#cbStart"); await page.waitForTimeout(500);
   const title = (await page.locator("#cbTtl").textContent()).trim(); t.ok(title && await page.getByRole("button", { name: title }).count() === 1, "a button that reads " + title); await page.close();

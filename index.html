@@ -7503,8 +7503,8 @@ function oTryMove(from, to, promo) {
   O.status = "wrong"; O.fen = c.fen(); O.last = { from: m.from, to: m.to }; renderOpenings();
   if (!soft && !learning) $("oboard").classList.add("flash-bad");
   setTimeout(() => {
-    if (t !== O.token) return;
     $("oboard").classList.remove("flash-bad");
+    if (t !== O.token) return;
     O.fen = startFen; O.last = lastBefore; O.missedNow = O.missedNow || !learning;
     O.arrow = want ? { from: want.from, to: want.to } : null;
     const yours = "<b>" + esc(plyNum(O.hist.length) + (want ? want.san : n.m)) + "</b>";
@@ -8076,7 +8076,7 @@ async function punishTry(from, to, promo) {
   const show = () => { O.fen = c.fen(); O.last = { from: m.from, to: m.to }; };
   const reject = html => {
     O.ptries++; show(); O.pback = startFen; O.status = "wrong"; renderOpenings(); $("oboard").classList.add("flash-bad");
-    setTimeout(() => { if (t !== O.token) return; $("oboard").classList.remove("flash-bad"); O.fen = startFen; O.last = O.plast || { from: d.prev.from, to: d.prev.to }; O.status = "solving"; O.msg = { cls: "bad", html: html + " Try again." }; renderOpenings(); }, 650);
+    setTimeout(() => { $("oboard").classList.remove("flash-bad"); if (t !== O.token) return; O.fen = startFen; O.last = O.plast || { from: d.prev.from, to: d.prev.to }; O.status = "solving"; O.msg = { cls: "bad", html: html + " Try again." }; renderOpenings(); }, 650);
   };
   if (uci === O.pline[O.pstep] || c.in_checkmate()) {
     show(); O.phint = null; O.hist.push({ san: m.san, by: "me", ok: !O.ptries }); O.pstep++;
